@@ -1,0 +1,15 @@
+2026-10-14 UTC / Windows / Node.js 24.12.0 / npm 11.6.2
+Source state: uncommitted sanitized working tree; hashes in ../source-manifest.json
+Clean install: npm ci --ignore-scripts --no-audit --no-fund (306 packages, exit 0)
+Type check: npm run typecheck (exit 0)
+Production build: npm run build (Next.js 15.5.12, exit 0)
+API command: npm test (fresh copied source and empty isolated DB)
+tests 81
+suites 9
+pass 81
+fail 0
+cancelled 0
+skipped 0
+todo 0
+Browser: see browser-results.json (15/15)
+This is a local execution record, not a GitHub Actions result.
