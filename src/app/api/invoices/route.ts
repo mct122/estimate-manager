@@ -1,8 +1,8 @@
-import { validateBody } from '@/lib/invoice-validation';
-import { NextRequest, NextResponse } from 'next/server';
-import getDb, { getInvoiceWithItems, InvoiceRow, InvoiceStatus } from '@/lib/db';
+import { validateBody } from '@/lib/invoice-validation'
+import { NextRequest, NextResponse } from 'next/server'
+import getDb, { getInvoiceWithItems, InvoiceRow, InvoiceStatus } from '@/lib/db'
 
-const VALID_STATUSES: InvoiceStatus[] = ['draft', 'sent', 'won', 'lost'];
+const VALID_STATUSES: InvoiceStatus[] = ['draft', 'sent', 'won', 'lost']
 
 // ============================================================
 // Shared validation helper for POST / PUT request bodies
@@ -14,45 +14,51 @@ const VALID_STATUSES: InvoiceStatus[] = ['draft', 'sent', 'won', 'lost'];
 
 export async function GET(request: NextRequest) {
   try {
-    const db = getDb();
-    const { searchParams } = new URL(request.url);
+    const db = getDb()
+    const { searchParams } = new URL(request.url)
 
-    const statusParam = searchParams.get('status');
-    const clientNameParam = searchParams.get('client_name');
+    const statusParam = searchParams.get('status')
+    const clientNameParam = searchParams.get('client_name')
 
     // status バリデーション
     if (statusParam && !VALID_STATUSES.includes(statusParam as InvoiceStatus)) {
       return NextResponse.json(
-        { error: 'statusの値が不正です。draft/sent/won/lostのいずれかを指定してください' },
-        { status: 400 }
-      );
+        {
+          error:
+            'statusの値が不正です。draft/sent/won/lostのいずれかを指定してください',
+        },
+        { status: 400 },
+      )
     }
 
     // 動的クエリ構築
-    let sql = 'SELECT * FROM invoices';
-    const conditions: string[] = [];
-    const params: (string | number | null)[] = [];
+    let sql = 'SELECT * FROM invoices'
+    const conditions: string[] = []
+    const params: (string | number | null)[] = []
 
     if (statusParam) {
-      conditions.push('status = ?');
-      params.push(statusParam);
+      conditions.push('status = ?')
+      params.push(statusParam)
     }
     if (clientNameParam) {
-      conditions.push("client_name LIKE ? ESCAPE '\\'");
-      params.push(`%${clientNameParam.replace(/[\\%_]/g, '\\$&')}%`);
+      conditions.push("client_name LIKE ? ESCAPE '\\'")
+      params.push(`%${clientNameParam.replace(/[\\%_]/g, '\\$&')}%`)
     }
 
     if (conditions.length > 0) {
-      sql += ' WHERE ' + conditions.join(' AND ');
+      sql += ' WHERE ' + conditions.join(' AND ')
     }
-    sql += ' ORDER BY created_at DESC';
+    sql += ' ORDER BY created_at DESC'
 
-    const invoices = db.prepare(sql).all(...params) as unknown as InvoiceRow[];
+    const invoices = db.prepare(sql).all(...params) as unknown as InvoiceRow[]
 
-    return NextResponse.json(invoices);
+    return NextResponse.json(invoices)
   } catch (error) {
-    console.error('[GET /api/invoices]', error);
-    return NextResponse.json({ error: 'Internal Server Error' }, { status: 500 });
+    console.error('[GET /api/invoices]', error)
+    return NextResponse.json(
+      { error: 'Internal Server Error' },
+      { status: 500 },
+    )
   }
 }
 
@@ -62,64 +68,79 @@ export async function GET(request: NextRequest) {
 
 export async function POST(request: NextRequest) {
   try {
-    const db = getDb();
+    const db = getDb()
 
-    let rawBody: unknown;
+    let rawBody: unknown
     try {
-      rawBody = await request.json();
+      rawBody = await request.json()
     } catch {
-      return NextResponse.json({ error: 'リクエストボディのJSONが不正です' }, { status: 400 });
+      return NextResponse.json(
+        { error: 'リクエストボディのJSONが不正です' },
+        { status: 400 },
+      )
     }
 
-    const validated = validateBody(rawBody);
+    const validated = validateBody(rawBody)
     if ('error' in validated) {
-      return NextResponse.json({ error: validated.error }, { status: 400 });
+      return NextResponse.json({ error: validated.error }, { status: 400 })
     }
 
-    const { title, client_name, tax_rate, notes, items } = validated.data;
+    const { title, client_name, tax_rate, notes, items } = validated.data
 
     // 金額計算
     const itemsWithAmounts = items.map((item) => ({
       ...item,
       amount: Math.round(item.quantity * item.unit_price),
-    }));
-    const subtotal = itemsWithAmounts.reduce((sum, item) => sum + item.amount, 0);
-    const tax_amount = Math.round(subtotal * tax_rate / 100);
-    const total_amount = subtotal + tax_amount;
+    }))
+    const subtotal = itemsWithAmounts.reduce(
+      (sum, item) => sum + item.amount,
+      0,
+    )
+    const tax_amount = Math.round((subtotal * tax_rate) / 100)
+    const total_amount = subtotal + tax_amount
 
     // トランザクション: invoices + invoice_items を原子的に挿入
-    db.exec('BEGIN');
+    db.exec('BEGIN')
     try {
       const insertInvoice = db.prepare(
-        'INSERT INTO invoices (title, client_name, status, tax_rate, notes, total_amount) VALUES (?, ?, ?, ?, ?, ?)'
-      );
+        'INSERT INTO invoices (title, client_name, status, tax_rate, notes, total_amount) VALUES (?, ?, ?, ?, ?, ?)',
+      )
       const result = insertInvoice.run(
         title,
         client_name,
         'draft',
         tax_rate,
         notes ?? null,
-        total_amount
-      );
-      const invoiceId = Number(result.lastInsertRowid);
+        total_amount,
+      )
+      const invoiceId = Number(result.lastInsertRowid)
 
       const insertItem = db.prepare(
-        'INSERT INTO invoice_items (invoice_id, description, quantity, unit_price, amount) VALUES (?, ?, ?, ?, ?)'
-      );
+        'INSERT INTO invoice_items (invoice_id, description, quantity, unit_price, amount) VALUES (?, ?, ?, ?, ?)',
+      )
       for (const item of itemsWithAmounts) {
-        insertItem.run(invoiceId, item.description, item.quantity, item.unit_price, item.amount);
+        insertItem.run(
+          invoiceId,
+          item.description,
+          item.quantity,
+          item.unit_price,
+          item.amount,
+        )
       }
 
-      db.exec('COMMIT');
+      db.exec('COMMIT')
 
-      const created = getInvoiceWithItems(invoiceId);
-      return NextResponse.json(created, { status: 201 });
+      const created = getInvoiceWithItems(invoiceId)
+      return NextResponse.json(created, { status: 201 })
     } catch (err) {
-      db.exec('ROLLBACK');
-      throw err;
+      db.exec('ROLLBACK')
+      throw err
     }
   } catch (error) {
-    console.error('[POST /api/invoices]', error);
-    return NextResponse.json({ error: 'Internal Server Error' }, { status: 500 });
+    console.error('[POST /api/invoices]', error)
+    return NextResponse.json(
+      { error: 'Internal Server Error' },
+      { status: 500 },
+    )
   }
 }

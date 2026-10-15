@@ -39,7 +39,7 @@ Node.js 24系とnpmを使用します。確認環境はNode.js 24.12.0 / npm 11.
 ```powershell
 cd src
 npm ci
-npm run dev -- --hostname 127.0.0.1 --port 3107
+npm run dev -- --port 3107
 ```
 
 `http://127.0.0.1:3107` を開きます。初回のAPIアクセス時に `src/data/invoices.db` が作られます。画面の「新規作成」から架空の案件を入力して試せます。インターネットや共有ネットワークには公開しないでください。
@@ -49,14 +49,15 @@ npm run dev -- --hostname 127.0.0.1 --port 3107
 npm run typecheck
 npm test
 npm run build
-npm run start -- --hostname 127.0.0.1 --port 3107
+npm run test:browser
+npm run start -- --port 3107
 ```
 
 `npm test` はソースだけを一時領域へコピーし、空の専用DBで実行します。既存の `data/` はコピーしません。テストファイルを直接実行しないでください。Windowsの制限環境でジャンクション作成が拒否された場合は[検証手順](docs/testing.md)を参照してください。
 
 ## 確認した品質
 
-2026-10-14 UTCの未コミット作業ツリーで、型チェック・本番ビルド・APIテスト **81件**、Chromeの画面検証 **15項目**が成功しました。A4の長文明細と60行・3ページの印刷を画像化して確認しています。GitHub Actionsの成功や性能目標の達成を示すものではありません。実行環境・検証対象のソースハッシュ・未検証範囲は[テスト記録](docs/testing.md)に記載しています。
+2026-10-15 UTCの最終レビューで、クリーンインストール・型チェック・本番ビルド・API **81件**、Chromeの画面 **16項目**、別アプリプロセスへの再起動 **1項目**が成功しました。A4の長文明細1ページと60行・3ページの印刷を再度画像化し、全ページを確認しています。CIは未実行です。既存OAuthのworkflow権限不足を回避せず、ローカル記録と区別しています。[完成基準と最終レビュー](docs/final-review.md)、[テスト記録](docs/testing.md)を参照してください。
 
 ## 制約と出典
 

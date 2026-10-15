@@ -18,6 +18,10 @@
       "pass": true
     },
     {
+      "name": "synchronous repeated save clicks create one invoice",
+      "pass": true
+    },
+    {
       "name": "save failure retains input and shows actionable error",
       "pass": true
     },

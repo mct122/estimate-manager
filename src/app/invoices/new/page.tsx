@@ -1,3 +1,5 @@
-import InvoiceForm from '@/components/InvoiceForm';
+import InvoiceForm from '@/components/InvoiceForm'
 
-export default function NewInvoicePage() { return <InvoiceForm />; }
+export default function NewInvoicePage() {
+  return <InvoiceForm />
+}
