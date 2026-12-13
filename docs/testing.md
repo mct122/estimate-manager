@@ -1,6 +1,6 @@
 # テスト記録と再現手順
 
-最終実行日：**2026-10-15 UTC**。Windows / Node.js 24.12.0 / npm 11.6.2 / Next.js 15.5.28 / React 19.3.1 / Chrome 155.0.8059.40 / Playwright 1.62.1。LF正規化したソースSHA-256は [source-manifest.json](source-manifest.json) に記録しています。この資料を含む修復コミットが検証対象です。
+最終実行日：**2026-12-13 UTC**（Next.jsを15.5.29へ更新した後の再実行）。Windows / Node.js 24.12.0 / npm 11.6.2 / Next.js 15.5.29 / React 19.3.1 / Chrome 158.0.8127.108 / Playwright 1.62.1。LF正規化したソースSHA-256は [source-manifest.json](source-manifest.json) に記録しています。この資料を含むコミットが検証対象です。前回の実行は2026-10-15 UTC（Next.js 15.5.28 / Chrome 155.0.8059.40）です。
 
 | 検証 | 結果 |
 | --- | --- |
@@ -9,10 +9,10 @@
 | npm test | API 81件・9スイート成功。失敗/skipなし |
 | npm run build | 本番ビルド成功 |
 | npm run test:browser | Chrome **16/16**、別プロセス再起動 **1/1**成功 |
-| 印刷 | A4長文明細1ページ、60行3ページ。Popplerで全ページを画像化・目視確認 |
-| npm audit | 確認時点で0件 |
+| 印刷 | A4長文明細1ページ、60行3ページ。2026-10-15にPopplerで全ページを画像化・目視確認。2026-12-13の再実行では、自動テストのA4判定（はみ出しなし、60行と合計の保持）を確認 |
+| npm audit | 2026-12-13時点で0件（Next.js 15.5.28で報告された中程度1件は15.5.29で解消） |
 
-[ブラウザ記録](evidence/browser-results.json)、[再起動記録](evidence/restart-result.json)、[実行ソース](evidence/browser-check.cjs)。GitHub Actionsの実行結果はありません。既存OAuthにworkflow権限がないためワークフローを追加せず、権限変更や別経路での回避はしません。
+[ブラウザ記録](evidence/browser-results.json)、[再起動記録](evidence/restart-result.json)、[実行ソース](evidence/browser-check.cjs)。記録ファイルは2026-10-15の実行時のものです。GitHub Actions（[ci.yml](../.github/workflows/ci.yml)）が、`main` へのプッシュとプルリクエストごとに `npm ci`・型チェック・APIテスト・本番ビルドを実行します。画面検証はChromeが必要なため、ローカルで実行します。
 
 ## 再実行
 

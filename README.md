@@ -71,7 +71,7 @@ npm run start -- --port 3107
 
 ## Verified Quality
 
-In the final review on 2026-10-15 (UTC), a clean install, type check, production build, **81** API tests, **16** UI checks in Chrome, and **1** restart check against a separate app process all passed. A one-page A4 estimate with long line items and a 60-row, three-page estimate were rendered to images again, and every page was checked. GitHub Actions also runs the type check, API tests, and production build on every push to `main` and on every pull request. Browser checks are run locally. See the [completion criteria and final review](docs/final-review.md) and the [test record](docs/testing.md).
+The latest full run was on 2026-12-13 (UTC), after updating Next.js to 15.5.29: a clean install, type check, production build, **81** API tests, **16** UI checks in Chrome, and **1** restart check against a separate app process all passed, and `npm audit` reported 0 vulnerabilities. In the final review on 2026-10-15 (UTC), a one-page A4 estimate with long line items and a 60-row, three-page estimate were also rendered to images, and every page was checked. GitHub Actions also runs the type check, API tests, and production build on every push to `main` and on every pull request. Browser checks are run locally. See the [completion criteria and final review](docs/final-review.md) and the [test record](docs/testing.md).
 
 ## Limitations and Sources
 
