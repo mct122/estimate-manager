@@ -1,52 +1,54 @@
-# 見積書マネージャー
+# Estimate Manager
 
-日本語 | [English](README.en.md)
+[日本語](README.ja.md) | English
 
-案件の明細・税額・進捗をまとめて管理し、A4の見積書として印刷できる、個人事業主や小規模チームの作業を想定した個人制作アプリです。
+[![CI](https://github.com/mct122/estimate-manager/actions/workflows/ci.yml/badge.svg)](https://github.com/mct122/estimate-manager/actions/workflows/ci.yml) [![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](LICENSE)
 
-## 現在の状態
+A personal project for managing project line items, tax, and status in one place, and printing them as A4 estimates. It is designed for the day-to-day work of freelancers and small teams.
 
-ローカル・単一ユーザー向けのポートフォリオ作品です。公開デモはありません。画面例はすべて架空データで、既存のSQLiteデータは同梱していません。認証・ユーザー別データ分離・メール送信・決済は対象外です。DB操作はSQLiteで実装しており、モックではありません。
+## Current Status
 
-## 画面と主な流れ
+This is a local, single-user portfolio project. There is no public demo. All screenshots use fictional data, and no existing SQLite data is included. Authentication, per-user data separation, email sending, and payments are out of scope. Database operations are implemented with SQLite, not mocks.
 
-新規作成 → 明細追加と金額確認 → 保存 → 検索・編集 → ステータス変更／下書きへの複製 → プレビューと印刷。
+## Screens and Main Flow
 
-![架空データの見積書一覧](docs/screenshots/desktop-list.png)
-![金額とステータスを確認するプレビュー](docs/screenshots/desktop-preview.png)
-<details><summary>モバイルの明細入力</summary>
+Create → add line items and check totals → save → search and edit → change status / duplicate as a draft → preview and print.
 
-<img src="docs/screenshots/mobile-form.png" width="320" alt="明細入力欄を縦配置にしたモバイル画面" />
+![Estimate list with fictional data](docs/screenshots/desktop-list.png)
+![Preview showing totals and status](docs/screenshots/desktop-preview.png)
+<details><summary>Line item input on mobile</summary>
+
+<img src="docs/screenshots/mobile-form.png" width="320" alt="Mobile screen with line item fields stacked vertically" />
 
 </details>
 
-## 解決する課題と制作範囲
+## Problem and Scope
 
-表計算で別々に管理しがちな案件・顧客・明細・受注状況をひとつの流れにまとめます。既存の個人制作コードを基に、入力検証、データ整合性、失敗時の表示、モバイル入力、印刷を修復しました。特に、絞り込みと更新の不整合、備考の型検証不足、長い明細の印刷はみ出しを再現・修正しています。調査と変更の根拠は[修復計画](docs/repair-plan.md)と[テスト記録](docs/testing.md)にまとめています。
+Projects, clients, line items, and order status are often tracked in separate spreadsheets. This app brings them into one flow. Starting from my existing personal code, I repaired input validation, data consistency, error display, mobile input, and printing. In particular, I reproduced and fixed a mismatch between filtering and updates, missing type validation for notes, and long line items overflowing the printed page. The investigation and the reasons for each change are documented in the [repair plan](docs/repair-plan.md) and the [test record](docs/testing.md) (Japanese).
 
-## 自分の役割
+## My Role
 
-個人制作のため、企画から検証まで一人で担当しました。
+This is a personal project, so I handled everything from planning to verification.
 
-- **企画・要件**：対象ユーザーと解決する課題を決め、6つの要件と受け入れ条件、対象外（認証・複数ユーザー・決済）を[要件](docs/requirements.md)に定義
-- **設計判断**：SQLite・単一のNext.jsプロジェクト・印刷CSSという小さな構成を選び、理由を[判断記録](docs/adr/001-local-scope.md)に残す
-- **実装と修復**：絞り込みと更新の不整合、備考の型検証不足、長い明細の印刷はみ出し、保存ボタン連打による二重保存を再現して修正
-- **検証**：APIテスト81件、Chromeでの画面検証16項目、再起動後のデータ確認を実施し、[完成基準](docs/final-review.md)にまとめる
-- **AIの使い方**：コード・文書・検証の作業にAIアシスタントを使い、要件と受け入れ条件の決定、完了の判断は自分で行う
+- **Planning and requirements**: Decided the target users and the problem to solve, and defined six requirements with acceptance criteria and explicit non-goals (authentication, multiple users, payments) in the [requirements](docs/requirements.md)
+- **Design decisions**: Chose a small setup (SQLite, a single Next.js project, print CSS) and recorded the reasons in a [decision record](docs/adr/001-local-scope.md)
+- **Implementation and repair**: Reproduced and fixed the filter/update mismatch, missing note validation, print overflow for long line items, and duplicate saves from repeated clicks on the save button
+- **Verification**: Ran 81 API tests, 16 UI checks in Chrome, and a data check after restarting the app, and summarized them as [completion criteria](docs/final-review.md)
+- **Use of AI**: Used AI assistants for code, documentation, and verification work, while deciding the requirements and acceptance criteria and judging completion myself
 
-## 技術構成
+## Tech Stack
 
-TypeScript / Next.js App Router / React / SQLite (`node:sqlite`) / CSS。
+TypeScript / Next.js App Router / React / SQLite (`node:sqlite`) / CSS.
 
-- 画面とAPIを同じNext.jsプロジェクトに置き、ローカルで起動するプロセスをまとめる。
-- SQLiteの外部キーとトランザクションで、見積書と明細の途中保存を防ぐ。
-- 印刷CSSで画面と帳票を共有し、別のPDF生成サービスを必要としない。
+- The UI and the API live in the same Next.js project, so only one local process is needed.
+- SQLite foreign keys and transactions prevent half-saved estimates and line items.
+- Print CSS shares the same layout between the screen and the document, so no separate PDF service is needed.
 
-採用理由と制約は[構成](docs/architecture.md)・[設計](docs/design.md)・[判断記録](docs/adr/001-local-scope.md)を参照してください。
+See the [architecture](docs/architecture.md), [design](docs/design.md), and [decision record](docs/adr/001-local-scope.md) for the reasons and constraints (Japanese).
 
-## 起動と検証
+## Run and Verify
 
-Node.js 24系とnpmを使用します。確認環境はNode.js 24.12.0 / npm 11.6.2。環境変数は不要です。
+Requires Node.js 24 and npm. Verified with Node.js 24.12.0 / npm 11.6.2. No environment variables are needed.
 
 ```powershell
 cd src
@@ -54,10 +56,10 @@ npm ci
 npm run dev -- --port 3107
 ```
 
-`http://127.0.0.1:3107` を開きます。初回のAPIアクセス時に `src/data/invoices.db` が作られます。画面の「新規作成」から架空の案件を入力して試せます。インターネットや共有ネットワークには公開しないでください。
+Open `http://127.0.0.1:3107`. On the first API call, `src/data/invoices.db` is created. Use "新規作成" (New) to enter a fictional project. Do not expose the app to the internet or a shared network.
 
 ```powershell
-# src 内で実行。サーバーの停止後にビルドしてください。
+# Run inside src. Stop the dev server before building.
 npm run typecheck
 npm test
 npm run build
@@ -65,14 +67,14 @@ npm run test:browser
 npm run start -- --port 3107
 ```
 
-`npm test` はソースだけを一時領域へコピーし、空の専用DBで実行します。既存の `data/` はコピーしません。テストファイルを直接実行しないでください。Windowsの制限環境でジャンクション作成が拒否された場合は[検証手順](docs/testing.md)を参照してください。
+`npm test` copies only the source into a temporary folder and runs against an empty, dedicated database. The existing `data/` folder is not copied. Do not run the test files directly. If creating a junction is denied in a restricted Windows environment, see the [test procedure](docs/testing.md).
 
-## 確認した品質
+## Verified Quality
 
-2026-10-15 UTCの最終レビューで、クリーンインストール・型チェック・本番ビルド・API **81件**、Chromeの画面 **16項目**、別アプリプロセスへの再起動 **1項目**が成功しました。A4の長文明細1ページと60行・3ページの印刷を再度画像化し、全ページを確認しています。CIは未実行です。既存OAuthのworkflow権限不足を回避せず、ローカル記録と区別しています。[完成基準と最終レビュー](docs/final-review.md)、[テスト記録](docs/testing.md)を参照してください。
+The latest full run was on 2026-12-13 (UTC), after updating Next.js to 15.5.29: a clean install, type check, production build, **81** API tests, **16** UI checks in Chrome, and **1** restart check against a separate app process all passed, and `npm audit` reported 0 vulnerabilities. In the final review on 2026-10-15 (UTC), a one-page A4 estimate with long line items and a 60-row, three-page estimate were also rendered to images, and every page was checked. GitHub Actions also runs the type check, API tests, and production build on every push to `main` and on every pull request. Browser checks are run locally. See the [completion criteria and final review](docs/final-review.md) and the [test record](docs/testing.md).
 
-## 制約と出典
+## Limitations and Sources
 
-本番の複数ユーザーシステムではありません。認証、CSRF対策、監査ログ、クラウド運用、実機Safari、物理プリンター、負荷試験は未対応または未検証です。資料（docs/）は日本語のみです。コード・文書・検証にはAIアシスタントを使用しています。自動生成された過去の完了報告を現在の動作証拠として扱っていません。
+This is not a production multi-user system. Authentication, CSRF protection, audit logs, cloud operations, real-device Safari, physical printers, and load testing are not supported or not verified. The documents in `docs/` are in Japanese only. AI assistants were used for code, documentation, and verification. Earlier auto-generated completion reports are not treated as evidence of current behavior.
 
-第三者のスクリーンショットや文章は転載していません。参照資料は[出典](docs/sources.md)、機能範囲は[要件](docs/requirements.md)、バックアップと復旧は[運用手順](docs/operations.md)を参照してください。公開ライセンスは現時点で設定していません。
+No third-party screenshots or text are reproduced. See the [sources](docs/sources.md), [requirements](docs/requirements.md), and [operations guide](docs/operations.md) for backup and recovery. Released under the [MIT License](LICENSE).
