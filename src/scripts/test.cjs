@@ -47,6 +47,16 @@ const child = spawn(
     'tsx',
     '--test',
     '--test-concurrency=1',
+    // npm run test:coverage: measure server-side code (API routes + lib).
+    ...(process.argv.includes('--coverage')
+      ? [
+          '--experimental-test-coverage',
+          '--test-coverage-include=lib/**',
+          '--test-coverage-include=app/api/**',
+          // CI fails if server-side line coverage drops below 90%.
+          '--test-coverage-lines=90',
+        ]
+      : []),
     ...tests(path.join(temp, '__tests__')),
   ],
   {

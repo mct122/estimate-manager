@@ -1,6 +1,8 @@
 import { DatabaseSync } from 'node:sqlite'
 import path from 'node:path'
 import fs from 'node:fs'
+import os from 'node:os'
+import { seedSampleData } from './sample-data'
 
 // ============================================================
 // Row types (for `as unknown as XxxRow` casting)
@@ -49,8 +51,14 @@ let _db: DatabaseSync | null = null
 export default function getDb(): DatabaseSync {
   if (_db) return _db
 
-  // Ensure the data directory exists
-  const dataDir = path.join(process.cwd(), 'data')
+  // Ensure the data directory exists. Serverless hosts (Vercel) only allow
+  // writes under the OS temp dir, so the demo DB lives there and is reset
+  // whenever an instance is recycled.
+  const dataDir =
+    process.env.DATA_DIR ||
+    (process.env.VERCEL
+      ? path.join(os.tmpdir(), 'estimate-manager')
+      : path.join(process.cwd(), 'data'))
   if (!fs.existsSync(dataDir)) {
     fs.mkdirSync(dataDir, { recursive: true })
   }
@@ -102,6 +110,10 @@ export default function getDb(): DatabaseSync {
     CREATE INDEX IF NOT EXISTS idx_invoice_items_invoice_id
       ON invoice_items(invoice_id);
   `)
+
+    if (process.env.SEED_SAMPLE_DATA === '1' || process.env.VERCEL === '1') {
+      seedSampleData(db)
+    }
 
     _db = db
     return db

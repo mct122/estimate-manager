@@ -666,3 +666,64 @@ select:focus-visible {
     break-after: avoid;
   }
 }
+
+/* ========== AI draft panel ========== */
+.ai-panel {
+  border: 1px solid #c7d2fe;
+  background: #eef2ff;
+  border-radius: 8px;
+  margin-bottom: 24px;
+}
+.ai-panel-toggle {
+  width: 100%;
+  text-align: left;
+  background: none;
+  border: none;
+  padding: 12px 16px;
+  font-size: 14px;
+  font-weight: 600;
+  color: #3730a3;
+  cursor: pointer;
+}
+.ai-panel-body {
+  padding: 0 16px 16px;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+.ai-panel-help {
+  font-size: 13px;
+  color: #475569;
+  line-height: 1.6;
+}
+.ai-badge {
+  display: inline-block;
+  margin-left: 8px;
+  padding: 1px 8px;
+  border-radius: 999px;
+  background: #e2e8f0;
+  color: #334155;
+  font-size: 12px;
+}
+.ai-badge-live {
+  background: #dcfce7;
+  color: #166534;
+}
+.ai-samples {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.ai-panel-body > .btn-primary {
+  align-self: flex-start;
+}
+.ai-result {
+  background: #fff;
+  border-radius: 6px;
+  padding: 10px 14px;
+  font-size: 13px;
+  line-height: 1.6;
+}
+.ai-result ul {
+  margin: 4px 0 0 20px;
+}

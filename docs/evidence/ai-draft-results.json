@@ -1,0 +1,37 @@
+{
+  "mode": "demo",
+  "date": "2026-12-13T11:22:37.412Z",
+  "environment": "win32 v24.12.0, next start (production build), Google Chrome via Playwright",
+  "results": [
+    {
+      "sample": "問い合わせメール",
+      "inputChars": 196,
+      "lineItems": 6,
+      "fieldsFilled": 20,
+      "charactersFilled": 137,
+      "clickToFilledMs": 80,
+      "clientNameFound": true,
+      "saved": true
+    },
+    {
+      "sample": "業務アプリの要件",
+      "inputChars": 116,
+      "lineItems": 7,
+      "fieldsFilled": 22,
+      "charactersFilled": 145,
+      "clickToFilledMs": 78,
+      "clientNameFound": false,
+      "saved": true
+    },
+    {
+      "sample": "English request",
+      "inputChars": 173,
+      "lineItems": 7,
+      "fieldsFilled": 23,
+      "charactersFilled": 157,
+      "clickToFilledMs": 64,
+      "clientNameFound": true,
+      "saved": true
+    }
+  ]
+}
