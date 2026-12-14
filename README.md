@@ -2,7 +2,7 @@
 
 [日本語](README.ja.md) | English
 
-[![CI](https://github.com/mct122/estimate-manager/actions/workflows/ci.yml/badge.svg)](https://github.com/mct122/estimate-manager/actions/workflows/ci.yml) ![API tests](https://img.shields.io/badge/API%20tests-134%20passing-brightgreen) ![Coverage](https://img.shields.io/badge/server%20line%20coverage-97.0%25-brightgreen) ![Browser checks](https://img.shields.io/badge/browser%20checks-16%2F16%20%2B%209%20EN%2FJA%20%2B%203%20AI-brightgreen) [![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](LICENSE)
+[![CI](https://github.com/mct122/estimate-manager/actions/workflows/ci.yml/badge.svg)](https://github.com/mct122/estimate-manager/actions/workflows/ci.yml) ![Unit + integration tests](https://img.shields.io/badge/unit%20%2B%20integration%20tests-171%20passing-brightgreen) ![Coverage](https://img.shields.io/badge/line%20coverage-97.8%25-brightgreen) ![System tests](https://img.shields.io/badge/system%20tests-44%2F44%20Chrome%20%2B%20Edge-brightgreen) ![Accessibility](https://img.shields.io/badge/axe%20WCAG%202.1%20AA-0%20violations-brightgreen) [![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](LICENSE)
 
 An estimate (見積書) tool for freelancers and small teams: line items, tax, order status and A4 printing in one place, plus an **AI draft** that turns a client email into estimate line items with Claude.
 
@@ -64,7 +64,7 @@ This is a personal project, so I handled everything from planning to verificatio
 - **Design decisions**: Chose a small setup (SQLite, a single Next.js project, print CSS) and recorded the reasons in a [decision record](docs/adr/001-local-scope.md)
 - **Implementation and repair**: Reproduced and fixed the filter/update mismatch, missing note validation, print overflow for long line items, and duplicate saves from repeated clicks on the save button
 - **AI feature**: Designed the draft-then-review flow, the structured-output schema, the input/output guardrails and the key-free demo mode
-- **Verification**: 134 API and unit tests, 16 UI checks and 9 language-switch checks in Chrome plus the AI draft check, and a data check after restarting the app ([completion criteria](docs/final-review.md))
+- **Verification**: Wrote the [test plan](docs/test-plan.md) and ran it: 171 unit and integration tests (backend and React components), 44 system tests in Chrome and Edge including accessibility, security and performance, and a read-only check of the deployed demo ([test report](docs/test-report.md))
 - **Use of AI**: Used AI assistants for code, documentation, and verification work, while deciding the requirements and acceptance criteria and judging completion myself
 
 ## Tech Stack
@@ -92,9 +92,10 @@ Open `http://127.0.0.1:3107`. On the first API call, `src/data/invoices.db` is c
 ```powershell
 # Run inside src. Stop the dev server before building.
 npm run typecheck
-npm run test:coverage   # API + unit tests; fails under 90% server line coverage
+npm run test:coverage   # unit + integration tests; fails under 90% line coverage
 npm run build
-npm run test:browser
+npm run test:browser    # system tests in Chrome; set BROWSER_CHANNEL=msedge for Edge
+node ../docs/evidence/smoke-check.cjs   # read-only check of the deployed demo
 ```
 
 `npm test` copies only the source into a temporary folder and runs against an empty, dedicated database. The existing `data/` folder is not copied. If creating a junction is denied in a restricted Windows environment, see the [test procedure](docs/testing.md).
@@ -107,10 +108,20 @@ npm run test:browser
 
 ## Verified Quality
 
-Latest full run on 2026-12-14 (UTC): type check, production build, **134** API and unit tests with **97.0%** line coverage of the server code (`lib/` and API routes; branch 90.5%), **16** UI checks and **9** English/Japanese checks in Chrome, and **1** restart check all passed. The **3**-sample AI draft check was last run on 2026-12-13. `npm audit` reported 0 vulnerabilities. GitHub Actions runs the type check, the tests with the coverage threshold, and the production build on every push to `main` and every pull request. Browser checks run locally. See the [completion criteria and final review](docs/final-review.md) and the [test record](docs/testing.md).
+Testing follows a written **[test plan](docs/test-plan.md)** (unit, integration, system and deployed-demo levels; backend, frontend, screens, accessibility, security and performance), and the latest run is in the **[test report](docs/test-report.md)**. Latest full run on 2026-12-14 (UTC):
+
+| Level | Result |
+| --- | --- |
+| Unit + integration | **171 / 171** passed: API routes with SQLite, libraries, and React components (jsdom + Testing Library); line coverage **97.8%** (branch 90.9%) |
+| System (Playwright) | **44 / 44** in **Chrome and Edge**: 16 UI flows, 9 English/Japanese checks, 18 quality checks, 1 restart check |
+| Accessibility | axe-core, WCAG 2.1 A/AA: **0 violations** on every screen in both languages; keyboard-only flow and visible focus checked |
+| Security | security headers, HTML/script in data never runs, SQL-like search text is plain text, oversized input rejected, AI rate limit (429) |
+| Performance | with 300 estimates: list API p95 5 ms, list page shown in under 0.2 s; 50 simultaneous saves all correct |
+
+Testing found and fixed two accessibility defects (low-contrast table headers, missing focus ring on line-item inputs); see the report. `npm audit` reported 0 vulnerabilities. GitHub Actions runs the type check, the unit and integration tests with a 90% coverage gate, and the production build on every push to `main` and every pull request. System tests run locally (they need a browser). Earlier records: [completion criteria and final review](docs/final-review.md), [test record (Japanese)](docs/testing.md).
 
 ## Limitations and Sources
 
-This is not a production multi-user system. Authentication, CSRF protection, rate limiting of the AI endpoint, audit logs, real-device Safari, physical printers, and load testing are not supported or not verified; enable live Claude only on a deployment you trust. Demo-mode unit prices are illustrative sample values, not market data. The documents in `docs/` are in Japanese only.
+This is not a production multi-user system. Authentication, CSRF protection, audit logs, Safari and Firefox, physical printers, and multi-instance load testing are not supported or not verified. The AI rate limit counts per server instance; enable live Claude only on a deployment you trust. Demo-mode unit prices are illustrative sample values, not market data. The test plan and report are in English; the other documents in `docs/` are in Japanese.
 
 No third-party screenshots or text are reproduced, and all companies in the samples are fictional. See the [sources](docs/sources.md), [requirements](docs/requirements.md), and [operations guide](docs/operations.md) for backup and recovery. Released under the [MIT License](LICENSE).

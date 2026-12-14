@@ -1,0 +1,137 @@
+{
+  "date": "2026-12-14T02:05:20.023Z",
+  "browser": "158.0.8127.108",
+  "results": [
+    {
+      "name": "security headers on pages and API, no X-Powered-By",
+      "pass": true
+    },
+    {
+      "name": "HTML in user data is shown as text and never runs",
+      "pass": true
+    },
+    {
+      "name": "SQL-like search text is treated as plain text",
+      "pass": true
+    },
+    {
+      "name": "API rejects malformed and oversized input without crashing",
+      "pass": true
+    },
+    {
+      "name": "unknown estimate and unknown page return 404",
+      "pass": true
+    },
+    {
+      "name": "accessibility (axe, WCAG 2.1 AA): list [en]",
+      "pass": true
+    },
+    {
+      "name": "accessibility (axe, WCAG 2.1 AA): new form + AI panel [en]",
+      "pass": true
+    },
+    {
+      "name": "accessibility (axe, WCAG 2.1 AA): estimate [en]",
+      "pass": true
+    },
+    {
+      "name": "accessibility (axe, WCAG 2.1 AA): edit form [en]",
+      "pass": true
+    },
+    {
+      "name": "accessibility (axe, WCAG 2.1 AA): list [ja]",
+      "pass": true
+    },
+    {
+      "name": "accessibility (axe, WCAG 2.1 AA): new form + AI panel [ja]",
+      "pass": true
+    },
+    {
+      "name": "accessibility (axe, WCAG 2.1 AA): estimate [ja]",
+      "pass": true
+    },
+    {
+      "name": "accessibility (axe, WCAG 2.1 AA): edit form [ja]",
+      "pass": true
+    },
+    {
+      "name": "keyboard only: switch language and create an estimate",
+      "pass": true
+    },
+    {
+      "name": "focus is visible on buttons, links and inputs",
+      "pass": true
+    },
+    {
+      "name": "performance with 300 estimates (API p95 and first render)",
+      "pass": true
+    },
+    {
+      "name": "50 simultaneous saves all succeed with consistent totals",
+      "pass": true
+    },
+    {
+      "name": "no uncaught browser errors",
+      "pass": true
+    }
+  ],
+  "metrics": {
+    "estimates": 309,
+    "listApiMs": {
+      "p50": 4,
+      "p95": 5,
+      "max": 8
+    },
+    "searchApiMs": {
+      "p50": 3,
+      "p95": 4
+    },
+    "listPageRenderMs": {
+      "p50": 118,
+      "max": 171
+    },
+    "burst50Ms": 176
+  },
+  "a11y": [
+    {
+      "page": "list",
+      "lang": "en",
+      "violations": []
+    },
+    {
+      "page": "new form + AI panel",
+      "lang": "en",
+      "violations": []
+    },
+    {
+      "page": "estimate",
+      "lang": "en",
+      "violations": []
+    },
+    {
+      "page": "edit form",
+      "lang": "en",
+      "violations": []
+    },
+    {
+      "page": "list",
+      "lang": "ja",
+      "violations": []
+    },
+    {
+      "page": "new form + AI panel",
+      "lang": "ja",
+      "violations": []
+    },
+    {
+      "page": "estimate",
+      "lang": "ja",
+      "violations": []
+    },
+    {
+      "page": "edit form",
+      "lang": "ja",
+      "violations": []
+    }
+  ]
+}

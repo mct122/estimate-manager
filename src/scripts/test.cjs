@@ -35,7 +35,7 @@ function tests(dir) {
     .flatMap((entry) =>
       entry.isDirectory()
         ? tests(path.join(dir, entry.name))
-        : /\.test\.(ts|mjs|js)$/.test(entry.name)
+        : /\.test\.(tsx?|mjs|js)$/.test(entry.name)
           ? [path.join(dir, entry.name)]
           : [],
     )
@@ -47,13 +47,15 @@ const child = spawn(
     'tsx',
     '--test',
     '--test-concurrency=1',
-    // npm run test:coverage: measure server-side code (API routes + lib).
+    // npm run test:coverage: server code (API routes + lib) and the React components.
     ...(process.argv.includes('--coverage')
       ? [
           '--experimental-test-coverage',
           '--test-coverage-include=lib/**',
           '--test-coverage-include=app/api/**',
-          // CI fails if server-side line coverage drops below 90%.
+          '--test-coverage-include=components/**',
+          '--test-coverage-include=app/page.tsx',
+          // CI fails if line coverage drops below 90%.
           '--test-coverage-lines=90',
         ]
       : []),

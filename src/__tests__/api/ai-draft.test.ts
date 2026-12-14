@@ -246,12 +246,17 @@ describe('demo database', () => {
   let db: typeof import('../../lib/db');
   before(async () => { db = await import('../../lib/db'); });
   it('seeds fictional sample invoices into an empty database once', async () => {
-    const { seedSampleData } = await import('../../lib/sample-data');
+    const { seedSampleData, SAMPLES } = await import('../../lib/sample-data');
     const conn = db.default();
     const count = (conn.prepare('SELECT COUNT(*) AS n FROM invoices').get() as { n: number }).n;
-    assert.equal(count, 4);
+    assert.equal(count, SAMPLES.length);
     assert.equal(seedSampleData(conn), 0);
-    for (const id of [1, 2, 3, 4]) {
+    // English-first demo data, with one Japanese estimate to show both languages.
+    const japanese = SAMPLES.filter((s) => /[぀-ヿ一-鿿]/.test(s.title + s.client_name));
+    assert.equal(japanese.length, 1);
+    assert.deepEqual(new Set(SAMPLES.map((s) => s.status)), new Set(['draft', 'sent', 'won', 'lost']));
+    for (const sample of SAMPLES) assert.ok('data' in validateBody({ ...sample, tax_rate: 10, items: sample.items.map(([description, quantity, unit_price]) => ({ description, quantity, unit_price })) }), sample.title);
+    for (const id of SAMPLES.map((_, i) => i + 1)) {
       const invoice = db.getInvoiceWithItems(id)!;
       assert.equal(invoice.total_amount, invoice.subtotal + invoice.tax_amount);
     }

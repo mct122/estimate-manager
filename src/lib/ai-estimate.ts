@@ -80,6 +80,7 @@ export type DraftErrorCode =
   | 'apiError'
   | 'refusal'
   | 'unparseable'
+  | 'rateLimited'
 
 /** User-facing messages, in the language the user selected. */
 export const DRAFT_MESSAGES: Record<Lang, Record<DraftErrorCode, string>> = {
@@ -91,6 +92,7 @@ export const DRAFT_MESSAGES: Record<Lang, Record<DraftErrorCode, string>> = {
     apiError: 'The AI request failed. Please try again later.',
     refusal: 'An AI draft cannot be created for this content.',
     unparseable: 'The AI reply could not be read. Please try again.',
+    rateLimited: 'Too many AI drafts in a short time. Wait a minute and try again.',
   },
   ja: {
     badBody: 'リクエストボディが不正です',
@@ -100,6 +102,7 @@ export const DRAFT_MESSAGES: Record<Lang, Record<DraftErrorCode, string>> = {
     apiError: 'AIの呼び出しに失敗しました。時間をおいて再度お試しください',
     refusal: 'この内容ではAI下書きを作成できませんでした',
     unparseable: 'AIの応答を読み取れませんでした。再度お試しください',
+    rateLimited: '短時間にAI下書きを使いすぎました。1分ほど待ってから再度お試しください',
   },
 }
 

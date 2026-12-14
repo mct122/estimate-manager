@@ -2,7 +2,9 @@ import type { DatabaseSync } from 'node:sqlite'
 import type { InvoiceStatus } from './db'
 
 // Fictional companies and amounts for the public demo. Not customer data.
-const SAMPLES: {
+// English first (the app opens in English); one Japanese estimate shows that
+// both languages live side by side in the same list.
+export const SAMPLES: {
   title: string
   client_name: string
   status: InvoiceStatus
@@ -10,28 +12,28 @@ const SAMPLES: {
   items: [string, number, number][]
 }[] = [
   {
-    title: 'コーポレートサイトリニューアル',
-    client_name: '株式会社ミナトベーカリー',
+    title: 'Corporate website renewal',
+    client_name: 'Harbor Lane Bakery Ltd.',
     status: 'sent',
-    notes: '公開希望: 3月末',
+    notes: 'Launch requested by end of March',
     items: [
-      ['要件定義（人日）', 3, 80000],
-      ['UIデザイン（人日）', 5, 60000],
-      ['ページ制作（ページ）', 5, 30000],
-      ['CMS構築・更新機能（人日）', 4, 65000],
-      ['保守・運用（月）', 6, 50000],
+      ['Requirements definition (person-days)', 3, 80000],
+      ['UI design (person-days)', 5, 60000],
+      ['Page production (pages)', 5, 30000],
+      ['CMS and content editing (person-days)', 4, 65000],
+      ['Maintenance and support (months)', 6, 50000],
     ],
   },
   {
-    title: '備品貸出管理システム開発',
-    client_name: 'さくら総合事務所',
+    title: 'Equipment rental management system',
+    client_name: 'Maple & Pine Accounting',
     status: 'won',
     notes: null,
     items: [
-      ['フロントエンド開発（人日）', 10, 70000],
-      ['バックエンド・API開発（人日）', 12, 75000],
-      ['データ移行（人日）', 3, 70000],
-      ['テスト・品質保証（人日）', 4, 60000],
+      ['Frontend development (person-days)', 10, 70000],
+      ['Backend and API development (person-days)', 12, 75000],
+      ['Data migration (person-days)', 3, 70000],
+      ['Testing and QA (person-days)', 4, 60000],
     ],
   },
   {
@@ -46,13 +48,23 @@ const SAMPLES: {
     ],
   },
   {
-    title: '採用LP制作',
-    client_name: '北斗ロジスティクス株式会社',
+    title: 'Recruiting landing page',
+    client_name: 'Polaris Logistics Co.',
     status: 'lost',
-    notes: '他社に決定',
+    notes: 'Client chose another vendor',
     items: [
-      ['UIデザイン（人日）', 3, 60000],
-      ['ページ制作（ページ）', 1, 30000],
+      ['UI design (person-days)', 3, 60000],
+      ['Page production (pages)', 1, 30000],
+    ],
+  },
+  {
+    title: '採用サイトの多言語化',
+    client_name: '株式会社ミナトベーカリー',
+    status: 'draft',
+    notes: '日本語・英語の2言語',
+    items: [
+      ['翻訳・ローカライズ（ページ）', 6, 25000],
+      ['ページ制作（ページ）', 6, 30000],
     ],
   },
 ]
