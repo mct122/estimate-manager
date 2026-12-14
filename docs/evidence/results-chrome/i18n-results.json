@@ -1,5 +1,5 @@
 {
-  "date": "2026-12-14T11:17:20.663Z",
+  "date": "2026-12-14T23:33:07.254Z",
   "results": [
     {
       "name": "first visit shows English by default",
@@ -26,11 +26,11 @@
       "pass": true
     },
     {
-      "name": "printed CAD estimate: issuer, valid until, Net 30 and GST 5% in English and Japanese",
+      "name": "printed CAD estimate: issuer, GST/HST number, valid until, Net 30 and GST 5% in English and Japanese",
       "pass": true
     },
     {
-      "name": "printed JPY estimate: consumption tax 10%, custom validity and terms in Japanese and English",
+      "name": "printed JPY estimate: consumption tax 10%, no GST/HST number, custom validity and terms in Japanese and English",
       "pass": true
     },
     {
@@ -47,6 +47,18 @@
     },
     {
       "name": "AI draft (demo) writes Japanese line items in Japanese mode",
+      "pass": true
+    },
+    {
+      "name": "AI draft sources (English): phrases highlighted, rows and phrases linked by hover and keyboard",
+      "pass": true
+    },
+    {
+      "name": "AI draft sources (Japanese): 根拠 labels and highlighted Japanese phrases",
+      "pass": true
+    },
+    {
+      "name": "a duplicate is named in the UI language: \"Copy of\" in English, [複製] in Japanese",
       "pass": true
     },
     {

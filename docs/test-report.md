@@ -1,15 +1,15 @@
 # Test Report
 
-Estimate Manager · run on 2026-12-15 (UTC) · plan: [test plan](test-plan.md)
+Estimate Manager · run on 2026-12-15 (UTC; latest run: section 23) · plan: [test plan](test-plan.md)
 
 ## 1. Summary
 
 | Level | Result |
 | --- | --- |
-| Unit + integration (`npm run test:coverage`) | **346 / 346 passed** in 64 suites, 0 skipped. Line coverage **98.7%** (branch 93.0%, functions 96.1%) across `lib/`, API routes, components and the list page (latest run, section 22) |
-| System, Chrome 158 (`npm run test:browser`) | **61 / 61 passed**: 18 UI flows, 16 English/Japanese, currency, printed estimate, copy names and draft sources, 26 quality, 1 restart |
-| System, Edge 159 (`BROWSER_CHANNEL=msedge`) | **61 / 61 passed** (same checks) |
-| Accessibility (axe-core 4.14, WCAG 2.1 A/AA) | **0 violations** on 4 screens × 2 languages plus the AI panel's drafting state and its source view (both languages), in both browsers |
+| Unit + integration (`npm run test:coverage`) | **358 / 358 passed** in 65 suites, 0 skipped. Line coverage **98.7%** (branch 93.2%, functions 96.3%) across `lib/`, API routes, components and the list page (latest run, section 23) |
+| System, Chrome 158 (`npm run test:browser`) | **66 / 66 passed**: 18 UI flows, 16 English/Japanese, currency, printed estimate, copy names and draft sources, 31 quality (incl. the row "…" menu), 1 restart |
+| System, Edge 159 (`BROWSER_CHANNEL=msedge`) | **66 / 66 passed** (same checks) |
+| Accessibility (axe-core 4.14, WCAG 2.1 A/AA) | **0 violations** on 4 screens × 2 languages plus the AI panel's drafting state and its source view, and the list with a row menu open (desktop and 375 px), both languages, in both browsers |
 | Type check, production build, `npm audit` | passed; 0 known vulnerabilities |
 | Deployed demo smoke test (read-only) | **8 / 8** after the final deploy (the first post-deploy run found defect 6, fixed; see section 6) |
 
@@ -34,6 +34,7 @@ Note: jsdom 31 declares Node ≥ 24.15; the component tests pass on 24.12 here, 
 | `__tests__/components/language.test.tsx` | Unit (frontend) | 6 | language provider and toggle, saved choice, blocked storage |
 | `__tests__/components/estimate-form.test.tsx` | Unit (frontend) | 11 | live totals, dash for invalid numbers, validation, single save on double click, PUT on edit, server and network errors, AI draft fill |
 | `__tests__/components/pages.test.tsx` | Unit (frontend) | 12 | list page (filters, search, empty vs error, delete confirm, status change) and AI panel (modes, samples, language, errors) |
+| `__tests__/components/row-actions-menu.test.tsx` | Unit (frontend) | 12 | the list row's "…" menu: button attributes, keyboard (open, arrows, Home/End, Esc, Tab), focus return, click outside, one menu open, Delete confirm, Duplicate, Japanese name, on-screen placement, busy state (added in section 23) |
 | `docs/evidence/browser-check.cjs` | System | 16 | UI flows in a real browser incl. 320/375 px and A4 print |
 | `docs/evidence/i18n-check.cjs` | System | 9 | default English, switching, persistence, input kept, messages, AI drafts |
 | `docs/evidence/quality-check.cjs` | System | 18 | headers, XSS, SQL-like input, malformed input, 404s, axe × 8, keyboard-only flow, visible focus, performance, 50 parallel saves, page errors |
@@ -246,3 +247,27 @@ An earlier, unpaired baseline run while the PC was busy gave 85–92. As noted i
 | Estimate preview | 100 → 100 | 100 → 100 | 0 → 0 | 455 → 582 ms | 0 → 0 ms |
 
 Scores did not drop. LCP is 13–127 ms later, the cost of the web font (text is repainted when Plus Jakarta Sans arrives); it stays well inside the "good" range (under 2.5 s).
+
+## 23. Review round 16 (2026-12-15): one row action, the rest in a "…" menu
+
+- **Why**: every list row showed Edit, Duplicate and Delete at the same weight, so the table read as a column of buttons.
+- **Change**: Edit stays visible as the row's one action. Duplicate and Delete moved into a "…" menu button (`src/components/RowActionsMenu.tsx`) named "More actions for <project>" / "「<project>」のその他の操作" (new key `list.moreActions` in both dictionaries), with `aria-haspopup="menu"`, `aria-expanded` and `aria-controls`. The menu follows the WAI-ARIA menu button pattern: `role="menu"` / `menuitem` (items have `tabindex="-1"`), Enter / Space / ArrowDown open it on the first item and ArrowUp on the last, arrows wrap, Home / End, Escape closes and returns focus to the button, Tab closes it and continues from the button, a press outside closes it, and the page keeps one open menu at a time. Delete keeps its confirm step and is red in the menu (soft red fill when active); after the dialog focus is back on the button. Duplicate is unchanged (confirm, then POST with the UI language). While another action runs the items are `aria-disabled` and do nothing.
+- **Placement**: the menu is `position: fixed`, placed from the button's box (right edges aligned, below the button, flipped above near the bottom of the window, kept 8 px inside the window) and follows the button when the page or the table scrolls, so the table's horizontal scroll area cannot clip it and opening it shifts nothing. Desktop: the "…" button is 32 × 28 px, the same height as Edit, so rows keep their 53 px height (measured on both builds). At 640 px and below, Edit, the "…" button and the menu items are at least 44 px tall (the "…" button is 44 × 44). Radius, soft shadow and pill buttons use the existing tokens; the 120 ms open animation stops with `prefers-reduced-motion`.
+- **Tests**:
+  - New `row-actions-menu.test.tsx` (12): attributes and unique ids, open with click (what Enter / Space do natively) / ArrowDown / ArrowUp, arrows with wrapping, Home / End, Escape and Tab with focus return, click outside and one open menu, Delete cancelled (no request, focus back) and confirmed (DELETE for that row), Duplicate (confirm, POST with `lang`), Japanese name, placement inside a 375 px window (right edge clamped, flipped above, follows scroll), busy state.
+  - `pages.test.tsx`: the calm-row test now expects `Edit` and the "…" button; the three delete tests open the menu first.
+  - `quality-check.cjs` (+5): real-key check in the browser (Enter, Space, ArrowUp, arrows, Home, End, Escape, Tab, click outside, one open, 0 layout shift while opening, Delete confirm dismissed keeps the estimate and focus returns); at 375 px with touch in English and Japanese (44 px targets, menu fully on screen and drawn above the table, no animation with reduced motion, axe with the menu open); axe on the desktop list with the menu open and Delete focused, in both languages.
+  - `i18n-check.cjs`: the English duplicate check opens the "…" menu, then picks Duplicate.
+- **Screenshots** (deviceScaleFactor 1, desktop 1280 px and 375 px, English and Japanese, full page, the rows, and on "after" the menu open): `docs/screenshots/row-actions-2026-12-15/{before,after}/`. README images `desktop-list.png`, `i18n-list-en.png` and `i18n-list-ja.png` re-taken at 2× from a local production build in demo mode with the fictional seed data (same steps as `docs/evidence/readme-media.cjs`).
+- **Results** (local, Windows 11): **358 / 358** unit and integration tests in 65 suites (`npm run test:coverage`), line coverage **98.69%** (branch 93.22%, functions 96.32%); type check and production build passed (list first-load JS 118 → 119 kB); system tests **66 / 66** in Chrome 158 and **66 / 66** in Edge 159 (18 UI, 16 English/Japanese, 31 quality, 1 restart); axe 0 violations on every checked screen, including the open menu, in both languages and both browsers. With 315 estimates the list API p95 was 11 ms (Chrome run) and 5 ms (Edge run); the list page rendered in at most 198 ms (Chrome) and 87 ms (Edge). Raw results: [Chrome](evidence/results-chrome/) · [Edge](evidence/results-edge/).
+
+### Lighthouse on the list `/` (13.8.0, local production builds in demo mode)
+
+`origin/main` and this branch served side by side with the same seed data and measured alternately, 3 runs each per preset (median shown). CPU load was 27% when the runs started and 15% when they ended (other programs on the PC).
+
+| Preset | Performance before → after (runs) | Accessibility | Best practices | CLS before → after (median) | LCP before → after (median) | TBT before → after (median) |
+| --- | --- | --- | --- | --- | --- | --- |
+| Desktop | 100 → 100 (all runs) | 100 → 100 | 100 → 100 | 0.0002 → 0.0002 | 293 → 292 ms | 0 → 0 ms |
+| Mobile (default) | 97 → **100** (97, 91, 99 → 99, 100, 100) | 100 → 100 | 100 → 100 | 0.025 → 0.025 | 1218 → 1211 ms | 152 → 82 ms |
+
+Scores did not drop and CLS is unchanged. The mobile CLS of 0.025 is the same on `main` (it is not from this change). The mobile spread on `main` comes from Total Blocking Time on a shared PC; one fewer button pair per row is a slightly smaller DOM.
