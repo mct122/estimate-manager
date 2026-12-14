@@ -404,9 +404,10 @@ const percentile = (values, p) => {
       await p.locator('.ai-source').waitFor()
       await p.locator('li.ai-source-item').first().focus()
       await p.locator('mark.ai-mark.is-active').first().waitFor()
+      await p.waitForTimeout(400) // let the 150 ms highlight transition finish
       const { violations } = await new AxeBuilder({ page: p }).withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa']).analyze()
-      a11y.push({ page: 'AI draft sources', lang, violations: violations.map((v) => ({ id: v.id, impact: v.impact, help: v.help })) })
-      assert.deepEqual(violations.map((v) => `${v.id} (${v.impact}): ${v.help}`), [])
+      a11y.push({ page: 'AI draft sources', lang, violations: violations.map((v) => ({ id: v.id, impact: v.impact, help: v.help, nodes: v.nodes.map((n) => ({ target: n.target.join(' '), summary: n.failureSummary })) })) })
+      assert.deepEqual(violations.map((v) => `${v.id} (${v.impact}): ${v.help} ${JSON.stringify(v.nodes.map((n) => [n.target.join(' '), n.failureSummary]))}`), [])
       await ctx.close()
     })
   }
