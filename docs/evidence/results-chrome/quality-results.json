@@ -1,5 +1,5 @@
 {
-  "date": "2026-12-14T02:05:20.023Z",
+  "date": "2026-12-14T09:23:14.106Z",
   "browser": "158.0.8127.108",
   "results": [
     {
@@ -67,6 +67,10 @@
       "pass": true
     },
     {
+      "name": "300+ estimates: 20 rows a page, pages and column sort match the API",
+      "pass": true
+    },
+    {
       "name": "50 simultaneous saves all succeed with consistent totals",
       "pass": true
     },
@@ -76,21 +80,23 @@
     }
   ],
   "metrics": {
-    "estimates": 309,
+    "estimates": 310,
     "listApiMs": {
-      "p50": 4,
-      "p95": 5,
-      "max": 8
+      "p50": 10,
+      "p95": 14,
+      "max": 18
     },
     "searchApiMs": {
-      "p50": 3,
-      "p95": 4
+      "p50": 8,
+      "p95": 12
     },
     "listPageRenderMs": {
-      "p50": 118,
-      "max": 171
+      "p50": 120,
+      "max": 142
     },
-    "burst50Ms": 176
+    "pageChangeMs": 116,
+    "sortMs": 100,
+    "burst50Ms": 284
   },
   "a11y": [
     {

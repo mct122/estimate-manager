@@ -447,6 +447,19 @@ let browser
     path: path.join(out, 'desktop-preview.png'),
     fullPage: true,
   })
+  await test('legacy /api/invoices paths still work as aliases', async () => {
+    const current = await (await api.get(base + '/api/estimates')).json()
+    const legacy = await api.get(base + '/api/invoices')
+    assert.equal(legacy.status(), 200)
+    assert.equal(legacy.headers()['deprecation'], 'true')
+    assert.deepEqual(await legacy.json(), current)
+    const one = await api.get(base + '/api/invoices/' + id)
+    assert.equal(one.status(), 200)
+    assert.equal((await one.json()).id, id)
+    await page.goto(base + '/invoices/' + id + '/preview')
+    await page.locator('.estimate-preview').waitFor()
+    assert.match(page.url(), new RegExp('/estimates/' + id + '/preview$'))
+  })
   await test('no uncaught browser exceptions', async () =>
     assert.deepEqual(errors, []))
   fs.writeFileSync(

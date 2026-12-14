@@ -19,6 +19,7 @@ for (const entry of [
   'tsconfig.json',
   'package.json',
   'next-env.d.ts',
+  'next.config.ts',
 ]) {
   const source = path.join(root, entry)
   if (fs.existsSync(source))

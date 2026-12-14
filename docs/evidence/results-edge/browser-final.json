@@ -14,11 +14,15 @@
       "pass": true
     },
     {
+      "name": "pipeline summary shows the new win without a reload",
+      "pass": true
+    },
+    {
       "name": "duplicate is single-flight and resets to draft",
       "pass": true
     },
     {
-      "name": "synchronous repeated save clicks create one invoice",
+      "name": "synchronous repeated save clicks create one estimate",
       "pass": true
     },
     {
@@ -54,11 +58,15 @@
       "pass": true
     },
     {
-      "name": "detail delete removes only its invoice",
+      "name": "detail delete removes only its estimate",
       "pass": true
     },
     {
-      "name": "missing invoice shows an explicit error",
+      "name": "missing estimate shows an explicit error",
+      "pass": true
+    },
+    {
+      "name": "legacy /api/invoices paths still work as aliases",
       "pass": true
     },
     {

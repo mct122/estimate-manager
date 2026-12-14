@@ -279,6 +279,20 @@ describe('demo database', () => {
     assert.deepEqual(new Set(SAMPLES.map((s) => s.currency)), new Set(['CAD', 'JPY']));
     assert.ok(SAMPLES.some((s) => s.pst === 7), 'one sample shows BC PST');
   });
+  it('looks like real work: no test rows, realistic prices, spread-out dates', async () => {
+    const { SAMPLES } = await import('../../lib/sample-data');
+    for (const sample of SAMPLES) {
+      assert.doesNotMatch(sample.title + sample.client_name, /test|dummy|sample|テスト/i, sample.title);
+      for (const [, quantity, unitPrice] of sample.items) {
+        // At least CA$100 or ¥10,000 a unit: no 0 or placeholder prices.
+        assert.ok(unitPrice >= (sample.currency === 'CAD' ? 100 : 10000), sample.title);
+        assert.ok(quantity >= 1);
+      }
+    }
+    const rows = db.default().prepare('SELECT created_at, won_at FROM estimates').all() as { created_at: string; won_at: string | null }[];
+    assert.ok(new Set(rows.map((r) => r.created_at.slice(0, 10))).size >= 5, 'created dates are spread out');
+    for (const row of rows) if (row.won_at) assert.ok(row.created_at <= row.won_at);
+  });
   it('saves a demo draft through the normal estimate API', async () => {
     const { POST } = await import('../../app/api/estimates/route');
     const { draft } = await (await draftRoute(req({ text: SAMPLE_REQUESTS[0].text }))).json();

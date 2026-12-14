@@ -53,3 +53,22 @@ describe('Legacy invoice naming migration', () => {
     assert.equal(fs.readFileSync(path.join(dir, 'estimates.db'), 'utf8'), 'old');
   });
 });
+
+describe('Legacy /api/invoices alias', () => {
+  it('rewrites every old API path to the estimates handlers and marks it deprecated', async () => {
+    const { default: config, LEGACY_API_REWRITES } = await import('../../next.config');
+    const rewrites = await config.rewrites!();
+    assert.deepEqual(rewrites, LEGACY_API_REWRITES);
+    assert.deepEqual(LEGACY_API_REWRITES, [
+      { source: '/api/invoices', destination: '/api/estimates' },
+      { source: '/api/invoices/:path*', destination: '/api/estimates/:path*' },
+    ]);
+    const headers = await config.headers!();
+    for (const source of ['/api/invoices', '/api/invoices/:path*']) {
+      const rule = headers.find((h) => h.source === source)!;
+      assert.ok(rule.headers.some((h) => h.key === 'Deprecation' && h.value === 'true'), source);
+    }
+    const redirects = await config.redirects!();
+    assert.deepEqual(redirects, [{ source: '/invoices/:path*', destination: '/estimates/:path*', permanent: true }]);
+  });
+});

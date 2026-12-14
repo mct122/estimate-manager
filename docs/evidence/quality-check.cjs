@@ -125,7 +125,7 @@ const percentile = (values, p) => {
   for (const lang of ['en', 'ja']) {
     for (const [name, url, prepare] of [
       ['list', '/'],
-      ['new form + AI panel', '/estimates/new', async () => page.locator('.ai-panel-body').waitFor()],
+      ['new form + AI panel', '/estimates/new', async () => page.locator('.ai-hero').waitFor()],
       ['estimate', `/estimates/${sample.id}`],
       ['edit form', `/estimates/${sample.id}/edit`],
     ]) {

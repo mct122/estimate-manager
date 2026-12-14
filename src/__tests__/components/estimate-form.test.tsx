@@ -39,7 +39,7 @@ describe('EstimateForm', () => {
     assert.equal(input(/^Tax rate/).value, '5');
     assert.ok(screen.getByRole('columnheader', { name: 'Unit price (CAD)' }));
     assert.equal(input('Line 1 quantity').value, '1');
-    assert.ok(screen.getByRole('region', { name: 'Draft line items with AI' }));
+    assert.ok(screen.getByRole('region', { name: 'Paste a client email → draft line items' }));
   });
 
   it('recalculates subtotal, tax and total as lines change', () => {
@@ -117,7 +117,7 @@ describe('EstimateForm', () => {
     const calls = fakeFetch(() => json({ id: 7 }));
     render(ui({ estimateId: '7', initial: { title: 'A', client_name: 'B', tax_rate: 8, notes: 'N', items: [{ description: 'X', quantity: 2, unit_price: 5 }] } }));
     assert.equal(screen.getByRole('heading', { level: 1 }).textContent, 'Edit estimate');
-    assert.equal(screen.queryByRole('region', { name: 'Draft line items with AI' }), null);
+    assert.equal(screen.queryByRole('region', { name: 'Paste a client email → draft line items' }), null);
     await act(async () => { fireEvent.click(screen.getByRole('button', { name: 'Update' })); });
     await waitFor(() => assert.deepEqual(pushed, ['/']));
     assert.equal(calls[0].url, '/api/estimates/7');
