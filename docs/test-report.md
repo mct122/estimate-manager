@@ -6,12 +6,12 @@ Estimate Manager · run on 2026-12-14 (UTC) · plan: [test plan](test-plan.md)
 
 | Level | Result |
 | --- | --- |
-| Unit + integration (`npm run test:coverage`) | **171 / 171 passed** in 28 suites, 0 skipped. Line coverage **97.8%** (branch 90.9%, functions 96.9%) across `lib/`, API routes, components and the list page |
+| Unit + integration (`npm run test:coverage`) | **172 / 172 passed** in 28 suites, 0 skipped. Line coverage **97.8%** (branch 90.9%, functions 96.9%) across `lib/`, API routes, components and the list page |
 | System, Chrome 158 (`npm run test:browser`) | **44 / 44 passed**: 16 UI flows, 9 English/Japanese, 18 quality, 1 restart |
 | System, Edge 159 (`BROWSER_CHANNEL=msedge`) | **44 / 44 passed** (same checks) |
 | Accessibility (axe-core 4.14, WCAG 2.1 A/AA) | **0 violations** on 4 screens × 2 languages, in both browsers (after the fixes in section 4) |
 | Type check, production build, `npm audit` | passed; 0 known vulnerabilities |
-| Deployed demo smoke test (read-only) | 5 / 8 on the version deployed **before** this change; the 3 others test features of this change (see section 6) |
+| Deployed demo smoke test (read-only) | 7 / 8 after deploy; the failing check found defect 6, now fixed (see section 6) |
 
 Exit criteria in the plan are met for everything that runs before deployment.
 
@@ -28,7 +28,7 @@ Note: jsdom 31 declares Node ≥ 24.15; the component tests pass on 24.12 here, 
 | `__tests__/api/invoices.test.ts` | Integration | 42 | CRUD routes with SQLite: totals and rounding, validation errors, search and filters, status, duplicate, delete |
 | `__tests__/api/boundaries.test.ts` | Integration | 28 | boundary values: malformed IDs on every method, maximum-length titles, unsafe amounts, the largest safe integer total |
 | `__tests__/api/repair.test.ts` | Integration | 11 | regressions: non-finite tax, `%` and `_` in search, malformed JSON, rollback on injected DB failures (create, edit, duplicate), cascade delete |
-| `__tests__/api/ai-draft.test.ts` | Unit + integration | 40 | input checks, sanitising, demo drafter (both languages), Claude request shape with a fake client, error mapping, demo seed data, draft saved through the API |
+| `__tests__/api/ai-draft.test.ts` | Unit + integration | 41 | input checks, sanitising, demo drafter (both languages), Claude request shape with a fake client, error mapping, demo seed data, draft saved through the API |
 | `__tests__/api/rate-limit.test.ts` | Unit + integration | 8 | rate limiter, client key, live-mode 429 with `Retry-After`, security header list |
 | `__tests__/lib/i18n.test.ts` | Unit | 13 | dictionary parity, placeholders, no Japanese in English, yen format, scan for hard-coded Japanese in screens |
 | `__tests__/components/language.test.tsx` | Unit (frontend) | 6 | language provider and toggle, saved choice, blocked storage |
@@ -50,6 +50,7 @@ Raw results: [Chrome](evidence/results-chrome/) · [Edge](evidence/results-edge/
 | 3 | Review of English mode | Server validation messages are Japanese, so English users could see Japanese after a rejected save | English mode shows a translated summary; Japanese mode keeps the detailed message | `keeps the input and explains a server error` |
 | 4 | Review of limitations | No limit on live AI calls, so one visitor could run up the API bill | Per-client limit (default 10/min, `AI_RATE_LIMIT_PER_MINUTE`), 429 + `Retry-After` | `returns 429 with Retry-After after the limit` |
 | 5 | Review of headers | No security headers; `X-Powered-By` exposed | `X-Frame-Options`, `nosniff`, `Referrer-Policy`, `Permissions-Policy`, CSP `frame-ancestors 'none'`; powered-by header off | header checks (unit + system) |
+| 6 | Deployed demo smoke test | English demo draft missed "5-page" and contact forms (2 rows only) | Page count accepts a hyphen; new contact-form rule (both languages) | `reads hyphenated page counts and contact forms` |
 
 Also improved: the demo is seeded with English sample estimates (plus one Japanese one), matching the English default.
 
@@ -68,8 +69,9 @@ Observation: firing **300 connections at the same instant** on this Windows mach
 
 `node docs/evidence/smoke-check.cjs` against https://estimate-manager-demo.vercel.app (read-only; the draft endpoint saves nothing):
 
-- Passed: sample estimates listed, AI in **demo mode** (no paid API), Japanese draft, clear 400/404 errors, list API p50 280 ms.
-- Not yet passing: English default page, English draft rows, security headers. These are features of this change and the demo still runs the previous version; the check is re-run after merge, when Vercel redeploys.
+- Before deploy: 5 / 8. Passed: sample estimates listed, AI in **demo mode** (no paid API), Japanese draft, clear 400/404 errors, list API p50 280 ms. Failing: English default page, English draft rows, security headers (features not yet deployed).
+- After deploy (2026-12-14): 7 / 8. English page and security headers now pass. Home page 926 ms, list API p50 282 ms.
+- **Defect 6 found here**: the English request "a 5-page corporate website with a contact form…" produced only 2 rows. The demo drafter did not read "5-page" (hyphen) and had no rule for contact forms. Fixed in `lib/demo-drafter.ts`; regression test `reads hyphenated page counts and contact forms`. The smoke check is re-run once this fix is deployed.
 
 ## 7. Not tested / limitations
 

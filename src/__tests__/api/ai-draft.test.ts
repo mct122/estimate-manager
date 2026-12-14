@@ -104,6 +104,16 @@ describe('demo drafter', () => {
     assert.ok(en.items.some((i) => i.description.startsWith('決済')));
     assert.equal(demoDraft('ＬＰを３ページ作りたい').items[0].quantity, 3);
   });
+  it('reads hyphenated page counts and contact forms (found by the demo smoke test)', () => {
+    const en = demoDraft('We need a 5-page corporate website with a contact form and 6 months of maintenance.', 'en');
+    const rows = en.items.map((i) => i.description);
+    assert.deepEqual(en.items[0], { description: 'Page production (pages)', quantity: 5, unit_price: 30000 });
+    assert.ok(rows.includes('Contact form (person-days)'), JSON.stringify(rows));
+    assert.ok(en.items.some((i) => i.description.startsWith('Maintenance') && i.quantity === 6));
+    assert.ok(en.items.length >= 4);
+    assert.ok(!en.assumptions.some((a) => a.includes('No page count')));
+    assert.ok(demoDraft('お問い合わせフォームを付けたい').items.some((i) => i.description.startsWith('お問い合わせ')));
+  });
   it('does not match acronyms inside ordinary words', () => {
     const draft = demoDraft('Please send the details by email. We want to build it quickly.');
     assert.ok(!draft.items.some((i) => /AI|UI|API|決済/.test(i.description)), JSON.stringify(draft.items));
