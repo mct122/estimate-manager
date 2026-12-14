@@ -6,7 +6,7 @@ import { validateBody } from '@/lib/estimate-validation'
 import type { EstimateDraft } from '@/lib/ai-estimate'
 import AiDraftPanel from './AiDraftPanel'
 import { useI18n } from './LanguageProvider'
-import type { MessageKey } from '@/lib/i18n'
+import { apiErrorMessage, type MessageKey } from '@/lib/i18n'
 import {
   CURRENCIES,
   defaultCurrencyFor,
@@ -239,8 +239,8 @@ export default function EstimateForm({
       }
       const validated = validateBody(body)
       if ('error' in validated) {
-        // Server-side messages are Japanese; English mode shows a translated summary.
-        setSubmitError(lang === 'ja' ? validated.error : t('form.saveError'))
+        // The shared validator returns a code; show it in the current language.
+        setSubmitError(apiErrorMessage(lang, { code: validated.error }, 'form.saveError'))
         return
       }
       const res = await fetch(
@@ -252,8 +252,8 @@ export default function EstimateForm({
         },
       )
       if (!res.ok) {
-        const data = await res.json()
-        setSubmitError((lang === 'ja' && data.error) || t('form.saveError'))
+        const data = await res.json().catch(() => null)
+        setSubmitError(apiErrorMessage(lang, data, 'form.saveError'))
         return
       }
       saved = true

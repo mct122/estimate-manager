@@ -2,7 +2,7 @@
 
 日本語 | [English](README.md)
 
-[![CI](https://github.com/mct122/estimate-manager/actions/workflows/ci.yml/badge.svg)](https://github.com/mct122/estimate-manager/actions/workflows/ci.yml) ![Unit + integration tests](https://img.shields.io/badge/unit%20%2B%20integration%20tests-223%20passing-brightgreen) ![Coverage](https://img.shields.io/badge/line%20coverage-97.9%25-brightgreen) ![System tests](https://img.shields.io/badge/system%20tests-47%2F47%20in%20Chrome%20%2B%20Edge%20CI-brightgreen) ![Accessibility](https://img.shields.io/badge/axe%20WCAG%202.1%20AA-0%20violations-brightgreen) [![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](LICENSE)
+[![CI](https://github.com/mct122/estimate-manager/actions/workflows/ci.yml/badge.svg)](https://github.com/mct122/estimate-manager/actions/workflows/ci.yml) ![Unit + integration tests](https://img.shields.io/badge/unit%20%2B%20integration%20tests-240%20passing-brightgreen) ![Coverage](https://img.shields.io/badge/line%20coverage-98.1%25-brightgreen) ![System tests](https://img.shields.io/badge/system%20tests-48%2F48%20in%20Chrome%20%2B%20Edge%20CI-brightgreen) ![Accessibility](https://img.shields.io/badge/axe%20WCAG%202.1%20AA-0%20violations-brightgreen) [![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](LICENSE)
 
 案件の明細・税額・進捗をまとめて管理し、A4の見積書として印刷できる、個人事業主や小規模チーム向けのアプリです。顧客のメールを貼るとClaudeが見積の明細を下書きする **AI下書き機能** があります。
 
@@ -53,6 +53,10 @@
 
 API：`GET /api/estimates?sort=created|title|client|total&order=asc|desc&page=2&per_page=20`（1ページ最大100件）。レスポンスは従来どおりの配列で、件数は `X-Total-Count` ヘッダーで返すため、全件を読む既存の呼び出しはそのまま動きます。`ORDER BY` は許可リストからだけ組み立て、同じ値のときは `id` で順序を固定してページ間で行が重複・欠落しないようにし、それ以外の値は400を返します。310件のデータでChrome・Edgeとも、1ページ20件、2ページ目、合計金額の並べ替えがAPIと一致することを確認しました。
 
+## APIのエラー
+
+エラーはすべて `{ "error": "<英語の説明>", "code": "<変わらないコード>" }` の形で返します（例：`{ "error": "title is required (1-200 characters).", "code": "title_required" }`）。画面は `error` を表示せず、`code` を EN / 日本語の辞書で引いて表示するため、英語画面に日本語が出たり、日本語画面に英語が出たりしません。22個のコードは [`src/lib/api-errors.ts`](src/lib/api-errors.ts) にまとめ、すべてに両言語の訳があること、全APIがこの形で答えること、APIのコードに日本語の文が残っていないことをテストで確認しています。AI下書きのAPIも `code` を返し、メッセージはリクエストの `lang` に合わせます。
+
 ## 英語／日本語の切り替え
 
 初期表示は**英語**です。ヘッダーの **EN / 日本語** タブで、一覧・フォーム・入力エラー・AIパネル・印刷用の見積書・金額表記（`CA$1,234` / `1,234 カナダドル`、`¥1,234` / `1,234 円`）がまとめて切り替わります。選んだ言語はブラウザに保存され、入力途中のフォーム内容は切り替えても消えません。AI下書きも選んだ言語で出力します（Claudeには出力言語を指定し、デモモードは全ルールに英語・日本語の文言を用意）。
@@ -84,7 +88,7 @@ API：`GET /api/estimates?sort=created|title|client|total&order=asc|desc&page=2&
 - **設計判断**：SQLite・単一のNext.jsプロジェクト・印刷CSSという小さな構成を選び、理由を[判断記録](docs/adr/001-local-scope.md)に残す
 - **実装と修復**：絞り込みと更新の不整合、備考の型検証不足、長い明細の印刷はみ出し、保存ボタン連打による二重保存を再現して修正
 - **AI機能**：「AIが下書き、人が確認して保存」の流れ、Structured Outputsのスキーマ、入出力のガードレール、キー不要のデモモードを設計
-- **検証**：[テスト計画書](docs/test-plan.md)を作り、単体・結合テスト223件（API・ロジック・画面部品）と総合テスト47項目（Chrome・Edge、アクセシビリティ、セキュリティ、性能、再起動）を実施。見つかった不具合6件を修正し[テスト結果報告書](docs/test-report.md)にまとめる
+- **検証**：[テスト計画書](docs/test-plan.md)を作り、単体・結合テスト240件（API・ロジック・画面部品）と総合テスト48項目（Chrome・Edge、アクセシビリティ、セキュリティ、性能、再起動）を実施。見つかった不具合6件を修正し[テスト結果報告書](docs/test-report.md)にまとめる
 
 ## 主な判断
 
@@ -94,7 +98,7 @@ API：`GET /api/estimates?sort=created|title|client|total&order=asc|desc&page=2&
 | 英語を既定にし、ページ内で EN / 日本語、通貨はカナダドル / 円 | 読み手はカナダ、元の利用者は日本 | 辞書の一致テスト、日本語の直書き検出、両言語・両通貨のブラウザ確認 |
 | 合格基準つきのテスト計画書と、公開デモのスモークチェック | 単体テストが通っていても実際の不具合を見逃した | 公開デモのスモークチェックで英語メールのページ数の読み落としを見つけ、回帰テストつきで修正 |
 | 公開デモと評価で有料APIを使わない | デモを無料で動かし、安心して共有するため | ルールベースのデモモード、ライブモードのレート制限、Claudeの出力品質は「未測定」と明記 |
-| すべての変更はCIを通ってからマージ | 小さく安全にリリースするため | 型チェック、カバレッジ90%基準つきの223件のテスト、ビルド、Chrome・Edgeでの総合テスト |
+| すべての変更はCIを通ってからマージ | 小さく安全にリリースするため | 型チェック、カバレッジ90%基準つきの240件のテスト、ビルド、Chrome・Edgeでの総合テスト |
 
 ## 技術構成
 
@@ -141,8 +145,8 @@ node ../docs/evidence/smoke-check.cjs   # 公開デモへの読み取り専用�
 
 | レベル | 内容 | 結果 |
 | --- | --- | --- |
-| 単体・結合 | API、検証、計算、通貨、AI下書き、レート制限、言語切り替え、画面部品（jsdom） | **223件**成功、行カバレッジ **97.9%**（分岐91.7%） |
-| 総合（画面） | 作成・編集・検索・印刷・言語と通貨の切り替え・キーボード操作・再起動 | Chrome / Edge 各 **47項目**成功（両方ともCIで毎回実行） |
+| 単体・結合 | API、検証、計算、通貨、AI下書き、レート制限、言語切り替え、画面部品（jsdom） | **240件**成功、行カバレッジ **98.1%**（分岐91.7%） |
+| 総合（画面） | 作成・編集・検索・印刷・言語と通貨の切り替え・キーボード操作・再起動 | Chrome / Edge 各 **48項目**成功（両方ともCIで毎回実行） |
 | アクセシビリティ | axeでWCAG 2.1 A/AA、4画面×英語・日本語 | 違反 **0件** |
 | セキュリティ | XSS、SQLらしき入力、不正・巨大な入力、セキュリティヘッダー | すべて成功 |
 | 性能 | 見積300件で一覧取得p95、描画時間、同時保存50件 | 一覧p95 5ms、描画最大171ms、同時保存50件すべて正確 |

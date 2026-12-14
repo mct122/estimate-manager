@@ -1,4 +1,5 @@
 import { NextRequest, NextResponse } from 'next/server'
+import { errorBody } from '@/lib/api-errors'
 import getDb from '@/lib/db'
 import { isCurrency } from '@/lib/currency'
 import { pipelineSummary } from '@/lib/summary'
@@ -14,7 +15,7 @@ export async function GET(request: NextRequest) {
     if (!currency) return NextResponse.json(pipelineSummary(getDb()))
     if (!isCurrency(currency)) {
       return NextResponse.json(
-        { error: 'currencyの値が不正です。JPYかCADを指定してください' },
+        errorBody('currency_invalid'),
         { status: 400 },
       )
     }
@@ -22,7 +23,7 @@ export async function GET(request: NextRequest) {
   } catch (error) {
     console.error('[GET /api/estimates/summary]', error)
     return NextResponse.json(
-      { error: 'Internal Server Error' },
+      errorBody('internal'),
       { status: 500 },
     )
   }

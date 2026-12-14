@@ -1,4 +1,5 @@
 import { formatMoney } from './currency'
+import { isApiErrorCode } from './api-errors'
 
 // ============================================================
 // UI text in English and Japanese. Every key must exist in both languages
@@ -66,6 +67,29 @@ const en = {
   'summary.countMany': '{count} estimates',
   'summary.decided': '{won} won of {decided} decided',
   'summary.noDecided': 'Nothing decided yet',
+
+  'apiError.bad_json': 'The request could not be read. Reload the page and try again.',
+  'apiError.bad_body': 'The request was not in the expected format. Reload the page and try again.',
+  'apiError.not_found': 'This estimate no longer exists. It may have been deleted.',
+  'apiError.title_required': 'Enter a project name (up to 200 characters).',
+  'apiError.client_name_required': 'Enter a client name (up to 200 characters).',
+  'apiError.currency_invalid': 'Choose CAD or JPY as the currency.',
+  'apiError.tax_rate_invalid': 'Enter a tax rate from 0 to 100.',
+  'apiError.pst_rate_invalid': 'Enter a PST rate from 0 to 100.',
+  'apiError.notes_invalid': 'Notes must be text.',
+  'apiError.items_required': 'Add at least one line item.',
+  'apiError.item_invalid': 'A line item could not be read. Check the rows and try again.',
+  'apiError.description_required': 'Every line item needs a name (up to 500 characters).',
+  'apiError.quantity_invalid': 'Quantity must be a whole number of 1 or more.',
+  'apiError.unit_price_invalid': 'Unit price must be a whole number of 0 or more.',
+  'apiError.total_too_large': 'The amounts are too large to calculate exactly. Lower a quantity or a price.',
+  'apiError.status_required': 'Choose a status.',
+  'apiError.status_invalid': 'Choose Draft, Sent, Won or Lost.',
+  'apiError.sort_invalid': 'That sort order is not available.',
+  'apiError.order_invalid': 'That sort direction is not available.',
+  'apiError.page_invalid': 'That page does not exist.',
+  'apiError.per_page_invalid': 'Choose between 1 and 100 rows a page.',
+  'apiError.internal': 'Something went wrong on the server. Try again in a moment.',
 
   'action.preview': 'Preview',
   'action.edit': 'Edit',
@@ -217,6 +241,29 @@ const ja: Record<MessageKey, string> = {
   'summary.decided': '結果が出た{decided}件中 {won}件受注',
   'summary.noDecided': 'まだ結果の出た案件がありません',
 
+  'apiError.bad_json': 'リクエストを読み取れませんでした。ページを再読み込みしてやり直してください。',
+  'apiError.bad_body': 'リクエストの形式が正しくありません。ページを再読み込みしてやり直してください。',
+  'apiError.not_found': 'この見積書は見つかりません。削除された可能性があります。',
+  'apiError.title_required': '案件名を入力してください（200文字以内）',
+  'apiError.client_name_required': '顧客名を入力してください（200文字以内）',
+  'apiError.currency_invalid': '通貨はカナダドルか円を選んでください',
+  'apiError.tax_rate_invalid': '税率は0〜100の数値を入力してください',
+  'apiError.pst_rate_invalid': 'PST税率は0〜100の数値を入力してください',
+  'apiError.notes_invalid': '備考は文字で入力してください',
+  'apiError.items_required': '明細行を1件以上追加してください',
+  'apiError.item_invalid': '明細行を読み取れませんでした。行の内容を確認してください',
+  'apiError.description_required': 'すべての明細行に品目名を入力してください（500文字以内）',
+  'apiError.quantity_invalid': '数量は1以上の整数を入力してください',
+  'apiError.unit_price_invalid': '単価は0以上の整数を入力してください',
+  'apiError.total_too_large': '金額が大きすぎて正確に計算できません。数量か単価を下げてください',
+  'apiError.status_required': 'ステータスを選んでください',
+  'apiError.status_invalid': 'ステータスは下書き・送付済み・受注・失注から選んでください',
+  'apiError.sort_invalid': 'その並べ替えは使えません',
+  'apiError.order_invalid': 'その並び順は使えません',
+  'apiError.page_invalid': 'そのページはありません',
+  'apiError.per_page_invalid': '1ページの件数は1〜100で指定してください',
+  'apiError.internal': 'サーバーでエラーが起きました。少し待ってから再度お試しください',
+
   'action.preview': 'プレビュー',
   'action.edit': '編集',
   'action.duplicate': '複製',
@@ -326,6 +373,15 @@ export function translate(
 }
 
 /** Yen amounts: "¥1,234" in English, "1,234 円" in Japanese. */
+/**
+ * The message to show for a failed API call, in the user's language.
+ * The API sends a stable `code`; its English `error` text is never shown.
+ */
+export function apiErrorMessage(lang: Lang, data: unknown, fallback: MessageKey): string {
+  const code = data && typeof data === 'object' ? (data as { code?: unknown }).code : undefined
+  return isApiErrorCode(code) ? translate(lang, `apiError.${code}`) : translate(lang, fallback)
+}
+
 export function formatYen(lang: Lang, amount: number): string {
   return formatMoney(lang, amount, 'JPY')
 }

@@ -125,16 +125,16 @@ describe('EstimateForm', () => {
     assert.equal(JSON.parse(String(calls[0].init!.body)).notes, 'N');
   });
 
-  it('keeps the input and explains a server error (English summary, Japanese detail)', async () => {
-    fakeFetch(() => json({ error: 'titleは必須です' }, 400));
+  it('keeps the input and explains a server error in the current language', async () => {
+    fakeFetch(() => json({ error: 'title is required (1-200 characters).', code: 'title_required' }, 400));
     render(ui());
     fillValid();
     await act(async () => { fireEvent.click(screen.getByRole('button', { name: 'Save (draft)' })); });
-    assert.equal(screen.getByRole('alert').textContent, 'Could not save.');
+    assert.equal(screen.getByRole('alert').textContent, 'Enter a project name (up to 200 characters).');
     assert.equal(input(/^Project name/).value, 'Shop site');
     fireEvent.click(screen.getByRole('button', { name: JA }));
     await act(async () => { fireEvent.click(screen.getByRole('button', { name: '保存（下書き）' })); });
-    assert.equal(screen.getByRole('alert').textContent, 'titleは必須です');
+    assert.equal(screen.getByRole('alert').textContent, '案件名を入力してください（200文字以内）');
     assert.deepEqual(pushed, []);
   });
 

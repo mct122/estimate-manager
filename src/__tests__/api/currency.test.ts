@@ -47,7 +47,7 @@ describe('currency helpers', () => {
     const missing = validateBody(body());
     assert.ok('data' in missing && missing.data.currency === 'JPY');
     for (const currency of ['USD', 'cad', 1, null]) {
-      assert.deepEqual(validateBody(body({ currency })), { error: 'currencyはJPYかCADを指定してください' }, String(currency));
+      assert.deepEqual(validateBody(body({ currency })), { error: 'currency_invalid' }, String(currency));
     }
   });
 });

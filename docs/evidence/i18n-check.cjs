@@ -160,6 +160,27 @@ const chromeText = (page) =>
     await toggle('EN').click()
   })
 
+  await test('server errors are shown in the page language (real 404 on save)', async () => {
+    // Open the edit form, delete the estimate behind it, then save: the API
+    // answers { error, code: "not_found" } and the form translates the code.
+    const created = await (
+      await page.request.post(base + '/api/estimates', {
+        data: { title: 'Deleted while editing', client_name: 'Sample Client Ltd.', currency: 'CAD', tax_rate: 5, items: [{ description: 'Work', quantity: 1, unit_price: 100 }] },
+      })
+    ).json()
+    await page.goto(base + '/estimates/' + created.id + '/edit')
+    await page.getByRole('button', { name: 'Update', exact: true }).waitFor()
+    await page.request.delete(base + '/api/estimates/' + created.id)
+    await page.getByRole('button', { name: 'Update', exact: true }).click()
+    const alert = page.locator('.feedback-error[role=alert]')
+    await alert.getByText('This estimate no longer exists. It may have been deleted.').waitFor()
+    assert.doesNotMatch(await alert.innerText(), CJK)
+    await toggle('日本語').click()
+    await page.getByRole('button', { name: '更新する', exact: true }).click()
+    await alert.getByText('この見積書は見つかりません。削除された可能性があります。').waitFor()
+    await toggle('EN').click()
+  })
+
   async function draftFromSample(sampleLabel, runLabel) {
     await page.goto(base + '/estimates/new')
     await page.getByRole('button', { name: sampleLabel }).click()
