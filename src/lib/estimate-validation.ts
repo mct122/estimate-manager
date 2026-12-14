@@ -1,3 +1,5 @@
+import { isCurrency, type Currency } from './currency'
+
 type ItemInput = {
   description: string
   quantity: number
@@ -7,6 +9,7 @@ type ItemInput = {
 type EstimateBody = {
   title: string
   client_name: string
+  currency: Currency
   tax_rate: number
   notes?: string
   items: ItemInput[]
@@ -35,6 +38,9 @@ export function validateBody(
     b.client_name.length > 200
   ) {
     return { error: 'client_nameは必須です' }
+  }
+  if (b.currency !== undefined && !isCurrency(b.currency)) {
+    return { error: 'currencyはJPYかCADを指定してください' }
   }
   if (
     b.tax_rate === undefined ||
@@ -99,6 +105,7 @@ export function validateBody(
     data: {
       title: (b.title as string).trim(),
       client_name: (b.client_name as string).trim(),
+      currency: (b.currency as Currency | undefined) ?? 'JPY',
       tax_rate: b.tax_rate as number,
       notes:
         b.notes !== undefined && b.notes !== null

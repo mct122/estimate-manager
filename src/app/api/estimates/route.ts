@@ -85,7 +85,7 @@ export async function POST(request: NextRequest) {
       return NextResponse.json({ error: validated.error }, { status: 400 })
     }
 
-    const { title, client_name, tax_rate, notes, items } = validated.data
+    const { title, client_name, currency, tax_rate, notes, items } = validated.data
 
     // 金額計算
     const itemsWithAmounts = items.map((item) => ({
@@ -103,12 +103,13 @@ export async function POST(request: NextRequest) {
     db.exec('BEGIN')
     try {
       const insertEstimate = db.prepare(
-        'INSERT INTO estimates (title, client_name, status, tax_rate, notes, total_amount) VALUES (?, ?, ?, ?, ?, ?)',
+        'INSERT INTO estimates (title, client_name, status, currency, tax_rate, notes, total_amount) VALUES (?, ?, ?, ?, ?, ?, ?)',
       )
       const result = insertEstimate.run(
         title,
         client_name,
         'draft',
+        currency,
         tax_rate,
         notes ?? null,
         total_amount,

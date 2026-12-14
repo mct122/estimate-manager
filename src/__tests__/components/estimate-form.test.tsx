@@ -32,10 +32,12 @@ describe('EstimateForm', () => {
   beforeEach(() => { localStorage.clear(); pushed.length = 0; });
   afterEach(cleanup);
 
-  it('starts with one empty line, 10% tax and the AI panel on a new estimate', () => {
+  it('starts with one empty line, CAD with 5% GST and the AI panel on a new estimate', () => {
     render(ui());
     assert.equal(screen.getByRole('heading', { level: 1 }).textContent, 'New estimate');
-    assert.equal(input(/^Tax rate/).value, '10');
+    assert.equal(input(/^Currency/).value, 'CAD');
+    assert.equal(input(/^Tax rate/).value, '5');
+    assert.ok(screen.getByRole('columnheader', { name: 'Unit price (CAD)' }));
     assert.equal(input('Line 1 quantity').value, '1');
     assert.ok(screen.getByRole('region', { name: 'Draft line items with AI' }));
   });
@@ -49,19 +51,19 @@ describe('EstimateForm', () => {
     type('Line 2 unit price', '333');
     type(/^Tax rate/, '3');
     // 60,000 + 666 = 60,666; tax 3% = 1,819.98 -> 1,820; total 62,486
-    assert.ok(text().includes('¥60,666'), text());
-    assert.ok(text().includes('¥1,820'));
-    assert.ok(text().includes('¥62,486'));
+    assert.ok(text().includes('CA$60,666'), text());
+    assert.ok(text().includes('CA$1,820'));
+    assert.ok(text().includes('CA$62,486'));
   });
 
   it('shows a dash instead of a misleading total for invalid numbers', () => {
     render(ui());
     fillValid();
     type('Line 1 quantity', '1.5');
-    assert.ok(text().includes('¥—'), text());
+    assert.ok(text().includes('CA$—'), text());
     type('Line 1 quantity', '3');
     type(/^Tax rate/, '101');
-    assert.ok(text().includes('¥—'));
+    assert.ok(text().includes('CA$—'));
   });
 
   it('removes a line but never the last one', () => {
@@ -106,7 +108,7 @@ describe('EstimateForm', () => {
     assert.equal(posts.length, 1, 'double click saves once');
     assert.equal(posts[0].url, '/api/estimates');
     assert.deepEqual(JSON.parse(String(posts[0].init!.body)), {
-      title: 'Shop site', client_name: 'Example Co.', tax_rate: 10,
+      title: 'Shop site', client_name: 'Example Co.', currency: 'CAD', tax_rate: 5,
       items: [{ description: 'Design', quantity: 3, unit_price: 20000 }],
     });
   });
@@ -166,6 +168,47 @@ describe('EstimateForm', () => {
     assert.equal(input(/^Client/).value, 'Minato Bakery');
     assert.equal(input('Line 2 item').value, 'Page production (pages)');
     assert.ok(!text().includes('Project name is required'));
-    assert.ok(text().includes('¥450,000'));
+    assert.ok(text().includes('CA$450,000'));
+  });
+
+  it('follows the language until the user picks a currency, and the tax rate until the user types one', () => {
+    render(ui());
+    fireEvent.click(screen.getByRole('button', { name: JA }));
+    assert.equal(input(/^通貨/).value, 'JPY');
+    assert.equal(input(/^税率/).value, '10');
+    assert.ok(screen.getByRole('columnheader', { name: '単価（円）' }));
+    fireEvent.change(input(/^通貨/), { target: { value: 'CAD' } });
+    assert.equal(input(/^税率/).value, '5');
+    fireEvent.click(screen.getByRole('button', { name: 'EN' }));
+    assert.equal(input(/^Currency/).value, 'CAD', 'a picked currency stays when the language changes');
+    type(/^Tax rate/, '13');
+    fireEvent.change(input(/^Currency/), { target: { value: 'JPY' } });
+    assert.equal(input(/^Tax rate/).value, '13', 'a typed tax rate is never overwritten');
+    assert.ok(screen.getByRole('columnheader', { name: 'Amount (JPY)' }));
+  });
+
+  it('sends the chosen currency with the AI draft request', async () => {
+    const calls = fakeFetch((url, init) => init?.method === 'POST'
+      ? json({ mode: 'demo', model: null, draft: { title: 'T', client_name: '', items: [{ description: 'D', quantity: 1, unit_price: 800 }], assumptions: [] } })
+      : json({ mode: 'demo' }));
+    render(ui());
+    await act(async () => { await new Promise((r) => setTimeout(r, 0)); });
+    type('Project description or email', 'A site');
+    await act(async () => { fireEvent.click(screen.getByRole('button', { name: 'Draft line items' })); });
+    const post = calls.find((c) => c.init?.method === 'POST')!;
+    assert.deepEqual(JSON.parse(String(post.init!.body)), { text: 'A site', lang: 'en', currency: 'CAD' });
+  });
+
+  it('keeps a saved estimate\'s currency and tax rate when editing', async () => {
+    const calls = fakeFetch(() => json({ id: 3 }));
+    render(ui({ estimateId: '3', initial: { title: 'A', client_name: 'B', currency: 'JPY', tax_rate: 8, notes: null, items: [{ description: 'X', quantity: 2, unit_price: 5000 }] } }));
+    assert.equal(input(/^Currency/).value, 'JPY');
+    assert.equal(input(/^Tax rate/).value, '8');
+    assert.equal(screen.queryByText(/Changing the currency/), null);
+    assert.ok(text().includes('¥10,800'), text());
+    await act(async () => { fireEvent.click(screen.getByRole('button', { name: 'Update' })); });
+    const body = JSON.parse(String(calls[0].init!.body));
+    assert.equal(body.currency, 'JPY');
+    assert.equal(body.tax_rate, 8);
   });
 });

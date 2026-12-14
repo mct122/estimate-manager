@@ -798,3 +798,51 @@ select:focus-visible {
 @media print {
   .hero-card { display: none !important; }
 }
+/* ========== Calmer list rows (review round 2) ==========
+   The project name links to the preview; row actions are quiet text buttons.
+   Delete is gray until hovered or focused, so the list is not a column of red. */
+.title-link {
+  color: #1f2937;
+  font-weight: 600;
+  text-decoration: none;
+}
+.title-link:hover,
+.title-link:focus-visible {
+  color: #1d4ed8;
+  text-decoration: underline;
+}
+.btn-ghost {
+  background: transparent;
+  color: #374151;
+  border: 1px solid transparent;
+}
+.btn-ghost:hover:not(:disabled),
+.btn-ghost:focus-visible {
+  background: #f3f4f6;
+  border-color: #d1d5db;
+  opacity: 1;
+}
+.btn-ghost-danger {
+  color: #4b5563;
+}
+.btn-ghost-danger:hover:not(:disabled),
+.btn-ghost-danger:focus-visible {
+  background: #fef2f2;
+  border-color: #fecaca;
+  color: #b91c1c;
+}
+
+/* ========== Currency (review round 2) ========== */
+.form-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 16px;
+}
+.form-row .form-group {
+  flex: 1 1 180px;
+}
+.form-hint {
+  margin: -8px 0 18px;
+  font-size: 12px;
+  color: #4b5563;
+}

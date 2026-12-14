@@ -88,3 +88,9 @@ Changes after an external portfolio review, re-verified the same way:
 - **Layout defect found while taking the README screenshots**: at 1280 px the Delete buttons were cut off by the list's horizontal scroll. The page width is now 1200 px so every action is visible.
 - **CI**: the system tests (Chrome) now run on every pull request, with the evidence kept as a build artifact.
 - **Results**: 175 / 175 unit and integration tests, line coverage 97.8%; system tests 44 / 44 in Chrome.
+## 9. Review round 2 (2026-12-14)
+
+- **Currency (CAD and JPY)**: estimates have a `currency` column (`CHECK` JPY/CAD; older databases get it automatically, existing rows stay JPY). A new estimate starts in CAD with 5% GST in the English UI and in JPY with 10% in the Japanese UI; a picked currency and a typed tax rate are never overwritten. Updates without a currency keep the saved one; duplicates copy it. The AI draft prices in the chosen currency (live prompt names the currency and market; demo mode uses round sample rates, 1/100 of the yen table). Two of the five demo samples are now CAD. New tests: `currency.test.ts` (formatting, validation, save/update/duplicate, SQL constraint, migration, demo and fake-client drafts), plus form, list and browser checks.
+- **Calmer list rows**: the project name links to the preview (no separate Preview button); Edit, Duplicate and Delete are quiet text buttons, and Delete turns red only on hover or focus (it still asks first). Tests check there is no solid red button per row.
+- **Badge and CI**: the README badge said Chrome + Edge in CI while CI ran Chrome only. CI now runs the system tests twice, in Chrome and in Edge (matrix job), so the badge is true.
+- **Results** (local, Windows 11): 190 / 190 unit and integration tests, line coverage 97.7% (branch 91.2%); system tests 45 / 45 in Chrome 158 and 45 / 45 in Edge 159 (16 UI, 10 English/Japanese and currency, 18 quality, 1 restart). Sections 1-8 describe the earlier run.

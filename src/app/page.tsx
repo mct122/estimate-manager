@@ -5,6 +5,7 @@ import Link from 'next/link'
 import { useRouter } from 'next/navigation'
 import { useI18n } from '@/components/LanguageProvider'
 import type { MessageKey } from '@/lib/i18n'
+import type { Currency } from '@/lib/currency'
 
 type EstimateStatus = 'draft' | 'sent' | 'won' | 'lost'
 
@@ -13,6 +14,7 @@ type Estimate = {
   title: string
   client_name: string
   status: EstimateStatus
+  currency: Currency
   total_amount: number
   created_at: string
 }
@@ -38,7 +40,7 @@ const FILTER_TABS: { label: MessageKey; value: FilterStatus }[] = [
 
 export default function HomePage() {
   const router = useRouter()
-  const { t, yen } = useI18n()
+  const { t, money } = useI18n()
   const [estimates, setEstimates] = useState<Estimate[]>([])
   const [loading, setLoading] = useState(true)
   const [filterStatus, setFilterStatus] = useState<FilterStatus>('')
@@ -222,10 +224,15 @@ export default function HomePage() {
               <tbody>
                 {estimates.map((inv) => (
                   <tr key={inv.id}>
-                    <td>{inv.title}</td>
+                    <td>
+                      {/* The project name opens the preview, so the row needs no Preview button. */}
+                      <Link className="title-link" href={`/estimates/${inv.id}`}>
+                        {inv.title}
+                      </Link>
+                    </td>
                     <td>{inv.client_name}</td>
                     <td style={{ textAlign: 'right' }}>
-                      {yen(inv.total_amount)}
+                      {money(inv.total_amount, inv.currency)}
                     </td>
                     <td>
                       <select
@@ -258,13 +265,7 @@ export default function HomePage() {
                     <td>
                       <div className="td-actions">
                         <button
-                          className="btn btn-outline btn-sm"
-                          onClick={() => router.push(`/estimates/${inv.id}`)}
-                        >
-                          {t('action.preview')}
-                        </button>
-                        <button
-                          className="btn btn-secondary btn-sm"
+                          className="btn btn-ghost btn-sm"
                           onClick={() =>
                             router.push(`/estimates/${inv.id}/edit`)
                           }
@@ -272,14 +273,14 @@ export default function HomePage() {
                           {t('action.edit')}
                         </button>
                         <button
-                          className="btn btn-secondary btn-sm"
+                          className="btn btn-ghost btn-sm"
                           disabled={busyId !== null}
                           onClick={() => void mutate(inv, 'duplicate')}
                         >
                           {t('action.duplicate')}
                         </button>
                         <button
-                          className="btn btn-danger btn-sm"
+                          className="btn btn-ghost btn-ghost-danger btn-sm"
                           disabled={busyId !== null}
                           onClick={() => void mutate(inv, 'delete')}
                         >

@@ -6,7 +6,14 @@ import { validateBody } from '@/lib/estimate-validation'
 import type { EstimateDraft } from '@/lib/ai-estimate'
 import AiDraftPanel from './AiDraftPanel'
 import { useI18n } from './LanguageProvider'
-import { formatYen, type MessageKey } from '@/lib/i18n'
+import type { MessageKey } from '@/lib/i18n'
+import {
+  CURRENCIES,
+  defaultCurrencyFor,
+  defaultTaxRate,
+  formatMoney,
+  type Currency,
+} from '@/lib/currency'
 
 type ItemForm = {
   description: string
@@ -50,6 +57,7 @@ function calcAmount(item: ItemForm): number {
 export type EstimateFormData = {
   title: string
   client_name: string
+  currency?: Currency
   tax_rate: number
   notes: string | null
   items: { description: string; quantity: number; unit_price: number }[]
@@ -67,7 +75,17 @@ export default function EstimateForm({
 
   const [title, setTitle] = useState(initial?.title ?? '')
   const [clientName, setClientName] = useState(initial?.client_name ?? '')
-  const [taxRate, setTaxRate] = useState(String(initial?.tax_rate ?? 10))
+  // A new estimate follows the language (English -> CAD, Japanese -> JPY) until the user
+  // picks a currency, and its tax rate follows the currency until the user types one.
+  const [currencyChoice, setCurrencyChoice] = useState<Currency | null>(
+    initial ? (initial.currency ?? 'JPY') : null,
+  )
+  const currency = currencyChoice ?? defaultCurrencyFor(lang)
+  const [taxRateInput, setTaxRate] = useState<string | null>(
+    initial ? String(initial.tax_rate) : null,
+  )
+  const taxRate = taxRateInput ?? String(defaultTaxRate(currency))
+  const unit = t(`currency.unit.${currency}`)
   const [notes, setNotes] = useState(initial?.notes ?? '')
   const [items, setItems] = useState<ItemForm[]>(
     initial?.items.map((item) => ({
@@ -110,8 +128,8 @@ export default function EstimateForm({
       ? n.toLocaleString(lang === 'ja' ? 'ja-JP' : 'en-US')
       : '—'
 
-  // Same currency layout as formatYen ("¥1,234" / "1,234 円"), but shows a dash while totals are invalid.
-  const yenOrDash = (n: number) => formatYen(lang, 0).replace('0', fmt(n))
+  // Same layout as formatMoney ("CA$1,234" / "1,234 円"), but shows a dash while totals are invalid.
+  const moneyOrDash = (n: number) => formatMoney(lang, 0, currency).replace('0', fmt(n))
 
   // AI draft fills the form only; the user still reviews and saves it.
   const applyDraft = (draft: EstimateDraft) => {
@@ -194,6 +212,7 @@ export default function EstimateForm({
       const body = {
         title: title.trim(),
         client_name: clientName.trim(),
+        currency,
         tax_rate: Number(taxRate),
         notes: notes.trim() || undefined,
         items: items.map((item) => ({
@@ -255,7 +274,7 @@ export default function EstimateForm({
               {submitError}
             </div>
           )}
-          {!estimateId && <AiDraftPanel onApply={applyDraft} />}
+          {!estimateId && <AiDraftPanel onApply={applyDraft} currency={currency} />}
           {/* ヘッダーセクション */}
           <div className="section-title">{t('form.basics')}</div>
 
@@ -295,6 +314,25 @@ export default function EstimateForm({
             )}
           </div>
 
+          <div className="form-row">
+          <div className="form-group" style={{ maxWidth: 220 }}>
+            <label className="form-label" htmlFor="currency">
+              {t('form.currency')}
+            </label>
+            <select
+              className="form-input"
+              id="currency"
+              value={currency}
+              onChange={(e) => setCurrencyChoice(e.target.value as Currency)}
+              aria-describedby={estimateId ? undefined : 'currency-hint'}
+            >
+              {CURRENCIES.map((c) => (
+                <option key={c} value={c}>
+                  {t(`currency.${c}`)}
+                </option>
+              ))}
+            </select>
+          </div>
           <div className="form-group" style={{ maxWidth: 200 }}>
             <label className="form-label" htmlFor="tax_rate">
               {t('form.taxRate')} <span className="required">*</span>
@@ -312,6 +350,12 @@ export default function EstimateForm({
               <div className="form-error">{t(errors.tax_rate)}</div>
             )}
           </div>
+          </div>
+          {!estimateId && (
+            <p className="form-hint" id="currency-hint">
+              {t('form.currencyHint')}
+            </p>
+          )}
 
           <div className="form-group">
             <label className="form-label" htmlFor="notes">
@@ -342,9 +386,9 @@ export default function EstimateForm({
               <tr>
                 <th style={{ width: '40%' }}>{t('form.item')}</th>
                 <th style={{ width: '12%' }}>{t('form.qty')}</th>
-                <th style={{ width: '20%' }}>{t('form.unitPrice')}</th>
+                <th style={{ width: '20%' }}>{t('form.unitPrice', { currency: unit })}</th>
                 <th style={{ width: '20%', textAlign: 'right' }}>
-                  {t('form.amount')}
+                  {t('form.amount', { currency: unit })}
                 </th>
                 <th style={{ width: '8%' }}></th>
               </tr>
@@ -391,7 +435,7 @@ export default function EstimateForm({
                       </div>
                     )}
                   </td>
-                  <td data-label={t('form.unitPrice')}>
+                  <td data-label={t('form.unitPrice', { currency: unit })}>
                     <input
                       type="number"
                       className={
@@ -410,13 +454,13 @@ export default function EstimateForm({
                       </div>
                     )}
                   </td>
-                  <td data-label={t('form.amount')} className="amount-display">
+                  <td data-label={t('form.amount', { currency: unit })} className="amount-display">
                     {fmt(amounts[idx])}
                   </td>
                   <td style={{ textAlign: 'center' }}>
                     <button
                       type="button"
-                      className="btn btn-danger btn-sm"
+                      className="btn btn-ghost btn-ghost-danger btn-sm"
                       disabled={items.length <= 1}
                       onClick={() => removeItem(idx)}
                       title={t('form.removeTitle')}
@@ -438,15 +482,15 @@ export default function EstimateForm({
           <div className="summary-box">
             <div className="summary-row">
               <span>{t('form.subtotal')}</span>
-              <span>{yenOrDash(subtotal)}</span>
+              <span>{moneyOrDash(subtotal)}</span>
             </div>
             <div className="summary-row">
               <span>{t('form.tax', { rate: taxRateNum })}</span>
-              <span>{yenOrDash(taxAmount)}</span>
+              <span>{moneyOrDash(taxAmount)}</span>
             </div>
             <div className="summary-row total">
               <span>{t('form.total')}</span>
-              <span>{yenOrDash(total)}</span>
+              <span>{moneyOrDash(total)}</span>
             </div>
           </div>
 
