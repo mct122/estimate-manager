@@ -1,4 +1,4 @@
-import { parseEstimateId, duplicateTitle } from '@/lib/estimate-validation'
+import { parseEstimateId, duplicateTitle, copyLang } from '@/lib/estimate-validation'
 import { errorBody } from '@/lib/api-errors'
 import { NextRequest, NextResponse } from 'next/server'
 import getDb, { getEstimateWithItems, ItemRow } from '@/lib/db'
@@ -9,9 +9,11 @@ type RouteContext = {
 
 // ============================================================
 // POST /api/estimates/[id]/duplicate: copy an estimate
+// Optional body: { lang: 'en' | 'ja' } picks the title prefix ("Copy of " or
+// "[複製] "). No body, or an unknown lang, keeps the original Japanese prefix.
 // ============================================================
 
-export async function POST(_request: NextRequest, context: RouteContext) {
+export async function POST(request: NextRequest, context: RouteContext) {
   try {
     const db = getDb()
     const { id: idStr } = await context.params
@@ -34,7 +36,9 @@ export async function POST(_request: NextRequest, context: RouteContext) {
     }
 
     const now = new Date().toISOString().replace(/\.\d{3}Z$/, 'Z')
-    const newTitle = duplicateTitle(source.title)
+    // The body is optional, so an empty or unreadable one is not an error.
+    const lang = copyLang(await request.json().catch(() => undefined))
+    const newTitle = duplicateTitle(source.title, lang)
 
     // One transaction: insert the new estimate, then copy every line item
     db.exec('BEGIN')

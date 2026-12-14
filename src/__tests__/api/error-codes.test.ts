@@ -47,7 +47,8 @@ describe('error codes and their translations', () => {
     ];
     for (const file of files) {
       const code = fs.readFileSync(path.join(__dirname, '../..', file), 'utf8')
-        .replace("'[複製] '", ''); // the copy label is data, not a message
+        .replace("'[複製] '", '') // the copy label is data, not a message
+        .replace('"[複製] "', ''); // the same label quoted in a comment
       const line = code.split('\n').findIndex((l) => JAPANESE.test(l));
       assert.equal(line, -1, `${file}:${line + 1}`);
     }
@@ -77,6 +78,40 @@ describe('error codes and their translations', () => {
       }
     }
     assert.deepEqual(bad, []);
+  });
+});
+
+describe('server-generated text in English mode has no Japanese', () => {
+  it('duplicate names, draft texts and draft errors returned by the API', async () => {
+    process.env.AI_DEMO_MODE = '1';
+    try {
+      const list = await import('../../app/api/estimates/route');
+      const dup = await import('../../app/api/estimates/[id]/duplicate/route');
+      const draft = await import('../../app/api/estimates/draft/route');
+      const { SAMPLE_REQUESTS } = await import('../../lib/sample-requests');
+      const created = await (await list.POST(req('POST', '/api/estimates', valid))).json();
+      const copy = await dup.POST(req('POST', `/api/estimates/${created.id}/duplicate`, { lang: 'en' }), ctx(created.id));
+      assert.equal(copy.status, 201);
+      const copied = await copy.json();
+      assert.equal(copied.title, 'Copy of Site');
+      assert.doesNotMatch(copied.title, JAPANESE);
+      for (const sample of SAMPLE_REQUESTS) {
+        const res = await draft.POST(req('POST', '/api/estimates/draft', { text: sample.text, lang: 'en', currency: 'CAD' }));
+        assert.equal(res.status, 200, sample.key);
+        const { draft: d } = await res.json();
+        // The client name is kept as written in the request, so it is not checked.
+        for (const text of [d.title, ...d.items.map((i: { description: string }) => i.description), ...d.assumptions]) {
+          assert.doesNotMatch(text, JAPANESE, `${sample.key}: ${text}`);
+        }
+      }
+      for (const body of [{ text: '', lang: 'en' }, { text: 'x'.repeat(9000), lang: 'en' }]) {
+        const res = await draft.POST(req('POST', '/api/estimates/draft', body));
+        assert.equal(res.status, 400);
+        assert.doesNotMatch((await res.json()).error, JAPANESE);
+      }
+    } finally {
+      delete process.env.AI_DEMO_MODE;
+    }
   });
 });
 

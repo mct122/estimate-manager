@@ -490,6 +490,24 @@ describe('POST /api/estimates/[id]/duplicate', () => {
     assert.equal(body.title, `[複製] ${sampleEstimate.title}`);
   });
 
+  it('TC-030b: the copy prefix follows the UI language sent in the body', async () => {
+    const { body: created } = await json(
+      await createEstimate(makeReq('POST', '/api/estimates', sampleEstimate))
+    );
+    const copy = async (body?: unknown) =>
+      (await json(
+        await duplicateEstimate(
+          makeReq('POST', `/api/estimates/${created.id}/duplicate`, body),
+          makeCtx(created.id as number)
+        )
+      )).body.title;
+    assert.equal(await copy({ lang: 'en' }), `Copy of ${sampleEstimate.title}`);
+    assert.equal(await copy({ lang: 'ja' }), `[複製] ${sampleEstimate.title}`);
+    // No body or an unknown language keeps the original Japanese prefix.
+    assert.equal(await copy(), `[複製] ${sampleEstimate.title}`);
+    assert.equal(await copy({ lang: 'fr' }), `[複製] ${sampleEstimate.title}`);
+  });
+
   it('TC-031: the copy goes back to draft', async () => {
     const { body: created } = await json(
       await createEstimate(makeReq('POST', '/api/estimates', sampleEstimate))

@@ -9,7 +9,10 @@ import path from 'node:path';
 import {
   DEFAULT_LANG, LANGS, LANG_STORAGE_KEY, MESSAGES, formatYen, isLang, translate, type MessageKey,
 } from '../../lib/i18n';
-import { requestLang } from '../../lib/ai-estimate';
+import { DRAFT_MESSAGES, requestLang, sanitizeDraft } from '../../lib/ai-estimate';
+import { API_ERRORS } from '../../lib/api-errors';
+import { demoDraft } from '../../lib/demo-drafter';
+import { COPY_PREFIX, duplicateTitle } from '../../lib/estimate-validation';
 import { SAMPLE_REQUESTS } from '../../lib/sample-requests';
 
 const CJK = new RegExp('[\\u3000-\\u30ff\\u4e00-\\u9fff\\uff00-\\uffef]');
@@ -35,6 +38,21 @@ describe('i18n dictionary', () => {
   });
   it('keeps English text free of Japanese characters', () => {
     for (const key of keys) assert.doesNotMatch(MESSAGES.en[key], CJK, key);
+  });
+  it('keeps server-generated English text free of Japanese characters', () => {
+    // API error messages, AI draft errors, the copy prefix and demo drafts in English mode.
+    for (const [code, message] of Object.entries(API_ERRORS)) assert.doesNotMatch(message, CJK, code);
+    for (const [code, message] of Object.entries(DRAFT_MESSAGES.en)) assert.doesNotMatch(message, CJK, code);
+    assert.doesNotMatch(COPY_PREFIX.en, CJK);
+    assert.doesNotMatch(duplicateTitle('Website build', 'en'), CJK);
+    for (const sample of SAMPLE_REQUESTS) {
+      for (const currency of ['CAD', 'JPY'] as const) {
+        // The client name is copied from the request as written, so it is not checked.
+        const draft = sanitizeDraft(demoDraft(sample.text, 'en', currency), 'en');
+        const texts = [draft.title, ...draft.items.map((i) => i.description), ...draft.assumptions];
+        for (const text of texts) assert.doesNotMatch(text, CJK, `${sample.key} ${currency}: ${text}`);
+      }
+    }
   });
   it('actually translates: most Japanese strings contain Japanese', () => {
     const translated = keys.filter((k) => CJK.test(MESSAGES.ja[k])).length;

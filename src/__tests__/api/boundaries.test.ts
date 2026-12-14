@@ -43,6 +43,10 @@ describe('Estimate boundaries', () => {
       assert.ok(result.title.startsWith('[複製] '));
       assert.ok(result.title.length <= 200);
       assert.ok(result.title.isWellFormed());
+      const english = await (await duplicate(req('POST', { lang: 'en' }), ctx(source.id))).json();
+      assert.ok(english.title.startsWith('Copy of '));
+      assert.ok(english.title.length <= 200);
+      assert.ok(english.title.isWellFormed());
       assert.equal(result.total_amount, source.total_amount);
       assert.deepEqual(JSON.parse(JSON.stringify(getEstimateWithItems(source.id))), source);
       assert.equal(result.items.length, source.items.length);

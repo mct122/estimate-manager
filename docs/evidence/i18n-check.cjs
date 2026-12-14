@@ -275,6 +275,33 @@ const chromeText = (page) =>
     await toggle('EN').click()
   })
 
+  await test('a duplicate is named in the UI language: "Copy of" in English, [複製] in Japanese', async () => {
+    const title = 'Copy check: landing page'
+    const made = await page.request.post(base + '/api/estimates', {
+      data: { title, client_name: 'Copy Check Ltd.', currency: 'CAD', tax_rate: 5, items: [{ description: 'Design', quantity: 1, unit_price: 900 }] },
+    })
+    assert.equal(made.status(), 201)
+    const source = await made.json()
+    const copies = async () =>
+      (await (await page.request.get(base + '/api/estimates?client_name=' + encodeURIComponent('Copy Check Ltd.'))).json()).map((x) => x.title)
+    // English, from the list row.
+    await page.goto(base + '/')
+    await toggle('EN').click()
+    page.once('dialog', (dialog) => dialog.accept())
+    await page.getByRole('row').filter({ hasText: title }).first().getByRole('button', { name: 'Duplicate', exact: true }).click()
+    await page.getByText('Estimate duplicated as a draft.').first().waitFor()
+    await page.getByRole('row').filter({ hasText: 'Copy of ' + title }).first().waitFor()
+    assert.ok((await copies()).includes('Copy of ' + title))
+    // Japanese, from the estimate page.
+    await page.goto(base + '/estimates/' + source.id)
+    await toggle('日本語').click()
+    page.once('dialog', (dialog) => dialog.accept())
+    await page.getByRole('button', { name: '複製', exact: true }).click()
+    await page.waitForURL(base + '/')
+    assert.ok((await copies()).includes('[複製] ' + title))
+    await toggle('EN').click()
+  })
+
   await test('no browser errors while switching', async () => {
     assert.deepEqual(errors, [])
   })

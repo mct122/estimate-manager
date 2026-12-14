@@ -49,7 +49,7 @@ const FILTER_TABS: { label: MessageKey; value: FilterStatus }[] = [
 
 export default function HomePage() {
   const router = useRouter()
-  const { t, money } = useI18n()
+  const { t, lang, money } = useI18n()
   const [estimates, setEstimates] = useState<Estimate[]>([])
   const [loading, setLoading] = useState(true)
   const [filterStatus, setFilterStatus] = useState<FilterStatus>('')
@@ -204,7 +204,11 @@ export default function HomePage() {
               ? 'POST'
               : 'PATCH',
         headers: { 'Content-Type': 'application/json' },
-        ...(action === 'status' ? { body: JSON.stringify({ status }) } : {}),
+        ...(action === 'status'
+          ? { body: JSON.stringify({ status }) }
+          : action === 'duplicate'
+            ? { body: JSON.stringify({ lang }) }
+            : {}),
       })
       if (!response.ok) throw new Error('request failed')
       setNotice(
