@@ -27,3 +27,38 @@ jobs:
       - run: npm run build
         env:
           NEXT_TELEMETRY_DISABLED: '1'
+
+  # System tests: the production build in a real browser (UI flows, EN/JA,
+  # accessibility with axe, security inputs, performance, restart).
+  system:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: src
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+          cache-dependency-path: src/package-lock.json
+      - run: npm ci
+      - name: Japanese fonts for the JA screens
+        run: sudo apt-get update -q && sudo apt-get install -y -q fonts-noto-cjk
+      - run: npm run build
+        env:
+          NEXT_TELEMETRY_DISABLED: '1'
+      # Google Chrome is preinstalled on GitHub's Ubuntu runners.
+      - run: npm run test:browser
+        env:
+          BROWSER_CHANNEL: chrome
+      - name: Keep the evidence
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: system-test-evidence
+          # scripts/browser-test.cjs keeps its results in the OS temp folder.
+          path: |
+            /tmp/estimate-manager-browser-*/screenshots
+            /tmp/estimate-manager-browser-*/*.json
+          if-no-files-found: ignore

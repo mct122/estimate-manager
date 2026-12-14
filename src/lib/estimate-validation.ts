@@ -4,7 +4,7 @@ type ItemInput = {
   unit_price: number
 }
 
-type InvoiceBody = {
+type EstimateBody = {
   title: string
   client_name: string
   tax_rate: number
@@ -14,7 +14,7 @@ type InvoiceBody = {
 
 export function validateBody(
   body: unknown,
-): { data: InvoiceBody } | { error: string } {
+): { data: EstimateBody } | { error: string } {
   if (!body || typeof body !== 'object') {
     return { error: 'リクエストボディが不正です' }
   }
@@ -113,8 +113,8 @@ export function validateBody(
   }
 }
 
-/** Never interpret an ID prefix as a different invoice (e.g. "1abc" as 1). */
-export function parseInvoiceId(value: string): number | null {
+/** Never interpret an ID prefix as a different estimate (e.g. "1abc" as 1). */
+export function parseEstimateId(value: string): number | null {
   if (!/^\d+$/.test(value)) return null
   const id = Number(value)
   return Number.isSafeInteger(id) && id > 0 ? id : null

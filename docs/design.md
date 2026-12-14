@@ -4,10 +4,10 @@
 
 | メソッド | パス | 内容 |
 |---|---|---|
-| GET / POST | `/api/invoices` | 一覧／作成 |
-| GET / PUT / DELETE | `/api/invoices/[id]` | 取得／全体更新／削除 |
-| POST | `/api/invoices/[id]/duplicate` | 下書きへ複製 |
-| PATCH | `/api/invoices/[id]/status` | 状態変更 |
+| GET / POST | `/api/estimates` | 一覧／作成 |
+| GET / PUT / DELETE | `/api/estimates/[id]` | 取得／全体更新／削除 |
+| POST | `/api/estimates/[id]/duplicate` | 下書きへ複製 |
+| PATCH | `/api/estimates/[id]/status` | 状態変更 |
 
 一覧は `status` と `client_name` を受け取る。検索値の `%`・`_`・バックスラッシュをエスケープして文字列として検索し、SQL値はPrepared Statementで渡す。IDは数字のみ・正の安全な整数を受け付ける。エラー形式は `{ error: string }`。
 

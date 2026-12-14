@@ -2,7 +2,7 @@
 
 import { useRef, useState } from 'react'
 import { useRouter } from 'next/navigation'
-import { validateBody } from '@/lib/invoice-validation'
+import { validateBody } from '@/lib/estimate-validation'
 import type { EstimateDraft } from '@/lib/ai-estimate'
 import AiDraftPanel from './AiDraftPanel'
 import { useI18n } from './LanguageProvider'
@@ -47,7 +47,7 @@ function calcAmount(item: ItemForm): number {
   return q * p
 }
 
-export type InvoiceFormData = {
+export type EstimateFormData = {
   title: string
   client_name: string
   tax_rate: number
@@ -55,12 +55,12 @@ export type InvoiceFormData = {
   items: { description: string; quantity: number; unit_price: number }[]
 }
 
-export default function InvoiceForm({
+export default function EstimateForm({
   initial,
-  invoiceId,
+  estimateId,
 }: {
-  initial?: InvoiceFormData
-  invoiceId?: string
+  initial?: EstimateFormData
+  estimateId?: string
 }) {
   const router = useRouter()
   const { t, lang } = useI18n()
@@ -209,9 +209,9 @@ export default function InvoiceForm({
         return
       }
       const res = await fetch(
-        invoiceId ? `/api/invoices/${invoiceId}` : '/api/invoices',
+        estimateId ? `/api/estimates/${estimateId}` : '/api/estimates',
         {
-          method: invoiceId ? 'PUT' : 'POST',
+          method: estimateId ? 'PUT' : 'POST',
           headers: { 'Content-Type': 'application/json' },
           body: JSON.stringify(body),
         },
@@ -237,7 +237,7 @@ export default function InvoiceForm({
     <main className="page-container">
       <div className="page-header no-print">
         <h1 className="page-title">
-          {invoiceId ? t('form.editTitle') : t('form.newTitle')}
+          {estimateId ? t('form.editTitle') : t('form.newTitle')}
         </h1>
       </div>
 
@@ -255,7 +255,7 @@ export default function InvoiceForm({
               {submitError}
             </div>
           )}
-          {!invoiceId && <AiDraftPanel onApply={applyDraft} />}
+          {!estimateId && <AiDraftPanel onApply={applyDraft} />}
           {/* ヘッダーセクション */}
           <div className="section-title">{t('form.basics')}</div>
 
@@ -462,7 +462,7 @@ export default function InvoiceForm({
             <button type="submit" className="btn btn-primary" disabled={saving}>
               {saving
                 ? t('form.saving')
-                : invoiceId
+                : estimateId
                   ? t('form.update')
                   : t('form.save')}
             </button>

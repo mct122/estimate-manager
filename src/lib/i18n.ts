@@ -25,6 +25,10 @@ const en = {
 
   'list.title': 'Estimates',
   'list.new': '+ New estimate',
+  'list.heroTitle': 'Paste a client email. Get a priced estimate to review.',
+  'list.heroBody': 'AI drafts the project name, client and line items from the request. You check every row before anything is saved.',
+  'list.heroCta': 'Draft from an email',
+  'list.heroSteps': '1. Paste the request  2. Review the draft  3. Save and print',
   'list.search': 'Search by client',
   'list.searchPlaceholder': 'Search by client...',
   'list.loading': 'Loading...',
@@ -144,6 +148,10 @@ const ja: Record<MessageKey, string> = {
 
   'list.title': '見積書一覧',
   'list.new': '＋ 新規作成',
+  'list.heroTitle': '顧客のメールを貼るだけで、確認用の見積が下書きされます。',
+  'list.heroBody': '依頼文から案件名・顧客名・明細をAIが下書きします。保存する前に、すべての行を自分で確認します。',
+  'list.heroCta': 'メールから下書き',
+  'list.heroSteps': '1. 依頼文を貼る　2. 下書きを確認　3. 保存して印刷',
   'list.search': '顧客名で検索',
   'list.searchPlaceholder': '顧客名で検索...',
   'list.loading': '読み込み中...',

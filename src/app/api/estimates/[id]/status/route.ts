@@ -1,22 +1,22 @@
-import { parseInvoiceId } from '@/lib/invoice-validation'
+import { parseEstimateId } from '@/lib/estimate-validation'
 import { NextRequest, NextResponse } from 'next/server'
-import getDb, { getInvoiceWithItems, InvoiceStatus } from '@/lib/db'
+import getDb, { getEstimateWithItems, EstimateStatus } from '@/lib/db'
 
 type RouteContext = {
   params: Promise<{ id: string }>
 }
 
-const VALID_STATUSES: InvoiceStatus[] = ['draft', 'sent', 'won', 'lost']
+const VALID_STATUSES: EstimateStatus[] = ['draft', 'sent', 'won', 'lost']
 
 // ============================================================
-// PATCH /api/invoices/[id]/status — ステータス変更
+// PATCH /api/estimates/[id]/status — ステータス変更
 // ============================================================
 
 export async function PATCH(request: NextRequest, context: RouteContext) {
   try {
     const db = getDb()
     const { id: idStr } = await context.params
-    const id = parseInvoiceId(idStr)
+    const id = parseEstimateId(idStr)
 
     if (id === null) {
       return NextResponse.json(
@@ -46,7 +46,7 @@ export async function PATCH(request: NextRequest, context: RouteContext) {
     if (body.status === undefined || body.status === null) {
       return NextResponse.json({ error: 'statusは必須です' }, { status: 400 })
     }
-    if (!VALID_STATUSES.includes(body.status as InvoiceStatus)) {
+    if (!VALID_STATUSES.includes(body.status as EstimateStatus)) {
       return NextResponse.json(
         {
           error:
@@ -56,10 +56,10 @@ export async function PATCH(request: NextRequest, context: RouteContext) {
       )
     }
 
-    const newStatus = body.status as InvoiceStatus
+    const newStatus = body.status as EstimateStatus
 
     // 存在確認
-    const existing = getInvoiceWithItems(id)
+    const existing = getEstimateWithItems(id)
     if (!existing) {
       return NextResponse.json(
         { error: '見積書が見つかりません' },
@@ -71,13 +71,13 @@ export async function PATCH(request: NextRequest, context: RouteContext) {
 
     // status と updated_at を更新
     db.prepare(
-      'UPDATE invoices SET status = ?, updated_at = ? WHERE id = ?',
+      'UPDATE estimates SET status = ?, updated_at = ? WHERE id = ?',
     ).run(newStatus, now, id)
 
-    const updated = getInvoiceWithItems(id)
+    const updated = getEstimateWithItems(id)
     return NextResponse.json(updated)
   } catch (error) {
-    console.error('[PATCH /api/invoices/[id]/status]', error)
+    console.error('[PATCH /api/estimates/[id]/status]', error)
     return NextResponse.json(
       { error: 'Internal Server Error' },
       { status: 500 },

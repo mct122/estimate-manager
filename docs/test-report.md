@@ -25,14 +25,14 @@ Note: jsdom 31 declares Node ≥ 24.15; the component tests pass on 24.12 here, 
 
 | Suite | Level | Tests | What it covers |
 | --- | --- | --- | --- |
-| `__tests__/api/invoices.test.ts` | Integration | 42 | CRUD routes with SQLite: totals and rounding, validation errors, search and filters, status, duplicate, delete |
+| `__tests__/api/estimates.test.ts` | Integration | 42 | CRUD routes with SQLite: totals and rounding, validation errors, search and filters, status, duplicate, delete |
 | `__tests__/api/boundaries.test.ts` | Integration | 28 | boundary values: malformed IDs on every method, maximum-length titles, unsafe amounts, the largest safe integer total |
 | `__tests__/api/repair.test.ts` | Integration | 11 | regressions: non-finite tax, `%` and `_` in search, malformed JSON, rollback on injected DB failures (create, edit, duplicate), cascade delete |
 | `__tests__/api/ai-draft.test.ts` | Unit + integration | 41 | input checks, sanitising, demo drafter (both languages), Claude request shape with a fake client, error mapping, demo seed data, draft saved through the API |
 | `__tests__/api/rate-limit.test.ts` | Unit + integration | 8 | rate limiter, client key, live-mode 429 with `Retry-After`, security header list |
 | `__tests__/lib/i18n.test.ts` | Unit | 13 | dictionary parity, placeholders, no Japanese in English, yen format, scan for hard-coded Japanese in screens |
 | `__tests__/components/language.test.tsx` | Unit (frontend) | 6 | language provider and toggle, saved choice, blocked storage |
-| `__tests__/components/invoice-form.test.tsx` | Unit (frontend) | 11 | live totals, dash for invalid numbers, validation, single save on double click, PUT on edit, server and network errors, AI draft fill |
+| `__tests__/components/estimate-form.test.tsx` | Unit (frontend) | 11 | live totals, dash for invalid numbers, validation, single save on double click, PUT on edit, server and network errors, AI draft fill |
 | `__tests__/components/pages.test.tsx` | Unit (frontend) | 12 | list page (filters, search, empty vs error, delete confirm, status change) and AI panel (modes, samples, language, errors) |
 | `docs/evidence/browser-check.cjs` | System | 16 | UI flows in a real browser incl. 320/375 px and A4 print |
 | `docs/evidence/i18n-check.cjs` | System | 9 | default English, switching, persistence, input kept, messages, AI drafts |
@@ -58,7 +58,7 @@ Also improved: the demo is seeded with English sample estimates (plus one Japane
 
 | Measure | Chrome run | Edge run |
 | --- | --- | --- |
-| `GET /api/invoices` p50 / p95 / max | 4 / 5 / 8 ms | 4 / 7 / 8 ms |
+| `GET /api/estimates` p50 / p95 / max | 4 / 5 / 8 ms | 4 / 7 / 8 ms |
 | Search + status filter p95 | 4 ms | 5 ms |
 | List page, navigation until the last row is shown (p50 / max of 5) | 118 / 171 ms | 166 / 187 ms |
 | 50 simultaneous saves (all 201, totals exact) | 176 ms | 229 ms |
@@ -78,3 +78,13 @@ Observation: firing **300 connections at the same instant** on this Windows mach
 ## 7. Not tested / limitations
 
 Safari and Firefox (Chromium browsers only), physical printers and OS print dialogs, multiple server instances (the rate limit counts per instance), authentication (out of scope), live Claude output quality (paid). `npm audit` reflects known advisories on the run date only.
+
+## 8. Review round 1 (2026-12-14)
+
+Changes after an external portfolio review, re-verified the same way:
+
+- **Naming**: the app is about estimates, so `invoice` became `estimate` everywhere (API `/api/estimates`, pages `/estimates/...`, `EstimateForm`, tables `estimates` / `estimate_items`, file `estimates.db`). Existing local databases are migrated on first start (file and tables renamed in one transaction; tested in `legacy-migration.test.ts`), and old `/invoices/...` links redirect.
+- **First screen**: the list page now leads with "Paste a client email" and a "Draft from an email" button, and the AI panel is open on the new-estimate form.
+- **Layout defect found while taking the README screenshots**: at 1280 px the Delete buttons were cut off by the list's horizontal scroll. The page width is now 1200 px so every action is visible.
+- **CI**: the system tests (Chrome) now run on every pull request, with the evidence kept as a build artifact.
+- **Results**: 175 / 175 unit and integration tests, line coverage 97.8%; system tests 44 / 44 in Chrome.

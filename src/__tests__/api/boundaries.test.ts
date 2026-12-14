@@ -4,21 +4,21 @@ if (process.env.ISOLATED_TEST_RUN !== '1') throw new Error('Run npm test to use 
 import { describe, it } from 'node:test';
 import assert from 'node:assert/strict';
 import { NextRequest } from 'next/server';
-import { POST } from '../../app/api/invoices/route';
-import { GET, PUT, DELETE } from '../../app/api/invoices/[id]/route';
-import { POST as duplicate } from '../../app/api/invoices/[id]/duplicate/route';
-import { PATCH } from '../../app/api/invoices/[id]/status/route';
-import { getInvoiceWithItems } from '../../lib/db';
+import { POST } from '../../app/api/estimates/route';
+import { GET, PUT, DELETE } from '../../app/api/estimates/[id]/route';
+import { POST as duplicate } from '../../app/api/estimates/[id]/duplicate/route';
+import { PATCH } from '../../app/api/estimates/[id]/status/route';
+import { getEstimateWithItems } from '../../lib/db';
 
 const input = { title: 'Boundary test', client_name: 'Test client', tax_rate: 10, items: [{ description: 'Item', quantity: 1, unit_price: 100 }] };
-const req = (method: string, body?: unknown) => new NextRequest('http://localhost/api/invoices', { method, ...(body === undefined ? {} : { headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) }) });
+const req = (method: string, body?: unknown) => new NextRequest('http://localhost/api/estimates', { method, ...(body === undefined ? {} : { headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) }) });
 const ctx = (id: unknown) => ({ params: Promise.resolve({ id: String(id) }) });
 async function create(body = input) {
   const response = await POST(req('POST', body));
   assert.equal(response.status, 201);
   return response.json();
 }
-describe('Invoice boundaries', () => {
+describe('Estimate boundaries', () => {
   for (const suffix of ['abc', '.5', 'e2']) {
     for (const method of ['GET', 'PUT', 'DELETE', 'DUPLICATE', 'PATCH']) {
       it(`${method} refuses a valid ID followed by ${suffix}`, async () => {
@@ -30,7 +30,7 @@ describe('Invoice boundaries', () => {
           : method === 'DUPLICATE' ? await duplicate(req('POST'), context)
           : await PATCH(req('PATCH', { status: 'sent' }), context);
         assert.equal(response.status, 404);
-        assert.deepEqual(JSON.parse(JSON.stringify(getInvoiceWithItems(source.id))), source);
+        assert.deepEqual(JSON.parse(JSON.stringify(getEstimateWithItems(source.id))), source);
       });
     }
   }
@@ -44,7 +44,7 @@ describe('Invoice boundaries', () => {
       assert.ok(result.title.length <= 200);
       assert.ok(result.title.isWellFormed());
       assert.equal(result.total_amount, source.total_amount);
-      assert.deepEqual(JSON.parse(JSON.stringify(getInvoiceWithItems(source.id))), source);
+      assert.deepEqual(JSON.parse(JSON.stringify(getEstimateWithItems(source.id))), source);
       assert.equal(result.items.length, source.items.length);
     });
   }
@@ -60,7 +60,7 @@ describe('Invoice boundaries', () => {
         const source = await create();
         const response = method === 'POST' ? await POST(req('POST', body)) : await PUT(req('PUT', body), ctx(source.id));
         assert.equal(response.status, 400);
-        assert.deepEqual(JSON.parse(JSON.stringify(getInvoiceWithItems(source.id))), source);
+        assert.deepEqual(JSON.parse(JSON.stringify(getEstimateWithItems(source.id))), source);
       });
     }
   }
