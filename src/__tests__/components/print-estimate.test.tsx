@@ -51,7 +51,7 @@ describe('Printable estimate', () => {
     render(page('3'));
     await settle();
     const text = preview();
-    assert.ok(text.includes('ESTIMATE'));
+    assert.equal(document.querySelector('.estimate-preview-title')?.textContent, 'Estimate', 'sentence-case document title');
     assert.ok(text.includes('Northshore Web Studio (demo)'), text);
     assert.ok(text.includes('hello@example.com'));
     assert.equal(byTestId('gst-number'), 'GST/HST No.: 123456789 RT0001 (demo)');

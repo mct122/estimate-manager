@@ -226,17 +226,8 @@ export default function EstimateDetailPage() {
         </div>
 
         {/* Status */}
-        <div
-          style={{
-            marginBottom: 20,
-            display: 'flex',
-            alignItems: 'center',
-            gap: 10,
-          }}
-        >
-          <span style={{ fontSize: 13, fontWeight: 600, color: '#374151' }}>
-            {t('detail.status')}
-          </span>
+        <div className="detail-status">
+          <span className="detail-status-label">{t('detail.status')}</span>
           {/* One control shows and changes the status (colored like the old badge). */}
           <select
             className={`status-select status-${estimate.status}`}
@@ -254,7 +245,7 @@ export default function EstimateDetailPage() {
             ))}
           </select>
           {changingStatus && (
-            <span style={{ fontSize: 12, color: '#9ca3af' }}>{t('detail.updating')}</span>
+            <span className="detail-status-busy">{t('detail.updating')}</span>
           )}
         </div>
       </div>

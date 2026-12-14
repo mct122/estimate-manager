@@ -94,11 +94,11 @@ const chromeText = (page) =>
 
   await test('EN switches back, including the estimate document', async () => {
     await toggle('EN').click()
-    await page.getByText('ESTIMATE', { exact: true }).waitFor()
+    await page.getByText('Estimate', { exact: true }).waitFor()
     await page.getByText('¥110,000').first().waitFor()
     assert.equal(await page.locator('html').getAttribute('lang'), 'en')
     await page.reload()
-    await page.getByText('ESTIMATE', { exact: true }).waitFor()
+    await page.getByText('Estimate', { exact: true }).waitFor()
   })
 
   await test('switching language keeps what was typed in the form', async () => {
@@ -266,7 +266,7 @@ const chromeText = (page) =>
 
   await test('AI draft (demo) writes English line items in English mode', async () => {
     const { result } = await draftFromSample('Example: App requirements (JA)', 'Draft line items')
-    assert.match(result, /Filled \d+ line items into the form \(demo mode\)\./)
+    assert.match(result, /Filled \d+ line items into the form\./)
     const items = await page.getByLabel(/^Line \d+ item$/).evaluateAll((els) => els.map((e) => e.value))
     assert.ok(items.length >= 3, JSON.stringify(items))
     assert.ok(items.some((v) => v.startsWith('Data migration')), JSON.stringify(items))

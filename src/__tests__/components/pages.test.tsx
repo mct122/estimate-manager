@@ -73,7 +73,7 @@ describe('Estimate list page', () => {
     await settle();
     const last = new URL(calls.at(-1)!.url, 'http://localhost');
     assert.equal(last.searchParams.get('currency'), 'CAD');
-    assert.ok(screen.getByText('No estimates match. Try different filters.'));
+    assert.ok(screen.getByText('No estimates match these filters.'));
     fireEvent.change(screen.getByLabelText('Currency'), { target: { value: '' } });
     await settle();
     assert.equal(new URL(calls.at(-1)!.url, 'http://localhost').searchParams.get('currency'), null);
@@ -225,7 +225,7 @@ describe('Estimate list page', () => {
     const last = new URL(calls.at(-1)!.url, 'http://localhost');
     assert.equal(last.searchParams.get('status'), 'sent');
     assert.equal(last.searchParams.get('client_name'), 'Minato & Co');
-    assert.ok(screen.getByText('No estimates match. Try different filters.'));
+    assert.ok(screen.getByText('No estimates match these filters.'));
   });
 
   it('tells an empty list apart from a failed request, and retries', async () => {
@@ -237,7 +237,7 @@ describe('Estimate list page', () => {
     fail = false;
     fireEvent.click(screen.getByRole('button', { name: 'Retry' }));
     await settle();
-    assert.ok(screen.getByText('No estimates yet. Use "New estimate" to create one.'));
+    assert.ok(screen.getByText('No estimates yet.'));
   });
 
   it('asks before deleting, and does nothing when cancelled', async () => {
@@ -297,7 +297,7 @@ describe('AI draft panel', () => {
     await settle();
     assert.ok(screen.getByRole('heading', { level: 2, name: 'Paste a client email → draft line items' }));
     assert.ok(screen.getByRole('region', { name: 'Paste a client email → draft line items' }));
-    assert.ok(screen.getByText('Demo mode (rule-based, no API key)'));
+    assert.ok(screen.getByText('Demo'));
     assert.ok(screen.getByLabelText('Project description or email'));
     assert.equal(screen.getAllByRole('listitem').length, 3);
     assert.equal(screen.queryByRole('button', { expanded: false }), null);
@@ -357,7 +357,7 @@ describe('AI draft panel', () => {
     fakeFetch((url, init) => (init?.method === 'POST' ? json({ mode: 'ollama', model: 'qwen2.5:7b-instruct', draft }) : json({ mode: 'ollama' })));
     render(wrap(<AiDraftPanel onApply={() => {}} />));
     await settle();
-    assert.ok(screen.getByText('Local model (free, runs on this server)'));
+    assert.ok(screen.getByText('Local model'));
     fireEvent.change(screen.getByLabelText('Project description or email'), { target: { value: 'LP' } });
     await act(async () => { fireEvent.click(screen.getByRole('button', { name: 'Draft line items' })); });
     assert.ok(screen.getByRole('status').textContent!.includes('local model qwen2.5:7b-instruct'));
@@ -385,7 +385,7 @@ describe('AI draft panel', () => {
     render(wrap(<><AiDraftPanel onApply={() => {}} /><AppFooter /></>));
     await settle();
     const links = screen.getAllByRole('link', { name: 'Send feedback (GitHub)' }) as HTMLAnchorElement[];
-    assert.equal(links.length, 2);
+    assert.equal(links.length, 1, 'one feedback link, in the footer only');
     for (const link of links) {
       assert.equal(link.href, 'https://github.com/mct122/estimate-manager/issues/new?template=demo-feedback.yml');
       assert.equal(link.rel, 'noopener noreferrer');

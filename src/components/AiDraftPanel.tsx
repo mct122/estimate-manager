@@ -5,7 +5,7 @@ import type { DraftMode, DraftResult, EstimateDraft } from '@/lib/ai-estimate'
 import { SAMPLE_REQUESTS } from '@/lib/sample-requests'
 import type { Currency } from '@/lib/currency'
 import { sourceSegments, type SourceSpan } from '@/lib/draft-sources'
-import { FEEDBACK_URL, useI18n } from './LanguageProvider'
+import { useI18n } from './LanguageProvider'
 
 /** Placeholder used to split a translated template around a React node. */
 const SLOT = '\u0001'
@@ -129,7 +129,6 @@ export default function AiDraftPanel({
         <h2 id="ai-hero-title" className="ai-hero-title">
           {t('ai.title')}
         </h2>
-        <p className="ai-panel-help">{t('ai.help')}</p>
         <div className="ai-samples">
           {SAMPLE_REQUESTS.map((sample) => (
             <button
@@ -288,11 +287,6 @@ export default function AiDraftPanel({
               </ol>
             </>
           )}
-          <p className="ai-feedback">
-            <a href={FEEDBACK_URL} target="_blank" rel="noopener noreferrer">
-              {t('feedback.link')}
-            </a>
-          </p>
         </div>
       </aside>
     </section>

@@ -59,9 +59,9 @@ Measured once on **5 fictional emails** with a **small local model** (qwen2.5:7b
 
 All 5 replies were valid JSON. Read by hand, 18 of 22 expected items were usable as drafted and about 9 rows needed adding, changing or removing; the model also left two client names empty and once priced "2 hours a month" as 24 person-days. At 1.5 to 4.7 minutes per draft it is a free fallback, not a replacement for the demo or for Claude. The measurement also found a real bug (Node's `fetch` gives up after 300 s without headers), fixed in this version.
 
-## Design: Ink & Terracotta
+## Design: warm and friendly, one terracotta accent
 
-The look is its own, not stock framework blue: deep navy **ink** for structure (header, primary buttons, the AI panel), one warm **terracotta** accent kept for the main action and focus rings, and cool gray surfaces with white cards. Colors, radii, shadows and spacing are CSS variables at the top of [`src/app/globals.css`](src/app/globals.css); components use only the variables. Money uses tabular figures so columns line up. On the new-estimate screen the AI draft is the hero, always open at the top (paste the email on the left, "How it works" on the right, which turns into the points to confirm once a draft lands); the list page leads with the same call to action. Every text color meets WCAG AA, and axe reports 0 violations on every screen in both languages.
+The look is calm and rounded rather than dense: a warm paper background (#f7f4ef), a light header, white cards with soft shadows instead of hard borders, and rounded shapes everywhere (cards 22 px, panels 16 px, inputs 12 px, pill-shaped buttons and filters). One warm **terracotta** accent is kept for the main action and focus rings; the AI draft panel and the list's call to action sit on a soft peach gradient with dark text. Text is set in [Plus Jakarta Sans](https://fonts.google.com/specimen/Plus+Jakarta+Sans) for Latin and [Noto Sans JP](https://fonts.google.com/noto/specimen/Noto+Sans+JP) for Japanese, both self-hosted by `next/font` (no request to Google at runtime; the Japanese font is split into small files, so a browser downloads only the characters on screen and nothing on an English page). Labels and column names are sentence case, money uses `tabular-nums` so columns line up, and copy is kept short (one small "Demo" badge instead of repeated notices). Colors, radii, shadows and spacing are CSS variables at the top of [`src/app/globals.css`](src/app/globals.css). Every text color meets WCAG AA, axe reports 0 violations on every screen in both languages, and motion stops with `prefers-reduced-motion`. The printed A4 estimate keeps its ink rules and light fills, with a sentence-case "Estimate" title. Before/after screenshots: [`docs/screenshots/redesign-2026-12-15/`](docs/screenshots/redesign-2026-12-15/).
 
 ## Currencies: CAD and JPY
 
@@ -186,7 +186,7 @@ node ../docs/evidence/smoke-check.cjs   # read-only check of the deployed demo
 
 ## Verified Quality
 
-Testing follows a written **[test plan](docs/test-plan.md)** (unit, integration, system and deployed-demo levels; backend, frontend, screens, accessibility, security and performance), and the latest run is in the **[test report](docs/test-report.md)**. What must be true before a change merges (and the check after it) is written in the **[Definition of Done](DEFINITION_OF_DONE.md)**. Latest full run on 2026-12-14 (UTC):
+Testing follows a written **[test plan](docs/test-plan.md)** (unit, integration, system and deployed-demo levels; backend, frontend, screens, accessibility, security and performance), and the latest run is in the **[test report](docs/test-report.md)**. What must be true before a change merges (and the check after it) is written in the **[Definition of Done](DEFINITION_OF_DONE.md)**. Latest full run on 2026-12-15 (UTC):
 
 | Level | Result |
 | --- | --- |
@@ -195,7 +195,7 @@ Testing follows a written **[test plan](docs/test-plan.md)** (unit, integration,
 | Accessibility | axe-core, WCAG 2.1 A/AA: **0 violations** on every screen in both languages; keyboard-only flow and visible focus checked |
 | Lighthouse (desktop, local build) | performance **100** on the list, new-estimate and preview pages; list CLS 0.120 → **0** after this round's fix; accessibility 100 ([details](docs/test-report.md#lighthouse-1380-desktop-preset-local-production-build-in-demo-mode)) |
 | Security | security headers, HTML/script in data never runs, SQL-like search text is plain text, oversized input rejected, AI rate limit (429) |
-| Performance | with 312 estimates: list API p95 26 ms (Chrome run) / 7 ms (Edge run), list page shown in at most 0.33 s (Chrome) / 0.17 s (Edge); 50 simultaneous saves all correct |
+| Performance | with 315 estimates: list API p95 13 ms (Chrome run) / 5 ms (Edge run), list page shown in at most 0.34 s (Chrome) / 0.10 s (Edge); 50 simultaneous saves all correct |
 
 Testing found and fixed two accessibility defects (low-contrast table headers, missing focus ring on line-item inputs); see the report. `npm audit` reported 0 vulnerabilities. GitHub Actions runs the type check, the unit and integration tests with a 90% coverage gate, the production build, and the system tests in Chrome and in Edge (two parallel jobs) on every push to `main` and every pull request. Earlier records: [completion criteria and final review](docs/final-review.md) ([日本語](docs/final-review.ja.md)), [test record](docs/testing.md) (Japanese).
 
