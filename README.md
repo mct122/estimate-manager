@@ -125,7 +125,7 @@ The printed quote (print media at A4 width, fictional data): a Canadian sample i
 
 This is a personal project, so I handled everything from planning to verification.
 
-- **Planning and requirements**: Decided the target users and the problem to solve, and defined requirements with acceptance criteria and explicit non-goals (authentication, multiple users, payments) in the [requirements](docs/requirements.md) (Japanese)
+- **Planning and requirements**: Decided the target users and the problem to solve, and defined requirements with acceptance criteria and explicit non-goals (authentication, multiple users, payments) in the [requirements](docs/requirements.md)
 - **Design decisions**: Chose a small setup (SQLite, a single Next.js project, print CSS) and recorded the reasons in a [decision record](docs/adr/001-local-scope.md)
 - **Implementation and repair**: Reproduced and fixed the filter/update mismatch, missing note validation, print overflow for long line items, and duplicate saves from repeated clicks on the save button
 - **AI feature**: Designed the draft-then-review flow, the structured-output schema, the input/output guardrails and the key-free demo mode
@@ -197,6 +197,6 @@ Testing found and fixed two accessibility defects (low-contrast table headers, m
 
 ## Limitations and Sources
 
-This is not a production multi-user system. Authentication, CSRF protection, audit logs, Safari and Firefox, physical printers, and multi-instance load testing are not supported or not verified. The AI rate limit counts per server instance; enable live Claude only on a deployment you trust. Demo-mode unit prices are illustrative sample values, not market data. The test plan, test report, local model evaluation, [architecture](docs/architecture.md), [decision records](docs/adr/001-local-scope.md) and [final review](docs/final-review.md) are in English (the last three also in Japanese as `*.ja.md`); the other documents in `docs/` (design, requirements, operations, sources, test record, repair plan) are in Japanese.
+This is not a production multi-user system. Authentication, CSRF protection, audit logs, Safari and Firefox, physical printers, and multi-instance load testing are not supported or not verified. The AI rate limit counts per server instance; enable live Claude only on a deployment you trust. Demo-mode unit prices are illustrative sample values, not market data. The test plan, test report, local model evaluation, [requirements](docs/requirements.md), [architecture](docs/architecture.md), [decision records](docs/adr/001-local-scope.md) and [final review](docs/final-review.md) are in English (the last four also in Japanese as `*.ja.md`); the other documents in `docs/` (design, operations, sources, test record, repair plan) are in Japanese.
 
-No third-party screenshots or text are reproduced, and all companies in the samples are fictional. See the [sources](docs/sources.md) (Japanese), [requirements](docs/requirements.md) (Japanese), and [operations guide](docs/operations.md) (Japanese) for backup and recovery. Released under the [MIT License](LICENSE).
+No third-party screenshots or text are reproduced, and all companies in the samples are fictional. See the [sources](docs/sources.md) (Japanese), [requirements](docs/requirements.md), and [operations guide](docs/operations.md) (Japanese) for backup and recovery. Released under the [MIT License](LICENSE).
