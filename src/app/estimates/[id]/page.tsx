@@ -23,22 +23,18 @@ type Estimate = {
   status: EstimateStatus
   currency: Currency
   tax_rate: number
+  pst_rate: number
   notes: string | null
   total_amount: number
   subtotal: number
   tax_amount: number
+  pst_amount: number
   created_at: string
   items: ItemRow[]
 }
 
 const STATUSES: EstimateStatus[] = ['draft', 'sent', 'won', 'lost']
 
-const STATUS_BADGE_CLASS: Record<EstimateStatus, string> = {
-  draft: 'badge badge-draft',
-  sent: 'badge badge-sent',
-  won: 'badge badge-won',
-  lost: 'badge badge-lost',
-}
 
 export default function EstimateDetailPage() {
   const params = useParams()
@@ -235,11 +231,9 @@ export default function EstimateDetailPage() {
           <span style={{ fontSize: 13, fontWeight: 600, color: '#374151' }}>
             {t('detail.status')}
           </span>
-          <span className={STATUS_BADGE_CLASS[estimate.status]}>
-            {statusLabel(estimate.status)}
-          </span>
+          {/* One control shows and changes the status (colored like the old badge). */}
           <select
-            className="status-select"
+            className={`status-select status-${estimate.status}`}
             value={estimate.status}
             disabled={actionBusy}
             onChange={(e) =>
@@ -278,14 +272,6 @@ export default function EstimateDetailPage() {
                 <td>{t('doc.created')}</td>
                 <td>{formatDate(estimate.created_at)}</td>
               </tr>
-              <tr>
-                <td>{t('doc.status')}</td>
-                <td>
-                  <span className={STATUS_BADGE_CLASS[estimate.status]}>
-                    {statusLabel(estimate.status)}
-                  </span>
-                </td>
-              </tr>
             </tbody>
           </table>
         </div>
@@ -321,9 +307,15 @@ export default function EstimateDetailPage() {
             <span>{money(estimate.subtotal, estimate.currency)}</span>
           </div>
           <div className="preview-summary-row">
-            <span>{t('form.tax', { rate: estimate.tax_rate })}</span>
+            <span>{t(estimate.currency === 'CAD' ? 'form.gst' : 'form.tax', { rate: estimate.tax_rate })}</span>
             <span>{money(estimate.tax_amount, estimate.currency)}</span>
           </div>
+          {estimate.pst_rate > 0 && (
+            <div className="preview-summary-row">
+              <span>{t('form.pst', { rate: estimate.pst_rate })}</span>
+              <span>{money(estimate.pst_amount, estimate.currency)}</span>
+            </div>
+          )}
           <div className="preview-summary-row total">
             <span>{t('form.total')}</span>
             <span>{money(estimate.total_amount, estimate.currency)}</span>

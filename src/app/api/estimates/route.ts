@@ -1,6 +1,7 @@
 import { validateBody } from '@/lib/estimate-validation'
 import { NextRequest, NextResponse } from 'next/server'
 import getDb, { getEstimateWithItems, EstimateRow, EstimateStatus } from '@/lib/db'
+import { isCurrency, taxLines } from '@/lib/currency'
 
 const VALID_STATUSES: EstimateStatus[] = ['draft', 'sent', 'won', 'lost']
 
@@ -19,6 +20,7 @@ export async function GET(request: NextRequest) {
 
     const statusParam = searchParams.get('status')
     const clientNameParam = searchParams.get('client_name')
+    const currencyParam = searchParams.get('currency')
 
     // status バリデーション
     if (statusParam && !VALID_STATUSES.includes(statusParam as EstimateStatus)) {
@@ -31,6 +33,13 @@ export async function GET(request: NextRequest) {
       )
     }
 
+    if (currencyParam && !isCurrency(currencyParam)) {
+      return NextResponse.json(
+        { error: 'currencyの値が不正です。JPYかCADを指定してください' },
+        { status: 400 },
+      )
+    }
+
     // 動的クエリ構築
     let sql = 'SELECT * FROM estimates'
     const conditions: string[] = []
@@ -39,6 +48,10 @@ export async function GET(request: NextRequest) {
     if (statusParam) {
       conditions.push('status = ?')
       params.push(statusParam)
+    }
+    if (currencyParam) {
+      conditions.push('currency = ?')
+      params.push(currencyParam)
     }
     if (clientNameParam) {
       conditions.push("client_name LIKE ? ESCAPE '\\'")
@@ -85,7 +98,7 @@ export async function POST(request: NextRequest) {
       return NextResponse.json({ error: validated.error }, { status: 400 })
     }
 
-    const { title, client_name, currency, tax_rate, notes, items } = validated.data
+    const { title, client_name, currency, tax_rate, pst_rate, notes, items } = validated.data
 
     // 金額計算
     const itemsWithAmounts = items.map((item) => ({
@@ -96,14 +109,13 @@ export async function POST(request: NextRequest) {
       (sum, item) => sum + item.amount,
       0,
     )
-    const tax_amount = Math.round((subtotal * tax_rate) / 100)
-    const total_amount = subtotal + tax_amount
+    const { total_amount } = taxLines(subtotal, tax_rate, pst_rate)
 
     // トランザクション: estimates + estimate_items を原子的に挿入
     db.exec('BEGIN')
     try {
       const insertEstimate = db.prepare(
-        'INSERT INTO estimates (title, client_name, status, currency, tax_rate, notes, total_amount) VALUES (?, ?, ?, ?, ?, ?, ?)',
+        'INSERT INTO estimates (title, client_name, status, currency, tax_rate, pst_rate, notes, total_amount) VALUES (?, ?, ?, ?, ?, ?, ?, ?)',
       )
       const result = insertEstimate.run(
         title,
@@ -111,6 +123,7 @@ export async function POST(request: NextRequest) {
         'draft',
         currency,
         tax_rate,
+        pst_rate,
         notes ?? null,
         total_amount,
       )

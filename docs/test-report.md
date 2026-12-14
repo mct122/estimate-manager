@@ -94,3 +94,10 @@ Changes after an external portfolio review, re-verified the same way:
 - **Calmer list rows**: the project name links to the preview (no separate Preview button); Edit, Duplicate and Delete are quiet text buttons, and Delete turns red only on hover or focus (it still asks first). Tests check there is no solid red button per row.
 - **Badge and CI**: the README badge said Chrome + Edge in CI while CI ran Chrome only. CI now runs the system tests twice, in Chrome and in Edge (matrix job), so the badge is true.
 - **Results** (local, Windows 11): 190 / 190 unit and integration tests, line coverage 97.7% (branch 91.2%); system tests 45 / 45 in Chrome 158 and 45 / 45 in Edge 159 (16 UI, 10 English/Japanese and currency, 18 quality, 1 restart). Sections 1-8 describe the earlier run.
+
+## 10. Review round 3 (2026-12-14)
+
+- **Status shown once**: the list and the detail page showed the status twice (a select and a badge with the same word). Now one colored select shows and changes it; the printed estimate no longer shows an internal status (won/lost is not for the client).
+- **Currency filter**: `GET /api/estimates?currency=CAD|JPY` (400 for anything else) and an "All currencies / CAD / JPY" select on the list.
+- **BC PST**: `pst_rate` column (0-100, default 0, added automatically to older databases). CAD estimates can add PST as its own line; GST and PST are rounded separately, as printed. Updates without `pst_rate` keep the saved one; duplicates copy it. The form explains that PST covers goods and prewritten software and most services are exempt. One demo sample includes software licences with PST 7%.
+- **Results** (local, Windows 11): 200 / 200 unit and integration tests, line coverage 97.7% (branch 91.4%); system tests 45 / 45 in Chrome and 45 / 45 in Edge (the CAD browser check now also covers PST and the currency filter).

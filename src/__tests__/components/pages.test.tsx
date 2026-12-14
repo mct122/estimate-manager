@@ -54,6 +54,31 @@ describe('Estimate list page', () => {
     }
   });
 
+  it('shows each status once, as a colored control', async () => {
+    fakeFetch(() => json(rows));
+    render(wrap(<HomePage />));
+    await settle();
+    const table = screen.getByRole('table');
+    const row = within(table).getAllByRole('row')[1];
+    assert.equal(within(row).getAllByText('Sent').length, 1, 'no badge next to the select');
+    assert.ok(within(row).getByLabelText('Change status').className.includes('status-sent'));
+    assert.equal(table.querySelectorAll('.badge').length, 0);
+  });
+
+  it('filters the list by currency', async () => {
+    const calls = fakeFetch(() => json([]));
+    render(wrap(<HomePage />));
+    await settle();
+    fireEvent.change(screen.getByLabelText('Currency'), { target: { value: 'CAD' } });
+    await settle();
+    const last = new URL(calls.at(-1)!.url, 'http://localhost');
+    assert.equal(last.searchParams.get('currency'), 'CAD');
+    assert.ok(screen.getByText('No estimates match. Try different filters.'));
+    fireEvent.change(screen.getByLabelText('Currency'), { target: { value: '' } });
+    await settle();
+    assert.equal(new URL(calls.at(-1)!.url, 'http://localhost').searchParams.get('currency'), null);
+  });
+
   it('leads with the AI draft call to action', async () => {
     fakeFetch(() => json(rows));
     render(wrap(<HomePage />));
