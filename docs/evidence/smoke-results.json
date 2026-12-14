@@ -1,5 +1,5 @@
 {
-  "date": "2026-12-14T04:12:52.573Z",
+  "date": "2026-12-14T04:38:27.528Z",
   "base": "https://estimate-manager-demo.vercel.app",
   "results": [
     {
@@ -16,8 +16,7 @@
     },
     {
       "name": "AI draft returns English rows for lang=en",
-      "pass": false,
-      "error": "The expression evaluated to a falsy value:\n\n  assert.ok(body.draft.items.length >= 3)\n"
+      "pass": true
     },
     {
       "name": "AI draft returns Japanese rows for lang=ja",
@@ -37,10 +36,10 @@
     }
   ],
   "metrics": {
-    "homeMs": 926,
+    "homeMs": 932,
     "listApiMs": {
-      "p50": 282,
-      "max": 554
+      "p50": 279,
+      "max": 513
     }
   }
 }

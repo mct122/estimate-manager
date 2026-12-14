@@ -11,7 +11,7 @@ Estimate Manager · run on 2026-12-14 (UTC) · plan: [test plan](test-plan.md)
 | System, Edge 159 (`BROWSER_CHANNEL=msedge`) | **44 / 44 passed** (same checks) |
 | Accessibility (axe-core 4.14, WCAG 2.1 A/AA) | **0 violations** on 4 screens × 2 languages, in both browsers (after the fixes in section 4) |
 | Type check, production build, `npm audit` | passed; 0 known vulnerabilities |
-| Deployed demo smoke test (read-only) | 7 / 8 after deploy; the failing check found defect 6, now fixed (see section 6) |
+| Deployed demo smoke test (read-only) | **8 / 8** after the final deploy (the first post-deploy run found defect 6, fixed; see section 6) |
 
 Exit criteria in the plan are met for everything that runs before deployment.
 
@@ -71,7 +71,9 @@ Observation: firing **300 connections at the same instant** on this Windows mach
 
 - Before deploy: 5 / 8. Passed: sample estimates listed, AI in **demo mode** (no paid API), Japanese draft, clear 400/404 errors, list API p50 280 ms. Failing: English default page, English draft rows, security headers (features not yet deployed).
 - After deploy (2026-12-14): 7 / 8. English page and security headers now pass. Home page 926 ms, list API p50 282 ms.
-- **Defect 6 found here**: the English request "a 5-page corporate website with a contact form…" produced only 2 rows. The demo drafter did not read "5-page" (hyphen) and had no rule for contact forms. Fixed in `lib/demo-drafter.ts`; regression test `reads hyphenated page counts and contact forms`. The smoke check is re-run once this fix is deployed.
+- **Defect 6 found here**: the English request "a 5-page corporate website with a contact form…" produced only 2 rows. The demo drafter did not read "5-page" (hyphen) and had no rule for contact forms. Fixed in `lib/demo-drafter.ts`; regression test `reads hyphenated page counts and contact forms`. Fix deployed and re-checked.
+
+- After the fix was deployed (2026-12-14): **8 / 8**. Home page 932 ms, list API p50 279 ms.
 
 ## 7. Not tested / limitations
 
