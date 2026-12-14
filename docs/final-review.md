@@ -29,6 +29,6 @@ Before publishing, the following were updated:
 
 No deployment was made at that time.
 
-These are completion criteria for local use. Performance targets, multiple users, authentication/CSRF, physical printers, all browsers and cloud operation are explicitly listed as not met. See the [test record](testing.md) (Japanese) and the [current requirements](requirements.md) (Japanese).
+These are completion criteria for local use. Performance targets, multiple users, authentication/CSRF, physical printers, all browsers and cloud operation are explicitly listed as not met. See the [test record](testing.md) (Japanese) and the [current requirements](requirements.md).
 
 These criteria are historical. The current merge criteria are in the [Definition of Done](../DEFINITION_OF_DONE.md), and the latest run is in the [test report](test-report.md).
