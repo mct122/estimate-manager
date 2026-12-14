@@ -3,6 +3,8 @@
 import { useRef, useState } from 'react'
 import { useRouter } from 'next/navigation'
 import { validateBody } from '@/lib/invoice-validation'
+import type { EstimateDraft } from '@/lib/ai-estimate'
+import AiDraftPanel from './AiDraftPanel'
 
 type ItemForm = {
   description: string
@@ -101,6 +103,20 @@ export default function InvoiceForm({
 
   const fmt = (n: number) =>
     totalsValid && Number.isSafeInteger(n) ? n.toLocaleString('ja-JP') : '—'
+
+  // AI draft fills the form only; the user still reviews and saves it.
+  const applyDraft = (draft: EstimateDraft) => {
+    setTitle(draft.title)
+    if (draft.client_name) setClientName(draft.client_name)
+    setItems(
+      draft.items.map((item) => ({
+        description: item.description,
+        quantity: String(item.quantity),
+        unit_price: String(item.unit_price),
+      })),
+    )
+    setErrors({})
+  }
 
   const addItem = () => setItems((prev) => [...prev, emptyItem()])
 
@@ -231,6 +247,7 @@ export default function InvoiceForm({
               {submitError}
             </div>
           )}
+          {!invoiceId && <AiDraftPanel onApply={applyDraft} />}
           {/* ヘッダーセクション */}
           <div className="section-title">基本情報</div>
 

@@ -2,17 +2,40 @@
 
 日本語 | [English](README.md)
 
-[![CI](https://github.com/mct122/estimate-manager/actions/workflows/ci.yml/badge.svg)](https://github.com/mct122/estimate-manager/actions/workflows/ci.yml) [![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](LICENSE)
+[![CI](https://github.com/mct122/estimate-manager/actions/workflows/ci.yml/badge.svg)](https://github.com/mct122/estimate-manager/actions/workflows/ci.yml) ![API tests](https://img.shields.io/badge/API%20tests-114%20passing-brightgreen) ![Coverage](https://img.shields.io/badge/server%20line%20coverage-95.7%25-brightgreen) ![Browser checks](https://img.shields.io/badge/browser%20checks-16%2F16%20%2B%203%20AI-brightgreen) [![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](LICENSE)
 
-案件の明細・税額・進捗をまとめて管理し、A4の見積書として印刷できる、個人事業主や小規模チームの作業を想定した個人制作アプリです。
+案件の明細・税額・進捗をまとめて管理し、A4の見積書として印刷できる、個人事業主や小規模チーム向けのアプリです。顧客のメールを貼るとClaudeが見積の明細を下書きする **AI下書き機能** があります。
 
-## 現在の状態
+## ケーススタディ：営業時代の課題を自分で解決する
 
-ローカル・単一ユーザー向けのポートフォリオ作品です。公開デモはありません。画面例はすべて架空データで、既存のSQLiteデータは同梱していません。認証・ユーザー別データ分離・メール送信・決済は対象外です。DB操作はSQLiteで実装しており、モックではありません。
+**課題**　エンジニアになる前、私は営業チームを率いていました。問い合わせが来るたびに、メールを読んで依頼内容を整理し、案件名・顧客名・作業ごとの数量と単価を見積書に打ち直していました。価値があるのは判断の部分で、打ち直しは価値を生まないうえにミスの元でした。
+
+**作ったもの**　まず、入力検証・安全な金額計算・ステータス管理・A4印刷を備えた見積アプリを作り、その上にAI下書きを足しました。問い合わせを貼ってボタンを押すと、案件名・顧客名・単価つきの明細がフォームに入り、「納期3月末に間に合うか確認」のような顧客への確認事項も表示されます。保存は担当者が内容を確認して「保存」を押すまで行いません。AIが下書きし、人が決めます。
+
+**実測値**（デモモード、本番ビルド、Playwright経由のGoogle Chrome、2026-12-13。スクリプト [`docs/evidence/ai-draft-check.cjs`](docs/evidence/ai-draft-check.cjs)、結果 [`ai-draft-results.json`](docs/evidence/ai-draft-results.json)）
+
+| サンプル | 下書きされた明細 | 自動入力された欄 | 手入力が不要になった文字数 | クリックから入力完了まで |
+|---|---|---|---|---|
+| 日本語の問い合わせメール（196字） | 6行 | 20欄 | 137字 | 80 ms |
+| 業務アプリの要件メモ（116字） | 7行 | 22欄 | 145字 | 78 ms |
+| 英語の依頼（173字） | 7行 | 23欄 | 157字 | 64 ms |
+
+3件とも下書きのまま通常のフォームから保存できました。顧客名が書かれていなかった1件だけ、顧客名を手入力しています。これはルールベースのデモモードの数値です。公開デモでは有料APIを呼ばない設計のため、Claude APIでの応答時間は測っていません。
+
+**実ユーザーで次に測ること**：「メール受信から見積送付まで」の所要時間の前後比較と、保存前に担当者が修正した明細の数。
+
+## AI下書き（Claude）
+
+![メールから見積フォームを下書きした画面](docs/screenshots/ai-draft.png)
+
+- **ライブモード**：`ANTHROPIC_API_KEY` を設定すると、公式TypeScript SDKでClaude（既定は `claude-opus-5-5`、`ANTHROPIC_MODEL` で変更可）を呼び出します。**Structured Outputs**（Zodスキーマ）で必ずJSONとして受け取り、拒否時のサーバー側フォールバックも有効です。
+- **デモモード**（キー未設定時の既定、または `AI_DEMO_MODE=1`）：通信もシークレットも不要なルールベースの下書きを使い、画面に「デモモード」と表示します。公開デモはこのモードで動かすため、APIクレジットを消費しません。
+- **ガードレール**：メール本文は `<request>` タグ内の「データ」としてClaudeに渡し、指示としては扱いません。下書きはClaude・デモどちらの場合も、フォームが受け付ける値（数量は1以上の整数、単価は0以上、文字数上限、最大30行）に補正します。APIエラー・拒否・解析失敗は502/422の分かりやすいメッセージで返します。
+- コード：[`src/lib/ai-estimate.ts`](src/lib/ai-estimate.ts)、[`src/lib/demo-drafter.ts`](src/lib/demo-drafter.ts)、[`src/app/api/estimates/draft/route.ts`](src/app/api/estimates/draft/route.ts)。テストは偽のSDKクライアントを使うため、CIにキーは不要です。
 
 ## 画面と主な流れ
 
-新規作成 → 明細追加と金額確認 → 保存 → 検索・編集 → ステータス変更／下書きへの複製 → プレビューと印刷。
+新規作成（またはメールからAI下書き） → 明細の調整と金額確認 → 保存 → 検索・編集 → ステータス変更／下書きへの複製 → プレビューと印刷。
 
 ![架空データの見積書一覧](docs/screenshots/desktop-list.png)
 ![金額とステータスを確認するプレビュー](docs/screenshots/desktop-preview.png)
@@ -22,25 +45,22 @@
 
 </details>
 
-## 解決する課題と制作範囲
-
-表計算で別々に管理しがちな案件・顧客・明細・受注状況をひとつの流れにまとめます。既存の個人制作コードを基に、入力検証、データ整合性、失敗時の表示、モバイル入力、印刷を修復しました。特に、絞り込みと更新の不整合、備考の型検証不足、長い明細の印刷はみ出しを再現・修正しています。調査と変更の根拠は[修復計画](docs/repair-plan.md)と[テスト記録](docs/testing.md)にまとめています。
-
 ## 自分の役割
 
 個人制作のため、企画から検証まで一人で担当しました。
 
-- **企画・要件**：対象ユーザーと解決する課題を決め、6つの要件と受け入れ条件、対象外（認証・複数ユーザー・決済）を[要件](docs/requirements.md)に定義
+- **企画・要件**：対象ユーザーと解決する課題を決め、要件と受け入れ条件、対象外（認証・複数ユーザー・決済）を[要件](docs/requirements.md)に定義
 - **設計判断**：SQLite・単一のNext.jsプロジェクト・印刷CSSという小さな構成を選び、理由を[判断記録](docs/adr/001-local-scope.md)に残す
 - **実装と修復**：絞り込みと更新の不整合、備考の型検証不足、長い明細の印刷はみ出し、保存ボタン連打による二重保存を再現して修正
-- **検証**：APIテスト81件、Chromeでの画面検証16項目、再起動後のデータ確認を実施し、[完成基準](docs/final-review.md)にまとめる
+- **AI機能**：「AIが下書き、人が確認して保存」の流れ、Structured Outputsのスキーマ、入出力のガードレール、キー不要のデモモードを設計
+- **検証**：APIとユニットのテスト114件、Chromeでの画面検証16項目とAI下書きの確認、再起動後のデータ確認（[完成基準](docs/final-review.md)）
 - **AIの使い方**：コード・文書・検証の作業にAIアシスタントを使い、要件と受け入れ条件の決定、完了の判断は自分で行う
 
 ## 技術構成
 
-TypeScript / Next.js App Router / React / SQLite (`node:sqlite`) / CSS。
+TypeScript / Next.js App Router / React / SQLite (`node:sqlite`) / Anthropic TypeScript SDK + Zod / CSS。
 
-- 画面とAPIを同じNext.jsプロジェクトに置き、ローカルで起動するプロセスをまとめる。
+- 画面とAPIを同じNext.jsプロジェクトに置き、起動するプロセスをまとめる。
 - SQLiteの外部キーとトランザクションで、見積書と明細の途中保存を防ぐ。
 - 印刷CSSで画面と帳票を共有し、別のPDF生成サービスを必要としない。
 
@@ -48,7 +68,7 @@ TypeScript / Next.js App Router / React / SQLite (`node:sqlite`) / CSS。
 
 ## 起動と検証
 
-Node.js 24系とnpmを使用します。確認環境はNode.js 24.12.0 / npm 11.6.2。環境変数は不要です。
+Node.js 24系とnpmを使用します。確認環境はNode.js 24.12.0 / npm 11.6.2。環境変数は不要です（AI下書きはデモモードで動きます）。
 
 ```powershell
 cd src
@@ -56,25 +76,30 @@ npm ci
 npm run dev -- --port 3107
 ```
 
-`http://127.0.0.1:3107` を開きます。初回のAPIアクセス時に `src/data/invoices.db` が作られます。画面の「新規作成」から架空の案件を入力して試せます。インターネットや共有ネットワークには公開しないでください。
+`http://127.0.0.1:3107` を開きます。初回のAPIアクセス時に `src/data/invoices.db` が作られます。`SEED_SAMPLE_DATA=1` で架空のサンプル見積を入れて起動できます。ライブのClaudeを使う場合は `ANTHROPIC_API_KEY` を `src/.env.local`（コミットしない）に設定してください。
 
 ```powershell
 # src 内で実行。サーバーの停止後にビルドしてください。
 npm run typecheck
-npm test
+npm run test:coverage   # APIとユニットのテスト。サーバー側の行カバレッジが90%未満なら失敗
 npm run build
 npm run test:browser
-npm run start -- --port 3107
 ```
 
-`npm test` はソースだけを一時領域へコピーし、空の専用DBで実行します。既存の `data/` はコピーしません。テストファイルを直接実行しないでください。Windowsの制限環境でジャンクション作成が拒否された場合は[検証手順](docs/testing.md)を参照してください。
+`npm test` はソースだけを一時領域へコピーし、空の専用DBで実行します。既存の `data/` はコピーしません。Windowsの制限環境でジャンクション作成が拒否された場合は[検証手順](docs/testing.md)を参照してください。
+
+## デモの公開（Vercel）
+
+1. Vercelでリポジトリをインポートし、**Root Directory** を `src` にします。Next.jsとNode.js 24は `package.json` から自動判定されます。
+2. 環境変数 `AI_DEMO_MODE=1` を設定し、公開デモが有料APIを呼ばないようにします。
+3. デプロイします。Vercel上ではDBを関数の一時領域に置き、架空のサンプル見積を投入します。インスタンスが入れ替わるとリセットされるため、デモ用であり永続保存ではありません。
 
 ## 確認した品質
 
-最新の全体実行は2026-12-13 UTC（Next.jsを15.5.29へ更新した後）で、クリーンインストール・型チェック・本番ビルド・API **81件**、Chromeの画面 **16項目**、別アプリプロセスへの再起動 **1項目**が成功し、`npm audit` は0件でした。2026-10-15 UTCの最終レビューでは、A4の長文明細1ページと60行・3ページの印刷も画像化し、全ページを確認しています。GitHub Actions でも、`main` へのプッシュとプルリクエストごとに型チェック・APIテスト・本番ビルドを実行しています。画面検証はローカルで実施しています。[完成基準と最終レビュー](docs/final-review.md)、[テスト記録](docs/testing.md)を参照してください。
+最新の全体実行は2026-12-13 UTCで、クリーンインストール・型チェック・本番ビルド、APIとユニットのテスト **114件**（サーバー側コード `lib/` とAPIルートの行カバレッジ **95.7%**、分岐89.4%）、Chromeの画面 **16項目**、AI下書きの **3**サンプル確認、再起動 **1項目**が成功し、`npm audit` は0件でした。GitHub Actions でも、`main` へのプッシュとプルリクエストごとに型チェック・カバレッジしきい値つきのテスト・本番ビルドを実行しています。画面検証はローカルで実施しています。[完成基準と最終レビュー](docs/final-review.md)、[テスト記録](docs/testing.md)を参照してください。
 
 ## 制約と出典
 
-本番の複数ユーザーシステムではありません。認証、CSRF対策、監査ログ、クラウド運用、実機Safari、物理プリンター、負荷試験は未対応または未検証です。資料（docs/）は日本語のみです。コード・文書・検証にはAIアシスタントを使用しています。自動生成された過去の完了報告を現在の動作証拠として扱っていません。
+本番の複数ユーザーシステムではありません。認証、CSRF対策、AIエンドポイントのレート制限、監査ログ、実機Safari、物理プリンター、負荷試験は未対応または未検証です。ライブのClaudeは信頼できる環境でのみ有効にしてください。デモモードの単価はサンプル値で、市場データではありません。資料（docs/）は日本語のみです。
 
-第三者のスクリーンショットや文章は転載していません。参照資料は[出典](docs/sources.md)、機能範囲は[要件](docs/requirements.md)、バックアップと復旧は[運用手順](docs/operations.md)を参照してください。ライセンスは [MIT](LICENSE) です。
+第三者のスクリーンショットや文章は転載しておらず、サンプルの会社はすべて架空です。参照資料は[出典](docs/sources.md)、機能範囲は[要件](docs/requirements.md)、バックアップと復旧は[運用手順](docs/operations.md)を参照してください。ライセンスは [MIT](LICENSE) です。
