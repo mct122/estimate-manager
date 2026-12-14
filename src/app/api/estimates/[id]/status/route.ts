@@ -10,7 +10,7 @@ type RouteContext = {
 const VALID_STATUSES: EstimateStatus[] = ['draft', 'sent', 'won', 'lost']
 
 // ============================================================
-// PATCH /api/estimates/[id]/status — ステータス変更
+// PATCH /api/estimates/[id]/status: change the status
 // ============================================================
 
 export async function PATCH(request: NextRequest, context: RouteContext) {
@@ -26,7 +26,7 @@ export async function PATCH(request: NextRequest, context: RouteContext) {
       )
     }
 
-    // リクエストボディのパース
+    // Parse the request body
     let rawBody: unknown
     try {
       rawBody = await request.json()
@@ -43,7 +43,7 @@ export async function PATCH(request: NextRequest, context: RouteContext) {
 
     const body = rawBody as Record<string, unknown>
 
-    // status バリデーション
+    // Validate the status
     if (body.status === undefined || body.status === null) {
       return NextResponse.json(errorBody('status_required'), { status: 400 })
     }
@@ -56,7 +56,7 @@ export async function PATCH(request: NextRequest, context: RouteContext) {
 
     const newStatus = body.status as EstimateStatus
 
-    // 存在確認
+    // Make sure the estimate exists
     const existing = getEstimateWithItems(id)
     if (!existing) {
       return NextResponse.json(

@@ -2,9 +2,9 @@
 if (process.env.ISOLATED_TEST_RUN !== '1') throw new Error('Run npm test to use a fresh isolated database');
 
 /**
- * Unit Tests: /api/estimates (全7エンドポイント)
+ * Unit Tests: /api/estimates (all 7 endpoints)
  * Runner  : node:test + node:assert/strict (npm test: isolated source copy and empty DB)
- * 作成日  : 2026-03-16
+ * Created : 2026-03-16
  */
 
 import { describe, it, beforeEach } from 'node:test';
@@ -21,11 +21,11 @@ import {
 import { POST as duplicateEstimate } from '../../app/api/estimates/[id]/duplicate/route';
 import { PATCH as updateStatus } from '../../app/api/estimates/[id]/status/route';
 
-// ─── ヘルパー ──────────────────────────────────────────────────
+// ─── Helpers ──────────────────────────────────────────────────
 
 const BASE = 'http://localhost:3000';
 
-/** NextRequest を生成するヘルパー */
+/** Builds a NextRequest */
 function makeReq(method: string, path: string, body?: unknown): NextRequest {
   const url = `${BASE}${path}`;
   if (body !== undefined) {
@@ -38,17 +38,17 @@ function makeReq(method: string, path: string, body?: unknown): NextRequest {
   return new NextRequest(url, { method });
 }
 
-/** [id] ルート用コンテキストを生成するヘルパー */
+/** Builds the route context for [id] routes */
 function makeCtx(id: string | number) {
   return { params: Promise.resolve({ id: String(id) }) };
 }
 
-/** レスポンスを { status, body } に変換するヘルパー */
+/** Turns a response into { status, body } */
 async function json(res: Response) {
   return { status: res.status, body: (await res.json()) as Record<string, unknown> };
 }
 
-// ─── テスト用サンプルデータ ────────────────────────────────────
+// ─── Sample data (Japanese on purpose: the API must keep it intact) ───
 
 const sampleEstimate = {
   title: 'Webサイトリニューアル見積',
@@ -61,7 +61,7 @@ const sampleEstimate = {
   ],
 };
 
-// ─── DB クリーンアップ（全テスト前に実行）─────────────────────
+// ─── Clean the DB before every test ─────────────────────────
 
 beforeEach(() => {
   const db = getDb();
@@ -70,11 +70,11 @@ beforeEach(() => {
 });
 
 // ============================================================
-// POST /api/estimates — 見積書新規作成
+// POST /api/estimates: create
 // ============================================================
 
 describe('POST /api/estimates', () => {
-  it('TC-001: 正常系: 見積書を新規作成できる（status=draft）', async () => {
+  it('TC-001: creates an estimate (status=draft)', async () => {
     const { status, body } = await json(
       await createEstimate(makeReq('POST', '/api/estimates', sampleEstimate))
     );
@@ -88,7 +88,7 @@ describe('POST /api/estimates', () => {
     assert.ok(typeof body.id === 'number');
   });
 
-  it('TC-002: 正常系: 金額計算が正確（subtotal・tax_amount・total_amount）', async () => {
+  it('TC-002: totals are correct (subtotal, tax_amount, total_amount)', async () => {
     // subtotal = 500000×1 + 50000×2 = 600000
     // tax_amount = Math.round(600000 × 10 / 100) = 60000
     // total_amount = 660000
@@ -100,7 +100,7 @@ describe('POST /api/estimates', () => {
     assert.equal(body.total_amount, 660000);
   });
 
-  it('TC-003: 正常系: Math.round 四捨五入テスト（tax_rate=3, subtotal=333）', async () => {
+  it('TC-003: tax is rounded with Math.round (tax_rate=3, subtotal=333)', async () => {
     // Math.round(333 × 3 / 100) = Math.round(9.99) = 10
     const req = {
       title: '四捨五入テスト',
@@ -114,7 +114,7 @@ describe('POST /api/estimates', () => {
     assert.equal(body.total_amount, 343);
   });
 
-  it('TC-004: 正常系: 税率0%（tax_amount=0）', async () => {
+  it('TC-004: 0% tax (tax_amount=0)', async () => {
     const req = {
       title: '税率0テスト',
       client_name: 'テスト顧客',
@@ -127,7 +127,7 @@ describe('POST /api/estimates', () => {
     assert.equal(body.total_amount, 100000);
   });
 
-  it('TC-005: 正常系: 税率100%（tax_amount=subtotal）', async () => {
+  it('TC-005: 100% tax (tax_amount=subtotal)', async () => {
     const req = {
       title: '税率100テスト',
       client_name: 'テスト顧客',
@@ -139,7 +139,7 @@ describe('POST /api/estimates', () => {
     assert.equal(body.total_amount, 20000);
   });
 
-  it('TC-006: 正常系: unit_price=0の明細が作成できる', async () => {
+  it('TC-006: a line item with unit_price=0 is allowed', async () => {
     const req = {
       title: '単価0テスト',
       client_name: 'テスト顧客',
@@ -151,7 +151,7 @@ describe('POST /api/estimates', () => {
     assert.equal(body.total_amount, 0);
   });
 
-  it('TC-007: 異常系: titleなし（空文字）→ 400', async () => {
+  it('TC-007: empty title -> 400', async () => {
     const { status, body } = await json(
       await createEstimate(makeReq('POST', '/api/estimates', { ...sampleEstimate, title: '' }))
     );
@@ -159,7 +159,7 @@ describe('POST /api/estimates', () => {
     assert.ok(body.error);
   });
 
-  it('TC-008: 異常系: client_nameなし → 400', async () => {
+  it('TC-008: no client_name -> 400', async () => {
     const { status, body } = await json(
       await createEstimate(makeReq('POST', '/api/estimates', { ...sampleEstimate, client_name: '' }))
     );
@@ -167,7 +167,7 @@ describe('POST /api/estimates', () => {
     assert.ok(body.error);
   });
 
-  it('TC-009: 異常系: items空配列 → 400', async () => {
+  it('TC-009: empty items -> 400', async () => {
     const { status, body } = await json(
       await createEstimate(makeReq('POST', '/api/estimates', { ...sampleEstimate, items: [] }))
     );
@@ -176,7 +176,7 @@ describe('POST /api/estimates', () => {
     assert.equal(body.error, 'At least one line item is required.');
   });
 
-  it('TC-010: 異常系: tax_rate=-1（範囲外）→ 400', async () => {
+  it('TC-010: tax_rate=-1 (out of range) -> 400', async () => {
     const { status, body } = await json(
       await createEstimate(makeReq('POST', '/api/estimates', { ...sampleEstimate, tax_rate: -1 }))
     );
@@ -184,7 +184,7 @@ describe('POST /api/estimates', () => {
     assert.ok(body.error);
   });
 
-  it('TC-011: 異常系: tax_rate=101（範囲外）→ 400', async () => {
+  it('TC-011: tax_rate=101 (out of range) -> 400', async () => {
     const { status, body } = await json(
       await createEstimate(makeReq('POST', '/api/estimates', { ...sampleEstimate, tax_rate: 101 }))
     );
@@ -192,7 +192,7 @@ describe('POST /api/estimates', () => {
     assert.ok(body.error);
   });
 
-  it('TC-012: 異常系: quantity=0 → 400', async () => {
+  it('TC-012: quantity=0 -> 400', async () => {
     const { status, body } = await json(
       await createEstimate(
         makeReq('POST', '/api/estimates', {
@@ -205,7 +205,7 @@ describe('POST /api/estimates', () => {
     assert.ok(body.error);
   });
 
-  it('TC-013: 異常系: unit_price=-1 → 400', async () => {
+  it('TC-013: unit_price=-1 -> 400', async () => {
     const { status, body } = await json(
       await createEstimate(
         makeReq('POST', '/api/estimates', {
@@ -220,27 +220,27 @@ describe('POST /api/estimates', () => {
 });
 
 // ============================================================
-// GET /api/estimates — 見積書一覧取得
+// GET /api/estimates: list
 // ============================================================
 
 describe('GET /api/estimates', () => {
-  it('TC-014: 正常系: 空DB → 空配列を返す', async () => {
+  it('TC-014: empty DB returns an empty array', async () => {
     const { status, body } = await json(await listEstimates(makeReq('GET', '/api/estimates')));
     assert.equal(status, 200);
     assert.deepEqual(body, []);
   });
 
-  it('TC-015: 正常系: 全件取得（items は含まない）', async () => {
+  it('TC-015: lists every estimate (without items)', async () => {
     await createEstimate(makeReq('POST', '/api/estimates', sampleEstimate));
     const { status, body } = await json(await listEstimates(makeReq('GET', '/api/estimates')));
     assert.equal(status, 200);
     const list = body as unknown as Record<string, unknown>[];
     assert.equal(list.length, 1);
-    assert.ok(!('items' in list[0]), 'items フィールドは一覧に含まれてはいけない');
+    assert.ok(!('items' in list[0]), 'the list must not include items');
   });
 
-  it('TC-016: 正常系: statusフィルタ（draft）', async () => {
-    // 1件目を作成して sent に変更
+  it('TC-016: status filter (draft)', async () => {
+    // Create the first one and mark it sent
     const { body: first } = await json(
       await createEstimate(makeReq('POST', '/api/estimates', sampleEstimate))
     );
@@ -248,7 +248,7 @@ describe('GET /api/estimates', () => {
       makeReq('PATCH', `/api/estimates/${first.id}/status`, { status: 'sent' }),
       makeCtx(first.id as number)
     );
-    // 2件目（draft）を作成
+    // Create the second one (draft)
     await createEstimate(
       makeReq('POST', '/api/estimates', { ...sampleEstimate, title: '下書き2' })
     );
@@ -261,7 +261,7 @@ describe('GET /api/estimates', () => {
     assert.equal(list[0].status, 'draft');
   });
 
-  it('TC-017: 正常系: client_name部分一致検索', async () => {
+  it('TC-017: client_name partial match', async () => {
     await createEstimate(makeReq('POST', '/api/estimates', sampleEstimate));
     await createEstimate(
       makeReq('POST', '/api/estimates', { ...sampleEstimate, client_name: '別会社' })
@@ -274,7 +274,7 @@ describe('GET /api/estimates', () => {
     assert.equal(list[0].client_name, '株式会社サンプル');
   });
 
-  it('TC-018: 正常系: status + client_name AND検索', async () => {
+  it('TC-018: status AND client_name', async () => {
     await createEstimate(makeReq('POST', '/api/estimates', sampleEstimate));
     await createEstimate(
       makeReq('POST', '/api/estimates', { ...sampleEstimate, client_name: '別会社' })
@@ -289,7 +289,7 @@ describe('GET /api/estimates', () => {
     assert.equal(list[0].client_name, '株式会社サンプル');
   });
 
-  it('TC-019: 異常系: status不正値 → 400', async () => {
+  it('TC-019: invalid status -> 400', async () => {
     const { status, body } = await json(
       await listEstimates(makeReq('GET', '/api/estimates?status=invalid'))
     );
@@ -299,11 +299,11 @@ describe('GET /api/estimates', () => {
 });
 
 // ============================================================
-// GET /api/estimates/[id] — 見積書詳細取得
+// GET /api/estimates/[id]: detail
 // ============================================================
 
 describe('GET /api/estimates/[id]', () => {
-  it('TC-020: 正常系: 詳細取得（subtotal/tax_amount/items 含む）', async () => {
+  it('TC-020: detail includes subtotal, tax_amount and items', async () => {
     const { body: created } = await json(
       await createEstimate(makeReq('POST', '/api/estimates', sampleEstimate))
     );
@@ -315,16 +315,16 @@ describe('GET /api/estimates/[id]', () => {
     );
     assert.equal(status, 200);
     assert.equal(body.id, created.id);
-    assert.ok('subtotal' in body, 'subtotal フィールドが必要');
-    assert.ok('tax_amount' in body, 'tax_amount フィールドが必要');
-    assert.ok(Array.isArray(body.items), 'items フィールドが必要');
+    assert.ok('subtotal' in body, 'subtotal is required');
+    assert.ok('tax_amount' in body, 'tax_amount is required');
+    assert.ok(Array.isArray(body.items), 'items is required');
     assert.equal(body.subtotal, 600000);
     assert.equal(body.tax_amount, 60000);
     assert.equal(body.total_amount, 660000);
     assert.equal((body.items as unknown[]).length, 2);
   });
 
-  it('TC-021: 異常系: 存在しないID → 404', async () => {
+  it('TC-021: unknown id -> 404', async () => {
     const { status, body } = await json(
       await getEstimate(makeReq('GET', '/api/estimates/99999'), makeCtx(99999))
     );
@@ -334,11 +334,11 @@ describe('GET /api/estimates/[id]', () => {
 });
 
 // ============================================================
-// PUT /api/estimates/[id] — 見積書全体更新
+// PUT /api/estimates/[id]: full update
 // ============================================================
 
 describe('PUT /api/estimates/[id]', () => {
-  it('TC-022: 正常系: 見積書を更新できる（金額再計算）', async () => {
+  it('TC-022: updates an estimate and recalculates totals', async () => {
     const { body: created } = await json(
       await createEstimate(makeReq('POST', '/api/estimates', sampleEstimate))
     );
@@ -363,16 +363,16 @@ describe('PUT /api/estimates/[id]', () => {
     assert.equal((body.items as unknown[]).length, 1);
   });
 
-  it('TC-023: 正常系: statusはPUTで変更されない', async () => {
+  it('TC-023: PUT does not change the status', async () => {
     const { body: created } = await json(
       await createEstimate(makeReq('POST', '/api/estimates', sampleEstimate))
     );
-    // status を sent に変更
+    // Mark it sent
     await updateStatus(
       makeReq('PATCH', `/api/estimates/${created.id}/status`, { status: 'sent' }),
       makeCtx(created.id as number)
     );
-    // PUT 実行（status 指定しない）
+    // PUT without a status
     const { body } = await json(
       await updateEstimate(
         makeReq('PUT', `/api/estimates/${created.id}`, {
@@ -382,11 +382,11 @@ describe('PUT /api/estimates/[id]', () => {
         makeCtx(created.id as number)
       )
     );
-    // status は sent のまま維持されるべき
-    assert.equal(body.status, 'sent', 'PUT でステータスが変更されてはいけない');
+    // The status must stay sent
+    assert.equal(body.status, 'sent', 'PUT must not change the status');
   });
 
-  it('TC-024: 異常系: 存在しないID → 404', async () => {
+  it('TC-024: unknown id -> 404', async () => {
     const { status, body } = await json(
       await updateEstimate(
         makeReq('PUT', '/api/estimates/99999', sampleEstimate),
@@ -397,7 +397,7 @@ describe('PUT /api/estimates/[id]', () => {
     assert.equal(body.code, 'not_found');
   });
 
-  it('TC-025: 異常系: titleなし → 400', async () => {
+  it('TC-025: no title -> 400', async () => {
     const { body: created } = await json(
       await createEstimate(makeReq('POST', '/api/estimates', sampleEstimate))
     );
@@ -412,11 +412,11 @@ describe('PUT /api/estimates/[id]', () => {
 });
 
 // ============================================================
-// DELETE /api/estimates/[id] — 見積書削除
+// DELETE /api/estimates/[id]: delete
 // ============================================================
 
 describe('DELETE /api/estimates/[id]', () => {
-  it('TC-026: 正常系: 削除成功 → { message: "deleted" }', async () => {
+  it('TC-026: delete returns { message: "deleted" }', async () => {
     const { body: created } = await json(
       await createEstimate(makeReq('POST', '/api/estimates', sampleEstimate))
     );
@@ -430,7 +430,7 @@ describe('DELETE /api/estimates/[id]', () => {
     assert.equal(body.message, 'deleted');
   });
 
-  it('TC-027: 正常系: 削除後に GET → 404', async () => {
+  it('TC-027: GET after delete -> 404', async () => {
     const { body: created } = await json(
       await createEstimate(makeReq('POST', '/api/estimates', sampleEstimate))
     );
@@ -447,7 +447,7 @@ describe('DELETE /api/estimates/[id]', () => {
     assert.equal(status, 404);
   });
 
-  it('TC-028: 正常系: CASCADE削除 - estimate_items も削除される', async () => {
+  it('TC-028: CASCADE removes the estimate_items too', async () => {
     const { body: created } = await json(
       await createEstimate(makeReq('POST', '/api/estimates', sampleEstimate))
     );
@@ -459,10 +459,10 @@ describe('DELETE /api/estimates/[id]', () => {
     const items = db
       .prepare('SELECT * FROM estimate_items WHERE estimate_id = ?')
       .all(created.id as number);
-    assert.equal(items.length, 0, 'CASCADE削除で estimate_items が0件になるべき');
+    assert.equal(items.length, 0, 'CASCADE should leave 0 estimate_items');
   });
 
-  it('TC-029: 異常系: 存在しないID → 404', async () => {
+  it('TC-029: unknown id -> 404', async () => {
     const { status, body } = await json(
       await deleteEstimate(makeReq('DELETE', '/api/estimates/99999'), makeCtx(99999))
     );
@@ -472,11 +472,11 @@ describe('DELETE /api/estimates/[id]', () => {
 });
 
 // ============================================================
-// POST /api/estimates/[id]/duplicate — 見積書複製
+// POST /api/estimates/[id]/duplicate: copy
 // ============================================================
 
 describe('POST /api/estimates/[id]/duplicate', () => {
-  it('TC-030: 正常系: [複製] プレフィックスがタイトルに付く', async () => {
+  it('TC-030: the copy gets the [複製] title prefix', async () => {
     const { body: created } = await json(
       await createEstimate(makeReq('POST', '/api/estimates', sampleEstimate))
     );
@@ -490,11 +490,11 @@ describe('POST /api/estimates/[id]/duplicate', () => {
     assert.equal(body.title, `[複製] ${sampleEstimate.title}`);
   });
 
-  it('TC-031: 正常系: 複製後のstatusがdraftにリセットされる', async () => {
+  it('TC-031: the copy goes back to draft', async () => {
     const { body: created } = await json(
       await createEstimate(makeReq('POST', '/api/estimates', sampleEstimate))
     );
-    // status を sent に変更してから複製
+    // Mark it sent, then copy it
     await updateStatus(
       makeReq('PATCH', `/api/estimates/${created.id}/status`, { status: 'sent' }),
       makeCtx(created.id as number)
@@ -505,10 +505,10 @@ describe('POST /api/estimates/[id]/duplicate', () => {
         makeCtx(created.id as number)
       )
     );
-    assert.equal(body.status, 'draft', '複製後は常にdraftにリセットされるべき');
+    assert.equal(body.status, 'draft', 'a copy must always start as draft');
   });
 
-  it('TC-032: 正常系: 明細行が全件コピーされる', async () => {
+  it('TC-032: every line item is copied', async () => {
     const { body: created } = await json(
       await createEstimate(makeReq('POST', '/api/estimates', sampleEstimate))
     );
@@ -527,7 +527,7 @@ describe('POST /api/estimates/[id]/duplicate', () => {
     assert.equal(dupItems[0].amount, srcItems[0].amount);
   });
 
-  it('TC-033: 正常系: 複製元と複製先でIDが異なる', async () => {
+  it('TC-033: the copy has a new id', async () => {
     const { body: created } = await json(
       await createEstimate(makeReq('POST', '/api/estimates', sampleEstimate))
     );
@@ -537,10 +537,10 @@ describe('POST /api/estimates/[id]/duplicate', () => {
         makeCtx(created.id as number)
       )
     );
-    assert.notEqual(body.id, created.id, '複製元と複製先のIDは異なるべき');
+    assert.notEqual(body.id, created.id, 'the copy must have a different id');
   });
 
-  it('TC-034: 正常系: 複製後の金額が元と同じ', async () => {
+  it('TC-034: the copy has the same totals', async () => {
     const { body: created } = await json(
       await createEstimate(makeReq('POST', '/api/estimates', sampleEstimate))
     );
@@ -555,7 +555,7 @@ describe('POST /api/estimates/[id]/duplicate', () => {
     assert.equal(body.tax_amount, created.tax_amount);
   });
 
-  it('TC-035: 異常系: 存在しないID → 404', async () => {
+  it('TC-035: unknown id -> 404', async () => {
     const { status, body } = await json(
       await duplicateEstimate(
         makeReq('POST', '/api/estimates/99999/duplicate'),
@@ -568,11 +568,11 @@ describe('POST /api/estimates/[id]/duplicate', () => {
 });
 
 // ============================================================
-// PATCH /api/estimates/[id]/status — ステータス変更
+// PATCH /api/estimates/[id]/status: status change
 // ============================================================
 
 describe('PATCH /api/estimates/[id]/status', () => {
-  it('TC-036: 正常系: draft → sent', async () => {
+  it('TC-036: draft -> sent', async () => {
     const { body: created } = await json(
       await createEstimate(makeReq('POST', '/api/estimates', sampleEstimate))
     );
@@ -586,7 +586,7 @@ describe('PATCH /api/estimates/[id]/status', () => {
     assert.equal(body.status, 'sent');
   });
 
-  it('TC-037: 正常系: sent → won（受注）', async () => {
+  it('TC-037: sent -> won', async () => {
     const { body: created } = await json(
       await createEstimate(makeReq('POST', '/api/estimates', sampleEstimate))
     );
@@ -603,7 +603,7 @@ describe('PATCH /api/estimates/[id]/status', () => {
     assert.equal(body.status, 'won');
   });
 
-  it('TC-038: 正常系: sent → lost（失注）', async () => {
+  it('TC-038: sent -> lost', async () => {
     const { body: created } = await json(
       await createEstimate(makeReq('POST', '/api/estimates', sampleEstimate))
     );
@@ -620,7 +620,7 @@ describe('PATCH /api/estimates/[id]/status', () => {
     assert.equal(body.status, 'lost');
   });
 
-  it('TC-039: 正常系: won → draft（逆遷移 — 遷移制限なし）', async () => {
+  it('TC-039: won -> draft (any transition is allowed)', async () => {
     const { body: created } = await json(
       await createEstimate(makeReq('POST', '/api/estimates', sampleEstimate))
     );
@@ -634,10 +634,10 @@ describe('PATCH /api/estimates/[id]/status', () => {
         makeCtx(created.id as number)
       )
     );
-    assert.equal(body.status, 'draft', '遷移制限なし: won→draft も可能であるべき');
+    assert.equal(body.status, 'draft', 'no transition rules: won -> draft must work');
   });
 
-  it('TC-040: 異常系: status不正値 → 400', async () => {
+  it('TC-040: invalid status -> 400', async () => {
     const { body: created } = await json(
       await createEstimate(makeReq('POST', '/api/estimates', sampleEstimate))
     );
@@ -651,7 +651,7 @@ describe('PATCH /api/estimates/[id]/status', () => {
     assert.ok(body.error);
   });
 
-  it('TC-041: 異常系: statusフィールドなし → 400', async () => {
+  it('TC-041: no status field -> 400', async () => {
     const { body: created } = await json(
       await createEstimate(makeReq('POST', '/api/estimates', sampleEstimate))
     );
@@ -665,7 +665,7 @@ describe('PATCH /api/estimates/[id]/status', () => {
     assert.equal(body.code, 'status_required');
   });
 
-  it('TC-042: 異常系: 存在しないID → 404', async () => {
+  it('TC-042: unknown id -> 404', async () => {
     const { status, body } = await json(
       await updateStatus(
         makeReq('PATCH', '/api/estimates/99999/status', { status: 'sent' }),

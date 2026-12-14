@@ -39,7 +39,7 @@ describe('error codes and their translations', () => {
     assert.equal(isApiErrorCode('hasOwnProperty'), false);
     assert.deepEqual(errorBody('not_found'), { error: 'Estimate not found.', code: 'not_found' });
   });
-  it('keeps Japanese text out of the API code', () => {
+  it('keeps Japanese text out of the API code, comments included', () => {
     const files = [
       'lib/estimate-validation.ts', 'lib/list-query.ts', 'lib/api-errors.ts',
       'app/api/estimates/route.ts', 'app/api/estimates/[id]/route.ts', 'app/api/estimates/[id]/status/route.ts',
@@ -47,10 +47,36 @@ describe('error codes and their translations', () => {
     ];
     for (const file of files) {
       const code = fs.readFileSync(path.join(__dirname, '../..', file), 'utf8')
-        .replace(/\/\*[\s\S]*?\*\//g, '').replace(/\/\/.*$/gm, '')
         .replace("'[複製] '", ''); // the copy label is data, not a message
-      assert.ok(!JAPANESE.test(code), file);
+      const line = code.split('\n').findIndex((l) => JAPANESE.test(l));
+      assert.equal(line, -1, `${file}:${line + 1}`);
     }
+  });
+  it('writes every code comment in src/ in English', () => {
+    // Japanese is fine in strings (dictionaries, sample data, test input) and in a quoted
+    // example inside a comment, e.g. a comment showing the "1,234 円" output.
+    const src = path.join(__dirname, '../..');
+    const files: string[] = [];
+    const walk = (dir: string) => {
+      for (const entry of fs.readdirSync(dir, { withFileTypes: true })) {
+        const full = path.join(dir, entry.name);
+        if (entry.isDirectory()) walk(full);
+        else if (/\.(ts|tsx|css)$/.test(entry.name)) files.push(full);
+      }
+    };
+    walk(src);
+    assert.ok(files.length > 40, `found ${files.length} files`);
+    const bad: string[] = [];
+    for (const file of files) {
+      const text = fs.readFileSync(file, 'utf8');
+      const comments = /\.css$/.test(file)
+        ? text.match(/\/\*[\s\S]*?\*\//g) ?? []
+        : [...(text.match(/\/\*[\s\S]*?\*\//g) ?? []), ...(text.match(/(?<![:'"`\\])\/\/.*$/gm) ?? [])];
+      for (const comment of comments) {
+        if (JAPANESE.test(comment.replace(/"[^"\n]*"/g, ''))) bad.push(`${path.relative(src, file)}: ${comment.trim().slice(0, 80)}`);
+      }
+    }
+    assert.deepEqual(bad, []);
   });
 });
 

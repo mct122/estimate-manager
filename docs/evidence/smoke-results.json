@@ -1,5 +1,5 @@
 {
-  "date": "2026-12-14T08:00:18.116Z",
+  "date": "2026-12-14T08:13:05.169Z",
   "base": "https://estimate-manager-demo.vercel.app",
   "results": [
     {
@@ -36,10 +36,10 @@
     }
   ],
   "metrics": {
-    "homeMs": 1098,
+    "homeMs": 1082,
     "listApiMs": {
-      "p50": 282,
-      "max": 296
+      "p50": 284,
+      "max": 516
     }
   }
 }
