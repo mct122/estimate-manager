@@ -172,7 +172,8 @@ describe('POST /api/estimates', () => {
       await createEstimate(makeReq('POST', '/api/estimates', { ...sampleEstimate, items: [] }))
     );
     assert.equal(status, 400);
-    assert.equal(body.error, '明細行は1件以上必要です');
+    assert.equal(body.code, 'items_required');
+    assert.equal(body.error, 'At least one line item is required.');
   });
 
   it('TC-010: 異常系: tax_rate=-1（範囲外）→ 400', async () => {
@@ -328,7 +329,7 @@ describe('GET /api/estimates/[id]', () => {
       await getEstimate(makeReq('GET', '/api/estimates/99999'), makeCtx(99999))
     );
     assert.equal(status, 404);
-    assert.equal(body.error, '見積書が見つかりません');
+    assert.equal(body.code, 'not_found');
   });
 });
 
@@ -393,7 +394,7 @@ describe('PUT /api/estimates/[id]', () => {
       )
     );
     assert.equal(status, 404);
-    assert.equal(body.error, '見積書が見つかりません');
+    assert.equal(body.code, 'not_found');
   });
 
   it('TC-025: 異常系: titleなし → 400', async () => {
@@ -466,7 +467,7 @@ describe('DELETE /api/estimates/[id]', () => {
       await deleteEstimate(makeReq('DELETE', '/api/estimates/99999'), makeCtx(99999))
     );
     assert.equal(status, 404);
-    assert.equal(body.error, '見積書が見つかりません');
+    assert.equal(body.code, 'not_found');
   });
 });
 
@@ -562,7 +563,7 @@ describe('POST /api/estimates/[id]/duplicate', () => {
       )
     );
     assert.equal(status, 404);
-    assert.equal(body.error, '見積書が見つかりません');
+    assert.equal(body.code, 'not_found');
   });
 });
 
@@ -661,7 +662,7 @@ describe('PATCH /api/estimates/[id]/status', () => {
       )
     );
     assert.equal(status, 400);
-    assert.equal(body.error, 'statusは必須です');
+    assert.equal(body.code, 'status_required');
   });
 
   it('TC-042: 異常系: 存在しないID → 404', async () => {
@@ -672,6 +673,6 @@ describe('PATCH /api/estimates/[id]/status', () => {
       )
     );
     assert.equal(status, 404);
-    assert.equal(body.error, '見積書が見つかりません');
+    assert.equal(body.code, 'not_found');
   });
 });

@@ -34,7 +34,7 @@ describe('tax lines', () => {
     const missing = validateBody(body());
     assert.ok('data' in missing && missing.data.pst_rate === 0);
     for (const pst_rate of [-1, 101, '7', null, Number.NaN]) {
-      assert.deepEqual(validateBody(body({ pst_rate })), { error: 'pst_rateは0〜100の数値を指定してください' }, String(pst_rate));
+      assert.deepEqual(validateBody(body({ pst_rate })), { error: 'pst_rate_invalid' }, String(pst_rate));
     }
   });
 });

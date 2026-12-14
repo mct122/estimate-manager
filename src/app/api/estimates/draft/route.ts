@@ -1,4 +1,5 @@
 import { NextRequest, NextResponse } from 'next/server'
+import { errorBody } from '@/lib/api-errors'
 import {
   DRAFT_MESSAGES,
   DraftError,
@@ -27,7 +28,7 @@ export async function GET() {
 // ============================================================
 // POST /api/estimates/draft  - draft line items from free text
 // Body: { text: string, lang?: 'en' | 'ja', currency?: 'JPY' | 'CAD' }. Saves nothing; returns a draft
-// for the form. Error messages and the draft itself follow `lang`.
+// for the form. Error messages and the draft itself follow `lang`; every error also has a `code`.
 // ============================================================
 
 export async function POST(request: NextRequest) {
@@ -35,13 +36,13 @@ export async function POST(request: NextRequest) {
   try {
     body = await request.json()
   } catch {
-    return NextResponse.json({ error: DRAFT_MESSAGES[DEFAULT_LANG].badBody }, { status: 400 })
+    return NextResponse.json({ error: DRAFT_MESSAGES[DEFAULT_LANG].badBody, code: 'badBody' }, { status: 400 })
   }
 
   const lang = requestLang(body)
   const input = validateDraftInput(body)
   if ('error' in input) {
-    return NextResponse.json({ error: DRAFT_MESSAGES[lang][input.error] }, { status: 400 })
+    return NextResponse.json({ error: DRAFT_MESSAGES[lang][input.error], code: input.error }, { status: 400 })
   }
 
   if (resolveMode(process.env) === 'claude') {
@@ -49,7 +50,7 @@ export async function POST(request: NextRequest) {
     const allowed = limiter.take(clientKey(request.headers))
     if (!allowed.ok) {
       return NextResponse.json(
-        { error: DRAFT_MESSAGES[lang].rateLimited },
+        { error: DRAFT_MESSAGES[lang].rateLimited, code: 'rateLimited' },
         { status: 429, headers: { 'Retry-After': String(allowed.retryAfterSeconds) } },
       )
     }
@@ -59,9 +60,9 @@ export async function POST(request: NextRequest) {
     return NextResponse.json(await draftEstimate(input.text, { lang: input.lang, currency: input.currency }))
   } catch (error) {
     if (error instanceof DraftError) {
-      return NextResponse.json({ error: DRAFT_MESSAGES[lang][error.code] }, { status: error.status })
+      return NextResponse.json({ error: DRAFT_MESSAGES[lang][error.code], code: error.code }, { status: error.status })
     }
     console.error('[POST /api/estimates/draft]', error)
-    return NextResponse.json({ error: 'Internal Server Error' }, { status: 500 })
+    return NextResponse.json(errorBody('internal'), { status: 500 })
   }
 }

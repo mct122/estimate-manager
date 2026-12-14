@@ -1,4 +1,5 @@
 import { parseEstimateId, duplicateTitle } from '@/lib/estimate-validation'
+import { errorBody } from '@/lib/api-errors'
 import { NextRequest, NextResponse } from 'next/server'
 import getDb, { getEstimateWithItems, ItemRow } from '@/lib/db'
 
@@ -18,7 +19,7 @@ export async function POST(_request: NextRequest, context: RouteContext) {
 
     if (id === null) {
       return NextResponse.json(
-        { error: '見積書が見つかりません' },
+        errorBody('not_found'),
         { status: 404 },
       )
     }
@@ -27,7 +28,7 @@ export async function POST(_request: NextRequest, context: RouteContext) {
     const source = getEstimateWithItems(id)
     if (!source) {
       return NextResponse.json(
-        { error: '見積書が見つかりません' },
+        errorBody('not_found'),
         { status: 404 },
       )
     }
@@ -89,7 +90,7 @@ export async function POST(_request: NextRequest, context: RouteContext) {
   } catch (error) {
     console.error('[POST /api/estimates/[id]/duplicate]', error)
     return NextResponse.json(
-      { error: 'Internal Server Error' },
+      errorBody('internal'),
       { status: 500 },
     )
   }

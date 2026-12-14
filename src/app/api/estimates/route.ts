@@ -1,4 +1,5 @@
 import { validateBody } from '@/lib/estimate-validation'
+import { errorBody } from '@/lib/api-errors'
 import { NextRequest, NextResponse } from 'next/server'
 import getDb, { getEstimateWithItems, EstimateRow, EstimateStatus } from '@/lib/db'
 import { isCurrency, taxLines } from '@/lib/currency'
@@ -26,17 +27,14 @@ export async function GET(request: NextRequest) {
     // status バリデーション
     if (statusParam && !VALID_STATUSES.includes(statusParam as EstimateStatus)) {
       return NextResponse.json(
-        {
-          error:
-            'statusの値が不正です。draft/sent/won/lostのいずれかを指定してください',
-        },
+        errorBody('status_invalid'),
         { status: 400 },
       )
     }
 
     if (currencyParam && !isCurrency(currencyParam)) {
       return NextResponse.json(
-        { error: 'currencyの値が不正です。JPYかCADを指定してください' },
+        errorBody('currency_invalid'),
         { status: 400 },
       )
     }
@@ -61,7 +59,7 @@ export async function GET(request: NextRequest) {
 
     const listQuery = parseListQuery(searchParams)
     if ('error' in listQuery) {
-      return NextResponse.json({ error: listQuery.error }, { status: 400 })
+      return NextResponse.json(errorBody(listQuery.error), { status: 400 })
     }
 
     const where = conditions.length > 0 ? ' WHERE ' + conditions.join(' AND ') : ''
@@ -85,7 +83,7 @@ export async function GET(request: NextRequest) {
   } catch (error) {
     console.error('[GET /api/estimates]', error)
     return NextResponse.json(
-      { error: 'Internal Server Error' },
+      errorBody('internal'),
       { status: 500 },
     )
   }
@@ -104,14 +102,14 @@ export async function POST(request: NextRequest) {
       rawBody = await request.json()
     } catch {
       return NextResponse.json(
-        { error: 'リクエストボディのJSONが不正です' },
+        errorBody('bad_json'),
         { status: 400 },
       )
     }
 
     const validated = validateBody(rawBody)
     if ('error' in validated) {
-      return NextResponse.json({ error: validated.error }, { status: 400 })
+      return NextResponse.json(errorBody(validated.error), { status: 400 })
     }
 
     const { title, client_name, currency, tax_rate, pst_rate, notes, items } = validated.data
@@ -169,7 +167,7 @@ export async function POST(request: NextRequest) {
   } catch (error) {
     console.error('[POST /api/estimates]', error)
     return NextResponse.json(
-      { error: 'Internal Server Error' },
+      errorBody('internal'),
       { status: 500 },
     )
   }

@@ -1,4 +1,5 @@
 import { parseEstimateId } from '@/lib/estimate-validation'
+import { errorBody } from '@/lib/api-errors'
 import { NextRequest, NextResponse } from 'next/server'
 import getDb, { getEstimateWithItems, EstimateStatus } from '@/lib/db'
 
@@ -20,7 +21,7 @@ export async function PATCH(request: NextRequest, context: RouteContext) {
 
     if (id === null) {
       return NextResponse.json(
-        { error: '見積書が見つかりません' },
+        errorBody('not_found'),
         { status: 404 },
       )
     }
@@ -31,27 +32,24 @@ export async function PATCH(request: NextRequest, context: RouteContext) {
       rawBody = await request.json()
     } catch {
       return NextResponse.json(
-        { error: 'リクエストボディのJSONが不正です' },
+        errorBody('bad_json'),
         { status: 400 },
       )
     }
 
     if (!rawBody || typeof rawBody !== 'object') {
-      return NextResponse.json({ error: 'statusは必須です' }, { status: 400 })
+      return NextResponse.json(errorBody('status_required'), { status: 400 })
     }
 
     const body = rawBody as Record<string, unknown>
 
     // status バリデーション
     if (body.status === undefined || body.status === null) {
-      return NextResponse.json({ error: 'statusは必須です' }, { status: 400 })
+      return NextResponse.json(errorBody('status_required'), { status: 400 })
     }
     if (!VALID_STATUSES.includes(body.status as EstimateStatus)) {
       return NextResponse.json(
-        {
-          error:
-            'statusの値が不正です。draft/sent/won/lostのいずれかを指定してください',
-        },
+        errorBody('status_invalid'),
         { status: 400 },
       )
     }
@@ -62,7 +60,7 @@ export async function PATCH(request: NextRequest, context: RouteContext) {
     const existing = getEstimateWithItems(id)
     if (!existing) {
       return NextResponse.json(
-        { error: '見積書が見つかりません' },
+        errorBody('not_found'),
         { status: 404 },
       )
     }
@@ -83,7 +81,7 @@ export async function PATCH(request: NextRequest, context: RouteContext) {
   } catch (error) {
     console.error('[PATCH /api/estimates/[id]/status]', error)
     return NextResponse.json(
-      { error: 'Internal Server Error' },
+      errorBody('internal'),
       { status: 500 },
     )
   }

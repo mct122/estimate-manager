@@ -1,3 +1,4 @@
+import type { ApiErrorCode } from './api-errors'
 /**
  * Sorting and paging for GET /api/estimates.
  * Shared by the API (to build SQL from a whitelist) and the list page.
@@ -37,14 +38,14 @@ export type ListQuery = {
 
 const positiveInt = (value: string) => (/^[1-9]\d{0,8}$/.test(value) ? Number(value) : null)
 
-export function parseListQuery(params: URLSearchParams): ListQuery | { error: string } {
+export function parseListQuery(params: URLSearchParams): ListQuery | { error: ApiErrorCode } {
   const sortParam = params.get('sort')
   const orderParam = params.get('order')
   if (sortParam !== null && !isSortKey(sortParam)) {
-    return { error: 'sortの値が不正です。created/title/client/totalのいずれかを指定してください' }
+    return { error: 'sort_invalid' }
   }
   if (orderParam !== null && orderParam !== 'asc' && orderParam !== 'desc') {
-    return { error: 'orderの値が不正です。ascかdescを指定してください' }
+    return { error: 'order_invalid' }
   }
   const sort: SortKey = sortParam ?? 'created'
   const order: SortOrder = orderParam ?? defaultOrder(sort)
@@ -60,10 +61,10 @@ export function parseListQuery(params: URLSearchParams): ListQuery | { error: st
   const page = pageParam === null ? 1 : positiveInt(pageParam)
   const perPage = perPageParam === null ? DEFAULT_PER_PAGE : positiveInt(perPageParam)
   if (page === null) {
-    return { error: 'pageは1以上の整数を指定してください' }
+    return { error: 'page_invalid' }
   }
   if (perPage === null || perPage > MAX_PER_PAGE) {
-    return { error: `per_pageは1〜${MAX_PER_PAGE}の整数を指定してください` }
+    return { error: 'per_page_invalid' }
   }
   return { sort, order, orderBy, page: { page, perPage } }
 }

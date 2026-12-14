@@ -1,4 +1,5 @@
 import { validateBody, parseEstimateId } from '@/lib/estimate-validation'
+import { errorBody } from '@/lib/api-errors'
 import { NextRequest, NextResponse } from 'next/server'
 import getDb, { getEstimateWithItems, EstimateStatus } from '@/lib/db'
 import { taxLines } from '@/lib/currency'
@@ -24,7 +25,7 @@ export async function GET(_request: NextRequest, context: RouteContext) {
 
     if (id === null) {
       return NextResponse.json(
-        { error: '見積書が見つかりません' },
+        errorBody('not_found'),
         { status: 404 },
       )
     }
@@ -32,7 +33,7 @@ export async function GET(_request: NextRequest, context: RouteContext) {
     const estimate = getEstimateWithItems(id)
     if (!estimate) {
       return NextResponse.json(
-        { error: '見積書が見つかりません' },
+        errorBody('not_found'),
         { status: 404 },
       )
     }
@@ -41,7 +42,7 @@ export async function GET(_request: NextRequest, context: RouteContext) {
   } catch (error) {
     console.error('[GET /api/estimates/[id]]', error)
     return NextResponse.json(
-      { error: 'Internal Server Error' },
+      errorBody('internal'),
       { status: 500 },
     )
   }
@@ -59,7 +60,7 @@ export async function PUT(request: NextRequest, context: RouteContext) {
 
     if (id === null) {
       return NextResponse.json(
-        { error: '見積書が見つかりません' },
+        errorBody('not_found'),
         { status: 404 },
       )
     }
@@ -68,7 +69,7 @@ export async function PUT(request: NextRequest, context: RouteContext) {
     const existing = getEstimateWithItems(id)
     if (!existing) {
       return NextResponse.json(
-        { error: '見積書が見つかりません' },
+        errorBody('not_found'),
         { status: 404 },
       )
     }
@@ -78,14 +79,14 @@ export async function PUT(request: NextRequest, context: RouteContext) {
       rawBody = await request.json()
     } catch {
       return NextResponse.json(
-        { error: 'リクエストボディのJSONが不正です' },
+        errorBody('bad_json'),
         { status: 400 },
       )
     }
 
     const validated = validateBody(rawBody)
     if ('error' in validated) {
-      return NextResponse.json({ error: validated.error }, { status: 400 })
+      return NextResponse.json(errorBody(validated.error), { status: 400 })
     }
 
     const { title, client_name, currency, tax_rate, pst_rate, notes, items } = validated.data
@@ -145,7 +146,7 @@ export async function PUT(request: NextRequest, context: RouteContext) {
   } catch (error) {
     console.error('[PUT /api/estimates/[id]]', error)
     return NextResponse.json(
-      { error: 'Internal Server Error' },
+      errorBody('internal'),
       { status: 500 },
     )
   }
@@ -163,7 +164,7 @@ export async function DELETE(_request: NextRequest, context: RouteContext) {
 
     if (id === null) {
       return NextResponse.json(
-        { error: '見積書が見つかりません' },
+        errorBody('not_found'),
         { status: 404 },
       )
     }
@@ -172,7 +173,7 @@ export async function DELETE(_request: NextRequest, context: RouteContext) {
     const existing = getEstimateWithItems(id)
     if (!existing) {
       return NextResponse.json(
-        { error: '見積書が見つかりません' },
+        errorBody('not_found'),
         { status: 404 },
       )
     }
@@ -184,7 +185,7 @@ export async function DELETE(_request: NextRequest, context: RouteContext) {
   } catch (error) {
     console.error('[DELETE /api/estimates/[id]]', error)
     return NextResponse.json(
-      { error: 'Internal Server Error' },
+      errorBody('internal'),
       { status: 500 },
     )
   }

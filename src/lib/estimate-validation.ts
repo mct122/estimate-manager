@@ -1,3 +1,4 @@
+import type { ApiErrorCode } from './api-errors'
 import { isCurrency, taxLines, type Currency } from './currency'
 
 type ItemInput = {
@@ -18,9 +19,9 @@ type EstimateBody = {
 
 export function validateBody(
   body: unknown,
-): { data: EstimateBody } | { error: string } {
+): { data: EstimateBody } | { error: ApiErrorCode } {
   if (!body || typeof body !== 'object') {
-    return { error: 'リクエストボディが不正です' }
+    return { error: 'bad_body' }
   }
   const b = body as Record<string, unknown>
 
@@ -30,7 +31,7 @@ export function validateBody(
     b.title.trim().length < 1 ||
     b.title.length > 200
   ) {
-    return { error: 'titleは必須です' }
+    return { error: 'title_required' }
   }
   if (
     !b.client_name ||
@@ -38,10 +39,10 @@ export function validateBody(
     b.client_name.trim().length < 1 ||
     b.client_name.length > 200
   ) {
-    return { error: 'client_nameは必須です' }
+    return { error: 'client_name_required' }
   }
   if (b.currency !== undefined && !isCurrency(b.currency)) {
-    return { error: 'currencyはJPYかCADを指定してください' }
+    return { error: 'currency_invalid' }
   }
   if (
     b.tax_rate === undefined ||
@@ -51,7 +52,7 @@ export function validateBody(
     b.tax_rate < 0 ||
     b.tax_rate > 100
   ) {
-    return { error: 'tax_rateは0〜100の数値を指定してください' }
+    return { error: 'tax_rate_invalid' }
   }
   if (
     b.pst_rate !== undefined &&
@@ -60,26 +61,26 @@ export function validateBody(
       b.pst_rate < 0 ||
       b.pst_rate > 100)
   ) {
-    return { error: 'pst_rateは0〜100の数値を指定してください' }
+    return { error: 'pst_rate_invalid' }
   }
   if (
     b.notes !== undefined &&
     b.notes !== null &&
     typeof b.notes !== 'string'
   ) {
-    return { error: 'notesは文字列で指定してください' }
+    return { error: 'notes_invalid' }
   }
   if (
     !b.items ||
     !Array.isArray(b.items) ||
     (b.items as unknown[]).length < 1
   ) {
-    return { error: '明細行は1件以上必要です' }
+    return { error: 'items_required' }
   }
 
   for (const item of b.items as unknown[]) {
     if (!item || typeof item !== 'object')
-      return { error: '明細行の形式が不正です' }
+      return { error: 'item_invalid' }
     const it = item as Record<string, unknown>
     if (
       !it.description ||
@@ -87,13 +88,13 @@ export function validateBody(
       it.description.trim().length < 1 ||
       it.description.length > 500
     ) {
-      return { error: 'descriptionは必須です（1〜500文字）' }
+      return { error: 'description_required' }
     }
     if (!Number.isSafeInteger(it.quantity) || (it.quantity as number) < 1) {
-      return { error: 'quantityは1以上の整数を指定してください' }
+      return { error: 'quantity_invalid' }
     }
     if (!Number.isSafeInteger(it.unit_price) || (it.unit_price as number) < 0) {
-      return { error: 'unit_priceは0以上の整数を指定してください' }
+      return { error: 'unit_price_invalid' }
     }
   }
 
@@ -108,7 +109,7 @@ export function validateBody(
     !Number.isSafeInteger(subtotal) ||
     !Number.isSafeInteger(total)
   ) {
-    return { error: '金額が安全に計算できる整数の範囲を超えています' }
+    return { error: 'total_too_large' }
   }
 
   return {
