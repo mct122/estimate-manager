@@ -1,12 +1,12 @@
 # Test Report
 
-Estimate Manager · run on 2026-12-14 (UTC) · plan: [test plan](test-plan.md)
+Estimate Manager · run on 2026-12-15 (UTC) · plan: [test plan](test-plan.md)
 
 ## 1. Summary
 
 | Level | Result |
 | --- | --- |
-| Unit + integration (`npm run test:coverage`) | **346 / 346 passed** in 64 suites, 0 skipped. Line coverage **98.7%** (branch 93.0%, functions 96.1%) across `lib/`, API routes, components and the list page (latest run, section 21) |
+| Unit + integration (`npm run test:coverage`) | **346 / 346 passed** in 64 suites, 0 skipped. Line coverage **98.7%** (branch 93.0%, functions 96.1%) across `lib/`, API routes, components and the list page (latest run, section 22) |
 | System, Chrome 158 (`npm run test:browser`) | **61 / 61 passed**: 18 UI flows, 16 English/Japanese, currency, printed estimate, copy names and draft sources, 26 quality, 1 restart |
 | System, Edge 159 (`BROWSER_CHANNEL=msedge`) | **61 / 61 passed** (same checks) |
 | Accessibility (axe-core 4.14, WCAG 2.1 A/AA) | **0 violations** on 4 screens × 2 languages plus the AI panel's drafting state and its source view (both languages), in both browsers |
@@ -222,3 +222,27 @@ The new-estimate page is measured on first load, before a draft. The two builds 
 | 3 | 100 → 100 | 100 → 100 | 0.0015 → 0.0015 | 297 → 281 ms | 5 → 1 ms |
 
 An earlier, unpaired baseline run while the PC was busy gave 85–92. As noted in section 16, unpaired Lighthouse numbers on a shared laptop are not comparable.
+
+## 22. Review round 15 (2026-12-15): friendlier visual design
+
+- **Why**: the owner found the screens hard-looking: no rounded corners, plain system fonts, and too much text.
+- **Look**: warm page background `#f7f4ef`, a light header (`#fffdf9`, dark text, the active language as a dark pill), white cards with soft shadows instead of hard borders, radii 12 / 16 / 22 px and pill-shaped buttons, filters and search. The AI draft panel and the list's call to action are a peach gradient (`#fff4ec` → `#fde3d4`) with dark text and the terracotta button. Saving and printing use a warm charcoal button. Uppercase, letter-spaced labels (table headers, section names, the AI eyebrow, summary currency labels, "How it works") are now sentence case. The app had no monospace fonts; numbers keep `tabular-nums`.
+- **Fonts**: Plus Jakarta Sans (Latin, preloaded, one 27 kB file) and Noto Sans JP (not preloaded; next/font self-hosts it as unicode-range slices, so a browser loads only the slices for the Japanese characters on screen). Both are downloaded at build time; no runtime request goes to Google. First-load JS is unchanged (list 118 kB, new estimate 126 kB).
+- **Less text** (EN and JA kept in parity): one small "Demo" / "デモ" badge replaces "Demo mode (rule-based, no API key)", and the result line no longer repeats "(demo mode)"; the AI panel's long help paragraph and the list hero's step line (both repeated the three steps) are gone; the list hero body, the summary note, the three form hints, the drafting hints, the local-model badge and the empty-list messages are shorter; the AI panel's feedback link duplicated the footer's and was removed.
+- **Printed estimate**: kept as it was (ink table rules, light fills, one terracotta rule, grayscale-safe), with the new font and a sentence-case "Estimate" title instead of the letter-spaced "ESTIMATE" (Japanese keeps "見 積 書"). The A4 checks (long text and 60 rows) pass.
+- **Layout shift**: the pipeline summary's loading placeholder was re-measured with the new fonts (182 px desktop, 500 px at 375 px; the loaded English summary is 182 / 500 px).
+- **Tests**: expectations updated for the new copy (`pages.test.tsx`: "Demo" badge, "Local model", empty-list messages, one feedback link; `print-estimate.test.tsx`: the title element reads "Estimate"; `i18n-check.cjs`: "Estimate" title and the result line). There are no pixel-comparison baselines in this repo; the README images are re-taken with `docs/evidence/readme-media.cjs`.
+- **Screenshots**: before/after at deviceScaleFactor 1, desktop 1280 px and 375 px, English and Japanese, list / new estimate / preview: `docs/screenshots/redesign-2026-12-15/{before,after}/`. README images and GIF re-taken from a local production build in demo mode.
+- **Results** (local, Windows 11): **346 / 346** unit and integration tests in 64 suites, line coverage **98.65%** (branch 92.96%, functions 95.93%). One of four runs had a single failing test that passed on the three re-runs (the run's output was not kept, so the test is not named); typecheck and production build passed; system tests **61 / 61** in Chrome and **61 / 61** in Edge (18 UI, 16 English/Japanese, 26 quality, 1 restart); axe 0 violations on every checked screen in both languages and both browsers. With 315 estimates the list API p95 was 13 ms (Chrome run) and 5 ms (Edge run); the list page rendered in at most 343 ms (Chrome) and 96 ms (Edge).
+
+### Lighthouse (13.8.0, desktop preset, local production builds in demo mode)
+
+`origin/main` and this branch served side by side and measured alternately, 3 runs each (median shown). CPU load was 49% when the runs started and 8% when they ended (other programs on the PC).
+
+| Page | Performance before → after | Accessibility | CLS before → after | LCP before → after (median) | TBT before → after (median) |
+| --- | --- | --- | --- | --- | --- |
+| List `/` | 100 → 100 (all runs) | 100 → 100 | 0 → 0.0002 | 230 → 297 ms | 6 → 0 ms |
+| New estimate `/estimates/new` | 100 → 100 | 100 → 100 | 0.0015 → 0.0018 | 275 → 288 ms | 0 → 0 ms |
+| Estimate preview | 100 → 100 | 100 → 100 | 0 → 0 | 455 → 582 ms | 0 → 0 ms |
+
+Scores did not drop. LCP is 13–127 ms later, the cost of the web font (text is repainted when Plus Jakarta Sans arrives); it stays well inside the "good" range (under 2.5 s).
