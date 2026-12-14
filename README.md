@@ -149,7 +149,7 @@ TypeScript / Next.js App Router / React / SQLite (`node:sqlite`) / Anthropic Typ
 - SQLite foreign keys and transactions prevent half-saved estimates and line items.
 - Print CSS shares the same layout between the screen and the document, so no separate PDF service is needed.
 
-See the architecture ([English](docs/architecture.md) / [日本語](docs/architecture.ja.md)), the decision record ([English](docs/adr/001-local-scope.md) / [日本語](docs/adr/001-local-scope.ja.md)) and the [design](docs/design.md) (Japanese) for the reasons and constraints.
+See the architecture ([English](docs/architecture.md) / [日本語](docs/architecture.ja.md)), the decision records ([ADR 001](docs/adr/001-local-scope.md) / [日本語](docs/adr/001-local-scope.ja.md), [ADR 002: public demo and optional AI](docs/adr/002-public-demo-and-optional-ai.md) / [日本語](docs/adr/002-public-demo-and-optional-ai.ja.md)) and the [design](docs/design.md) (Japanese) for the reasons and constraints.
 
 ## Run and Verify
 

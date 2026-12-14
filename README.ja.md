@@ -149,7 +149,7 @@ TypeScript / Next.js App Router / React / SQLite (`node:sqlite`) / Anthropic Typ
 - SQLiteの外部キーとトランザクションで、見積書と明細の途中保存を防ぐ。
 - 印刷CSSで画面と帳票を共有し、別のPDF生成サービスを必要としない。
 
-採用理由と制約は構成（[日本語](docs/architecture.ja.md) / [English](docs/architecture.md)）・判断記録（[日本語](docs/adr/001-local-scope.ja.md) / [English](docs/adr/001-local-scope.md)）・[設計](docs/design.md)を参照してください。
+採用理由と制約は構成（[日本語](docs/architecture.ja.md) / [English](docs/architecture.md)）・判断記録（[ADR 001](docs/adr/001-local-scope.ja.md) / [English](docs/adr/001-local-scope.md)、[ADR 002：公開デモと任意のAI](docs/adr/002-public-demo-and-optional-ai.ja.md) / [English](docs/adr/002-public-demo-and-optional-ai.md)）・[設計](docs/design.md)を参照してください。
 
 ## 起動と検証
 
