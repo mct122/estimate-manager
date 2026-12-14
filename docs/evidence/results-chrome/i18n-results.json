@@ -1,0 +1,41 @@
+{
+  "date": "2026-12-14T02:05:06.286Z",
+  "results": [
+    {
+      "name": "first visit shows English by default",
+      "pass": true
+    },
+    {
+      "name": "the 日本語 tab switches the page to Japanese",
+      "pass": true
+    },
+    {
+      "name": "the choice is remembered after reload and on other pages",
+      "pass": true
+    },
+    {
+      "name": "EN switches back, including the estimate document",
+      "pass": true
+    },
+    {
+      "name": "switching language keeps what was typed in the form",
+      "pass": true
+    },
+    {
+      "name": "validation messages follow the language",
+      "pass": true
+    },
+    {
+      "name": "AI draft (demo) writes English line items in English mode",
+      "pass": true
+    },
+    {
+      "name": "AI draft (demo) writes Japanese line items in Japanese mode",
+      "pass": true
+    },
+    {
+      "name": "no browser errors while switching",
+      "pass": true
+    }
+  ]
+}

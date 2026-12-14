@@ -1,0 +1,268 @@
+// System-level quality checks: accessibility (axe), keyboard use, XSS,
+// security headers, error pages and performance with 300 estimates.
+// Runs only against the isolated copy started by src/scripts/browser-test.cjs.
+if (process.env.INVOICE_BROWSER_TESTS !== 'synthetic-only')
+  throw new Error('Use only the isolated app copy (INVOICE_BROWSER_TESTS=synthetic-only).')
+const { chromium } = require(process.env.PLAYWRIGHT_MODULE || 'playwright')
+const { AxeBuilder } = require(process.env.AXE_MODULE || '@axe-core/playwright')
+const fs = require('fs'),
+  path = require('path'),
+  assert = require('assert/strict')
+const out = process.env.INVOICE_EVIDENCE_DIR || path.join(__dirname, 'generated')
+fs.mkdirSync(out, { recursive: true })
+const base = process.env.INVOICE_TEST_BASE_URL
+if (!base || !/^http:\/\/127\.0\.0\.1:\d+$/.test(base))
+  throw new Error('Set INVOICE_TEST_BASE_URL to the isolated loopback app URL.')
+
+const results = []
+const metrics = {}
+let browser
+
+async function test(name, fn) {
+  try {
+    await fn()
+    results.push({ name, pass: true })
+    console.log('PASS', name)
+  } catch (e) {
+    results.push({ name, pass: false, error: e.message })
+    console.log('FAIL', name, e.message)
+  }
+}
+const percentile = (values, p) => {
+  const sorted = [...values].sort((a, b) => a - b)
+  return sorted[Math.min(sorted.length - 1, Math.ceil((p / 100) * sorted.length) - 1)]
+}
+
+;(async () => {
+  browser = await chromium.launch({
+    headless: true,
+    ...(process.env.BROWSER_EXECUTABLE
+      ? { executablePath: process.env.BROWSER_EXECUTABLE }
+      : { channel: process.env.BROWSER_CHANNEL || 'chrome' }),
+  })
+  const context = await browser.newContext({ viewport: { width: 1280, height: 900 } })
+  const page = await context.newPage()
+  const pageErrors = []
+  page.on('pageerror', (e) => pageErrors.push(e.message))
+  page.on('dialog', (d) => d.dismiss())
+  const api = page.request
+
+  const create = async (data) => {
+    const res = await api.post(base + '/api/invoices', { data })
+    assert.equal(res.status(), 201, await res.text())
+    return res.json()
+  }
+  const sample = await create({
+    title: 'Quality check: shop site',
+    client_name: 'Sample Client Ltd.',
+    tax_rate: 10,
+    notes: 'Fictional data for automated checks',
+    items: [{ description: 'Design', quantity: 2, unit_price: 50000 }],
+  })
+
+  await test('security headers on pages and API, no X-Powered-By', async () => {
+    for (const url of ['/', '/invoices/new', `/invoices/${sample.id}`, '/api/invoices']) {
+      const res = await api.get(base + url)
+      const h = res.headers()
+      assert.equal(h['x-frame-options'], 'DENY', url)
+      assert.equal(h['x-content-type-options'], 'nosniff', url)
+      assert.match(h['content-security-policy'] || '', /frame-ancestors 'none'/, url)
+      assert.ok(h['referrer-policy'], url)
+      assert.equal(h['x-powered-by'], undefined, url)
+    }
+  })
+
+  await test('HTML in user data is shown as text and never runs', async () => {
+    const payload = '<img src=x onerror="window.__xss=1"><script>window.__xss=1</script>'
+    const evil = await create({
+      title: payload,
+      client_name: payload,
+      tax_rate: 10,
+      notes: payload,
+      items: [{ description: payload, quantity: 1, unit_price: 1 }],
+    })
+    for (const url of ['/', `/invoices/${evil.id}`, `/invoices/${evil.id}/edit`]) {
+      await page.goto(base + url)
+      await page.waitForLoadState('networkidle')
+      assert.equal(await page.evaluate(() => window.__xss), undefined, url)
+      assert.equal(await page.locator('img[src="x"]').count(), 0, url)
+    }
+    await page.goto(base + `/invoices/${evil.id}`)
+    await page.getByText(payload).first().waitFor()
+  })
+
+  await test('SQL-like search text is treated as plain text', async () => {
+    for (const q of ["' OR 1=1 --", '%', '_', '"; DROP TABLE invoices; --']) {
+      const res = await api.get(base + '/api/invoices?client_name=' + encodeURIComponent(q))
+      assert.equal(res.status(), 200, q)
+      // Only rows whose client name literally contains the text may match.
+      for (const row of await res.json()) assert.ok(row.client_name.includes(q), q + ' matched ' + row.client_name)
+    }
+    assert.ok((await (await api.get(base + '/api/invoices')).json()).length >= 2, 'table still there')
+  })
+
+  await test('API rejects malformed and oversized input without crashing', async () => {
+    const bad = [
+      [{ headers: { 'Content-Type': 'application/json' }, data: '{' }, 400],
+      [{ data: { title: 'x' } }, 400],
+      [{ data: { title: 'x', client_name: 'y', tax_rate: 10, items: Array.from({ length: 2 }, () => ({ description: 'z', quantity: 1e20, unit_price: 1 })) } }, 400],
+      [{ data: { title: 'x'.repeat(201), client_name: 'y', tax_rate: 10, items: [{ description: 'z', quantity: 1, unit_price: 1 }] } }, 400],
+    ]
+    for (const [options, status] of bad) assert.equal((await api.post(base + '/api/invoices', options)).status(), status)
+    assert.equal((await api.post(base + '/api/estimates/draft', { data: { text: 'x'.repeat(8001) } })).status(), 400)
+  })
+
+  await test('unknown estimate and unknown page return 404', async () => {
+    assert.equal((await api.get(base + '/api/invoices/999999')).status(), 404)
+    assert.equal((await api.get(base + '/api/invoices/abc')).status(), 404)
+    assert.equal((await api.get(base + '/no-such-page')).status(), 404)
+    await page.goto(base + '/invoices/999999')
+    await page.getByText('Estimate not found.').waitFor()
+  })
+
+  // Accessibility: WCAG 2.1 A/AA rules from axe-core, in both languages.
+  const a11y = []
+  for (const lang of ['en', 'ja']) {
+    for (const [name, url, prepare] of [
+      ['list', '/'],
+      ['new form + AI panel', '/invoices/new', async () => page.locator('.ai-panel-toggle').click()],
+      ['estimate', `/invoices/${sample.id}`],
+      ['edit form', `/invoices/${sample.id}/edit`],
+    ]) {
+      await test(`accessibility (axe, WCAG 2.1 AA): ${name} [${lang}]`, async () => {
+        await page.goto(base + url)
+        await page.evaluate((l) => localStorage.setItem('lang', l), lang)
+        await page.reload()
+        await page.waitForLoadState('networkidle')
+        if (prepare) await prepare()
+        const { violations } = await new AxeBuilder({ page })
+          .withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa'])
+          .analyze()
+        a11y.push({ page: name, lang, violations: violations.map((v) => ({ id: v.id, impact: v.impact, help: v.help, nodes: v.nodes.map((n) => ({ target: n.target.join(' '), summary: n.failureSummary })) })) })
+        assert.deepEqual(violations.map((v) => `${v.id} (${v.impact}, ${v.nodes.length}): ${v.help}`), [])
+      })
+    }
+  }
+  await test('keyboard only: switch language and create an estimate', async () => {
+    await page.evaluate(() => localStorage.setItem('lang', 'en'))
+    await page.goto(base + '/invoices/new')
+    await page.waitForLoadState('networkidle')
+    const order = []
+    for (let i = 0; i < 4; i++) {
+      await page.keyboard.press('Tab')
+      order.push(await page.evaluate(() => document.activeElement && (document.activeElement.getAttribute('aria-label') || document.activeElement.textContent || '').trim()))
+    }
+    assert.deepEqual(order.slice(0, 3), ['Estimate Manager', 'EN', '日本語'], JSON.stringify(order))
+    // Focus is on the 4th stop; go back to 日本語 and switch with Space.
+    await page.keyboard.press('Shift+Tab')
+    await page.keyboard.press('Space')
+    await page.getByRole('heading', { name: '見積書新規作成' }).waitFor()
+    // Back to EN with Enter.
+    await page.keyboard.press('Shift+Tab')
+    await page.keyboard.press('Enter')
+    await page.getByRole('heading', { name: 'New estimate' }).waitFor()
+    await page.getByLabel('Project name').focus()
+    await page.keyboard.type('Keyboard estimate')
+    await page.keyboard.press('Tab')
+    await page.keyboard.type('Keyboard Co.')
+    await page.getByLabel('Line 1 item').focus()
+    await page.keyboard.type('Consulting')
+    await page.keyboard.press('Tab')
+    await page.keyboard.press('Control+A')
+    await page.keyboard.type('2')
+    await page.keyboard.press('Tab')
+    await page.keyboard.press('Control+A')
+    await page.keyboard.type('15000')
+    await page.keyboard.press('Enter') // submits the form
+    await page.waitForURL(base + '/')
+    await page.getByText('Keyboard estimate').waitFor()
+    await page.getByText('¥33,000').first().waitFor()
+  })
+
+  await test('focus is visible on buttons, links and inputs', async () => {
+    await page.evaluate(() => localStorage.setItem('lang', 'en'))
+    await page.goto(base + '/invoices/new')
+    await page.waitForLoadState('networkidle')
+    const seen = []
+    for (let i = 0; i < 12; i++) {
+      await page.keyboard.press('Tab')
+      seen.push(await page.evaluate(() => {
+        const el = document.activeElement
+        const s = getComputedStyle(el)
+        return { tag: el.tagName, text: (el.getAttribute('aria-label') || el.textContent || '').trim().slice(0, 30), outline: s.outlineStyle, width: s.outlineWidth, shadow: s.boxShadow }
+      }))
+    }
+    const hidden = seen.filter((s) => (s.outline === 'none' || s.width === '0px') && s.shadow === 'none')
+    assert.deepEqual(hidden, [], JSON.stringify(seen))
+  })
+
+  await test('performance with 300 estimates (API p95 and first render)', async () => {
+    const items = Array.from({ length: 5 }, (_, i) => ({ description: `Work ${i}`, quantity: 2, unit_price: 10000 }))
+    // 20 at a time: hundreds of simultaneous sockets overflow the Windows listen backlog.
+    for (let start = 0; start < 300; start += 20) {
+      await Promise.all(Array.from({ length: 20 }, (_, j) => create({ title: `Load ${start + j}`, client_name: `Client ${(start + j) % 20}`, tax_rate: 10, items })))
+    }
+    const list = []
+    const search = []
+    for (let i = 0; i < 30; i++) {
+      let t = Date.now()
+      const res = await api.get(base + '/api/invoices')
+      assert.equal(res.status(), 200)
+      list.push(Date.now() - t)
+      t = Date.now()
+      await api.get(base + '/api/invoices?client_name=Client%201&status=draft')
+      search.push(Date.now() - t)
+    }
+    const render = []
+    for (let i = 0; i < 5; i++) {
+      const t = Date.now()
+      await page.goto(base + '/')
+      await page.getByText('Load 299').waitFor()
+      render.push(Date.now() - t)
+    }
+    const rows = (await (await api.get(base + '/api/invoices')).json()).length
+    Object.assign(metrics, {
+      estimates: rows,
+      listApiMs: { p50: percentile(list, 50), p95: percentile(list, 95), max: Math.max(...list) },
+      searchApiMs: { p50: percentile(search, 50), p95: percentile(search, 95) },
+      listPageRenderMs: { p50: percentile(render, 50), max: Math.max(...render) },
+    })
+    console.log('metrics', JSON.stringify(metrics))
+    assert.ok(rows >= 300)
+    assert.ok(metrics.listApiMs.p95 < 500, `list API p95 ${metrics.listApiMs.p95} ms`)
+    assert.ok(metrics.listPageRenderMs.max < 3000, `list render ${metrics.listPageRenderMs.max} ms`)
+  })
+
+  await test('50 simultaneous saves all succeed with consistent totals', async () => {
+    const before = (await (await api.get(base + '/api/invoices')).json()).length
+    const started = Date.now()
+    const responses = await Promise.all(Array.from({ length: 50 }, (_, i) =>
+      api.post(base + '/api/invoices', { data: { title: `Burst ${i}`, client_name: 'Burst Co.', tax_rate: 8, items: [{ description: 'Unit', quantity: i + 1, unit_price: 1000 }] } })))
+    metrics.burst50Ms = Date.now() - started
+    assert.deepEqual([...new Set(responses.map((r) => r.status()))], [201])
+    const all = await (await api.get(base + '/api/invoices?client_name=Burst%20Co.')).json()
+    assert.equal(all.length, 50)
+    assert.equal((await (await api.get(base + '/api/invoices')).json()).length, before + 50)
+    for (const row of all) {
+      const n = Number(row.title.split(' ')[1]) + 1
+      assert.equal(row.total_amount, n * 1000 + Math.round(n * 1000 * 0.08), row.title)
+    }
+  })
+
+  await test('no uncaught browser errors', async () => {
+    assert.deepEqual(pageErrors, [])
+  })
+
+  fs.writeFileSync(
+    path.join(out, 'quality-results.json'),
+    JSON.stringify({ date: new Date().toISOString(), browser: browser.version(), results, metrics, a11y }, null, 2),
+  )
+  const failed = results.filter((r) => !r.pass).length
+  console.log(`${results.length - failed}/${results.length} quality checks passed`)
+  if (failed) process.exitCode = 1
+})()
+  .catch((e) => {
+    console.error(e)
+    process.exitCode = 1
+  })
+  .finally(() => browser && browser.close())

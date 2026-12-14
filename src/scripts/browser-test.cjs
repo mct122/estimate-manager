@@ -55,7 +55,8 @@ async function stop() {
 ;(async () => {
   if (!fs.existsSync(path.join(root, '.next/BUILD_ID')))
     throw new Error('Run npm run build first')
-  for (const entry of ['.next', 'package.json'])
+  // next.config.ts (and the header list it imports) is read again by next start.
+  for (const entry of ['.next', 'package.json', 'next.config.ts', 'lib/security-headers.ts'])
     fs.cpSync(path.join(root, entry), path.join(temp, entry), {
       recursive: true,
       filter: (p) => !p.includes(path.sep + 'cache'),
@@ -76,8 +77,12 @@ async function stop() {
   base = `http://127.0.0.1:${port}`
   await start()
   const evidence = path.join(temp, 'screenshots')
-  // UI flows (in Japanese), then the English / Japanese toggle.
-  for (const script of ['browser-check.cjs', 'i18n-check.cjs']) {
+  // UI flows (in Japanese), the English / Japanese toggle, then accessibility,
+  // security and performance. BROWSER_CHANNEL=msedge runs them in Edge.
+  const scripts = process.env.BROWSER_CHECKS
+    ? process.env.BROWSER_CHECKS.split(',')
+    : ['browser-check.cjs', 'i18n-check.cjs', 'quality-check.cjs']
+  for (const script of scripts) {
     const checker = spawn(
       process.execPath,
       [path.join(repo, 'docs/evidence', script)],
@@ -89,6 +94,7 @@ async function stop() {
           INVOICE_TEST_BASE_URL: base,
           INVOICE_EVIDENCE_DIR: evidence,
           PLAYWRIGHT_MODULE: path.join(root, 'node_modules/playwright'),
+          AXE_MODULE: path.join(root, 'node_modules/@axe-core/playwright'),
         },
         windowsHide: true,
         stdio: 'inherit',

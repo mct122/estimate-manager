@@ -41,7 +41,7 @@ const chromeText = (page) =>
     headless: true,
     ...(process.env.BROWSER_EXECUTABLE
       ? { executablePath: process.env.BROWSER_EXECUTABLE }
-      : { channel: 'chrome' }),
+      : { channel: process.env.BROWSER_CHANNEL || 'chrome' }),
   })
   // A fresh context has empty storage, like a first-time visitor.
   const context = await browser.newContext({ viewport: { width: 1280, height: 900 } })

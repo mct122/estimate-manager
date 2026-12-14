@@ -15,7 +15,7 @@ const shots = path.join(outDir, '..', 'screenshots')
 
 ;(async () => {
   const browser = await chromium.launch(
-    process.env.BROWSER_EXECUTABLE ? { executablePath: process.env.BROWSER_EXECUTABLE } : { channel: 'chrome' },
+    process.env.BROWSER_EXECUTABLE ? { executablePath: process.env.BROWSER_EXECUTABLE } : { channel: process.env.BROWSER_CHANNEL || 'chrome' },
   )
   const page = await browser.newPage({ viewport: { width: 1280, height: 900 } })
   // Measured in Japanese (the original case study); the app itself opens in English.

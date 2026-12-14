@@ -1,0 +1,76 @@
+# Test Report
+
+Estimate Manager · run on 2026-12-14 (UTC) · plan: [test plan](test-plan.md)
+
+## 1. Summary
+
+| Level | Result |
+| --- | --- |
+| Unit + integration (`npm run test:coverage`) | **171 / 171 passed** in 28 suites, 0 skipped. Line coverage **97.8%** (branch 90.9%, functions 96.9%) across `lib/`, API routes, components and the list page |
+| System, Chrome 158 (`npm run test:browser`) | **44 / 44 passed**: 16 UI flows, 9 English/Japanese, 18 quality, 1 restart |
+| System, Edge 159 (`BROWSER_CHANNEL=msedge`) | **44 / 44 passed** (same checks) |
+| Accessibility (axe-core 4.14, WCAG 2.1 A/AA) | **0 violations** on 4 screens × 2 languages, in both browsers (after the fixes in section 4) |
+| Type check, production build, `npm audit` | passed; 0 known vulnerabilities |
+| Deployed demo smoke test (read-only) | 5 / 8 on the version deployed **before** this change; the 3 others test features of this change (see section 6) |
+
+Exit criteria in the plan are met for everything that runs before deployment.
+
+## 2. Environment
+
+Windows 11 Pro · Node.js 24.12.0 · npm 11.6.2 · Next.js 15.5.29 · React 19.3.1 · Playwright 1.62.1 · Chrome 158.0.8127.108 · Edge 159.0.4402.55 · axe-core 4.14.1 · jsdom 31.3.0 · Testing Library React 16.3.3. Every run used a new, empty SQLite database and fictional data only. No real Anthropic API call was made: live mode is tested with a fake SDK client or a closed local port.
+
+Note: jsdom 31 declares Node ≥ 24.15; the component tests pass on 24.12 here, and CI uses the latest Node 24.
+
+## 3. Results by suite
+
+| Suite | Level | Tests | What it covers |
+| --- | --- | --- | --- |
+| `__tests__/api/invoices.test.ts` | Integration | 42 | CRUD routes with SQLite: totals and rounding, validation errors, search and filters, status, duplicate, delete |
+| `__tests__/api/boundaries.test.ts` | Integration | 28 | boundary values: malformed IDs on every method, maximum-length titles, unsafe amounts, the largest safe integer total |
+| `__tests__/api/repair.test.ts` | Integration | 11 | regressions: non-finite tax, `%` and `_` in search, malformed JSON, rollback on injected DB failures (create, edit, duplicate), cascade delete |
+| `__tests__/api/ai-draft.test.ts` | Unit + integration | 40 | input checks, sanitising, demo drafter (both languages), Claude request shape with a fake client, error mapping, demo seed data, draft saved through the API |
+| `__tests__/api/rate-limit.test.ts` | Unit + integration | 8 | rate limiter, client key, live-mode 429 with `Retry-After`, security header list |
+| `__tests__/lib/i18n.test.ts` | Unit | 13 | dictionary parity, placeholders, no Japanese in English, yen format, scan for hard-coded Japanese in screens |
+| `__tests__/components/language.test.tsx` | Unit (frontend) | 6 | language provider and toggle, saved choice, blocked storage |
+| `__tests__/components/invoice-form.test.tsx` | Unit (frontend) | 11 | live totals, dash for invalid numbers, validation, single save on double click, PUT on edit, server and network errors, AI draft fill |
+| `__tests__/components/pages.test.tsx` | Unit (frontend) | 12 | list page (filters, search, empty vs error, delete confirm, status change) and AI panel (modes, samples, language, errors) |
+| `docs/evidence/browser-check.cjs` | System | 16 | UI flows in a real browser incl. 320/375 px and A4 print |
+| `docs/evidence/i18n-check.cjs` | System | 9 | default English, switching, persistence, input kept, messages, AI drafts |
+| `docs/evidence/quality-check.cjs` | System | 18 | headers, XSS, SQL-like input, malformed input, 404s, axe × 8, keyboard-only flow, visible focus, performance, 50 parallel saves, page errors |
+| restart check (`src/scripts/browser-test.cjs`) | System | 1 | list identical after stopping and restarting the server |
+
+Raw results: [Chrome](evidence/results-chrome/) · [Edge](evidence/results-edge/) · [smoke](evidence/smoke-results.json).
+
+## 4. Defects found and fixed
+
+| # | Found by | Defect | Fix | Regression test |
+| --- | --- | --- | --- | --- |
+| 1 | axe-core (system) | Line-item table headers had 4.39:1 contrast (#6b7280 on #f3f4f6), below WCAG AA 4.5:1, on the new and edit forms | Header text #4b5563 (6.9:1) | axe checks on both forms, both languages |
+| 2 | Visible-focus check (system) | Line-item inputs removed the focus outline and showed only a 1 px border change; other inputs had a 10%-opacity ring that was hard to see | 3 px focus ring at 35% opacity on all form inputs | `focus is visible on buttons, links and inputs` |
+| 3 | Review of English mode | Server validation messages are Japanese, so English users could see Japanese after a rejected save | English mode shows a translated summary; Japanese mode keeps the detailed message | `keeps the input and explains a server error` |
+| 4 | Review of limitations | No limit on live AI calls, so one visitor could run up the API bill | Per-client limit (default 10/min, `AI_RATE_LIMIT_PER_MINUTE`), 429 + `Retry-After` | `returns 429 with Retry-After after the limit` |
+| 5 | Review of headers | No security headers; `X-Powered-By` exposed | `X-Frame-Options`, `nosniff`, `Referrer-Policy`, `Permissions-Policy`, CSP `frame-ancestors 'none'`; powered-by header off | header checks (unit + system) |
+
+Also improved: the demo is seeded with English sample estimates (plus one Japanese one), matching the English default.
+
+## 5. Performance (300+ estimates, local production build)
+
+| Measure | Chrome run | Edge run |
+| --- | --- | --- |
+| `GET /api/invoices` p50 / p95 / max | 4 / 5 / 8 ms | 4 / 7 / 8 ms |
+| Search + status filter p95 | 4 ms | 5 ms |
+| List page, navigation until the last row is shown (p50 / max of 5) | 118 / 171 ms | 166 / 187 ms |
+| 50 simultaneous saves (all 201, totals exact) | 176 ms | 229 ms |
+
+Observation: firing **300 connections at the same instant** on this Windows machine had 68 refused by the operating system's listen queue; the server stayed up, returned no errors, and the other 232 saves succeeded. Batches of 20 and the 50-request burst show no failures. Real traffic for this app is far below this; it is noted, not fixed.
+
+## 6. Deployed demo smoke test
+
+`node docs/evidence/smoke-check.cjs` against https://estimate-manager-demo.vercel.app (read-only; the draft endpoint saves nothing):
+
+- Passed: sample estimates listed, AI in **demo mode** (no paid API), Japanese draft, clear 400/404 errors, list API p50 280 ms.
+- Not yet passing: English default page, English draft rows, security headers. These are features of this change and the demo still runs the previous version; the check is re-run after merge, when Vercel redeploys.
+
+## 7. Not tested / limitations
+
+Safari and Firefox (Chromium browsers only), physical printers and OS print dialogs, multiple server instances (the rate limit counts per instance), authentication (out of scope), live Claude output quality (paid). `npm audit` reflects known advisories on the run date only.

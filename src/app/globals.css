@@ -188,7 +188,8 @@ tr:hover td {
 .form-textarea:focus {
   outline: none;
   border-color: #2563eb;
-  box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.1);
+  /* Visible focus ring (WCAG 2.4.7); the 0.1 alpha ring was too faint. */
+  box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.35);
 }
 .form-input.error,
 .form-select.error,
@@ -214,7 +215,8 @@ tr:hover td {
 .items-table th {
   background: #f3f4f6;
   font-size: 12px;
-  color: #6b7280;
+  /* #4b5563 on #f3f4f6 = 6.9:1 (was #6b7280 = 4.39:1, below WCAG AA 4.5:1). */
+  color: #4b5563;
   padding: 8px 10px;
   border-bottom: 2px solid #e5e7eb;
 }
@@ -234,6 +236,7 @@ tr:hover td {
 .items-table input:focus {
   outline: none;
   border-color: #2563eb;
+  box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.35);
 }
 .items-table input.error {
   border-color: #dc2626;

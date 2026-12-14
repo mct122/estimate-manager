@@ -204,7 +204,8 @@ export default function InvoiceForm({
       }
       const validated = validateBody(body)
       if ('error' in validated) {
-        setSubmitError(validated.error)
+        // Server-side messages are Japanese; English mode shows a translated summary.
+        setSubmitError(lang === 'ja' ? validated.error : t('form.saveError'))
         return
       }
       const res = await fetch(
@@ -217,7 +218,7 @@ export default function InvoiceForm({
       )
       if (!res.ok) {
         const data = await res.json()
-        setSubmitError(data.error || t('form.saveError'))
+        setSubmitError((lang === 'ja' && data.error) || t('form.saveError'))
         return
       }
       saved = true

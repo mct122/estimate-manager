@@ -8,8 +8,13 @@ import {
   validateDraftInput,
 } from '@/lib/ai-estimate'
 import { DEFAULT_LANG } from '@/lib/i18n'
+import { clientKey, createRateLimiter, rateLimitFromEnv } from '@/lib/rate-limit'
 
 export const maxDuration = 60
+
+// Only live Claude calls are limited; demo mode costs nothing.
+// Created on first use so the limit is read from the runtime environment.
+let limiter: ReturnType<typeof createRateLimiter> | undefined
 
 // ============================================================
 // GET /api/estimates/draft  - which drafting mode is active (for the UI label)
@@ -37,6 +42,17 @@ export async function POST(request: NextRequest) {
   const input = validateDraftInput(body)
   if ('error' in input) {
     return NextResponse.json({ error: DRAFT_MESSAGES[lang][input.error] }, { status: 400 })
+  }
+
+  if (resolveMode(process.env) === 'claude') {
+    limiter ??= createRateLimiter(rateLimitFromEnv(process.env))
+    const allowed = limiter.take(clientKey(request.headers))
+    if (!allowed.ok) {
+      return NextResponse.json(
+        { error: DRAFT_MESSAGES[lang].rateLimited },
+        { status: 429, headers: { 'Retry-After': String(allowed.retryAfterSeconds) } },
+      )
+    }
   }
 
   try {

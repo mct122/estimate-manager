@@ -1,0 +1,69 @@
+{
+  "browser": "158.0.8127.108",
+  "results": [
+    {
+      "name": "create via browser and round 333 at 3% to 343",
+      "pass": true
+    },
+    {
+      "name": "edit recalculates total and retains sent status",
+      "pass": true
+    },
+    {
+      "name": "status mutation removes row from active filter",
+      "pass": true
+    },
+    {
+      "name": "duplicate is single-flight and resets to draft",
+      "pass": true
+    },
+    {
+      "name": "synchronous repeated save clicks create one invoice",
+      "pass": true
+    },
+    {
+      "name": "save failure retains input and shows actionable error",
+      "pass": true
+    },
+    {
+      "name": "invalid quantity and unsafe total are blocked before POST",
+      "pass": true
+    },
+    {
+      "name": "list failure is distinct from empty results and retry works",
+      "pass": true
+    },
+    {
+      "name": "newest search wins over delayed earlier response",
+      "pass": true
+    },
+    {
+      "name": "mutation refresh uses the newest search condition",
+      "pass": true
+    },
+    {
+      "name": "mobile line entry is usable at 375px and 320px",
+      "pass": true
+    },
+    {
+      "name": "documented preview URL and long print content fit A4",
+      "pass": true
+    },
+    {
+      "name": "multi-page print preserves 60 rows and final totals",
+      "pass": true
+    },
+    {
+      "name": "detail delete removes only its invoice",
+      "pass": true
+    },
+    {
+      "name": "missing invoice shows an explicit error",
+      "pass": true
+    },
+    {
+      "name": "no uncaught browser exceptions",
+      "pass": true
+    }
+  ]
+}

@@ -20,7 +20,7 @@ let browser
     headless: true,
     ...(process.env.BROWSER_EXECUTABLE
       ? { executablePath: process.env.BROWSER_EXECUTABLE }
-      : { channel: 'chrome' }),
+      : { channel: process.env.BROWSER_CHANNEL || 'chrome' }),
   })
   const page = await browser.newPage({ viewport: { width: 1280, height: 900 } })
   // These flows use the Japanese labels; the app itself opens in English.
