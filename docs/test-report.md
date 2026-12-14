@@ -207,6 +207,7 @@ An earlier paired run while the PC was busy (70–80% CPU from a local model ser
   - Updated expectations in `ai-draft.test.ts` and `local-model.test.ts` for the new `sources` field.
   - Browser, `i18n-check.cjs` (+2): sources in English (hover, Tab to a phrase, focus a row, no Japanese in the app's own text, "Edit text") and in Japanese.
   - Browser, `quality-check.cjs` (+4): 150 ms highlight transitions, panel height, form position and hover shift; reduced motion; axe on the source view with a row highlighted, in English and Japanese.
+- **CI finding**: on the first CI run, the new axe check on the source view reported `color-contrast` in both browsers, although it passed locally. The check ran while the 150 ms highlight was still fading in on the slower CI machine. It now waits 400 ms for the steady state, which passes in both browsers on CI, and it prints the failing nodes if it ever fails again.
 - **README media**: `ai-draft.gif` now shows a row lighting up its phrases and a phrase lighting up its row; new `ai-sources.png`; `ai-draft.png` re-taken (fictional sample email, local production build, `docs/evidence/readme-media.cjs`).
 - **Results** (local, Windows 11): **346 / 346** unit and integration tests in 64 suites, line coverage **98.7%** (branch 93.0%, functions 96.1%); type check and production build passed (new-estimate first-load JS 124 → 126 kB); system tests **61 / 61** in Chrome 158 and **61 / 61** in Edge 159 (18 UI, 16 English/Japanese, 26 quality, 1 restart); axe 0 violations, including the source view in both languages.
 
