@@ -18,6 +18,8 @@ const shots = path.join(outDir, '..', 'screenshots')
     process.env.BROWSER_EXECUTABLE ? { executablePath: process.env.BROWSER_EXECUTABLE } : { channel: 'chrome' },
   )
   const page = await browser.newPage({ viewport: { width: 1280, height: 900 } })
+  // Measured in Japanese (the original case study); the app itself opens in English.
+  await page.addInitScript(() => window.localStorage.setItem('lang', 'ja'))
   const results = []
   await page.goto(base + '/')
   await page.screenshot({ path: path.join(shots, 'demo-list.png'), fullPage: true })

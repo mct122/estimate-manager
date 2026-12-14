@@ -15,7 +15,7 @@ process.env.AI_DEMO_MODE = '1';
 delete process.env.ANTHROPIC_API_KEY;
 
 import {
-  DEFAULT_MODEL, DraftError, MAX_INPUT_CHARS, MAX_ITEMS, SYSTEM_PROMPT,
+  DEFAULT_MODEL, DRAFT_MESSAGES, DraftError, MAX_INPUT_CHARS, MAX_ITEMS, SYSTEM_PROMPT,
   draftEstimate, resolveMode, sanitizeDraft, validateDraftInput, type ParseClient,
 } from '../../lib/ai-estimate';
 import { demoDraft } from '../../lib/demo-drafter';
@@ -40,9 +40,14 @@ describe('validateDraftInput', () => {
   }
   it('rejects input over the character limit and accepts it at the limit', () => {
     assert.ok('error' in validateDraftInput({ text: 'a'.repeat(MAX_INPUT_CHARS + 1) }));
-    assert.deepEqual(validateDraftInput({ text: 'a'.repeat(MAX_INPUT_CHARS) }), { text: 'a'.repeat(MAX_INPUT_CHARS) });
+    assert.deepEqual(validateDraftInput({ text: 'a'.repeat(MAX_INPUT_CHARS) }), { text: 'a'.repeat(MAX_INPUT_CHARS), lang: 'en' });
   });
-  it('trims the text', () => assert.deepEqual(validateDraftInput({ text: '  LP制作  ' }), { text: 'LP制作' }));
+  it('trims the text', () => assert.deepEqual(validateDraftInput({ text: '  LP制作  ' }), { text: 'LP制作', lang: 'en' }));
+  it('keeps a supported language and falls back to English otherwise', () => {
+    assert.deepEqual(validateDraftInput({ text: 'LP', lang: 'ja' }), { text: 'LP', lang: 'ja' });
+    assert.deepEqual(validateDraftInput({ text: 'LP', lang: 'fr' }), { text: 'LP', lang: 'en' });
+    assert.deepEqual(validateDraftInput({ text: '', lang: 'ja' }), { error: 'empty' });
+  });
 });
 
 describe('resolveMode', () => {
@@ -136,7 +141,7 @@ describe('draftEstimate with Claude (fake client)', () => {
     assert.equal(params.fallbacks, 'default');
     assert.equal(params.output_config.effort, 'medium');
     assert.ok(params.output_config.format, 'structured output format is set');
-    assert.equal(params.messages[0].content, '<request>\n5ページのサイト\n</request>');
+    assert.equal(params.messages[0].content, '<output_language>Japanese</output_language>\n<request>\n5ページのサイト\n</request>');
     assert.equal(params.thinking, undefined);
     assert.deepEqual(result, { mode: 'claude', model: DEFAULT_MODEL, draft: goodOutput });
   });
@@ -169,17 +174,71 @@ describe('draftEstimate with Claude (fake client)', () => {
 describe('POST /api/estimates/draft (demo mode)', () => {
   it('reports demo mode', async () => assert.deepEqual(await (await draftMode()).json(), { mode: 'demo' }));
   it('returns a demo draft without any API key', async () => {
-    const response = await draftRoute(req({ text: SAMPLE_REQUESTS[1].text }));
+    const response = await draftRoute(req({ text: SAMPLE_REQUESTS[1].text, lang: 'ja' }));
     assert.equal(response.status, 200);
     const body = await response.json();
     assert.equal(body.mode, 'demo');
     assert.equal(body.model, null);
     assert.ok(body.draft.items.some((i: { description: string }) => i.description.startsWith('データ移行')));
   });
+  it('drafts in English when lang is en or missing, even from a Japanese email', async () => {
+    for (const body of [{ text: SAMPLE_REQUESTS[1].text, lang: 'en' }, { text: SAMPLE_REQUESTS[1].text }]) {
+      const { draft } = await (await draftRoute(req(body))).json();
+      assert.ok(draft.items.some((i: { description: string }) => i.description.startsWith('Data migration')), JSON.stringify(draft.items));
+      for (const item of draft.items) assert.doesNotMatch(item.description, /[぀-ヿ一-鿿]/);
+      for (const note of draft.assumptions) assert.doesNotMatch(note, /[぀-ヿ一-鿿]/);
+    }
+  });
   it('rejects invalid JSON and empty text with 400', async () => {
     assert.equal((await draftRoute(req('{', true))).status, 400);
     assert.equal((await draftRoute(req({ text: '' }))).status, 400);
     assert.equal((await draftRoute(req({ text: 'a'.repeat(MAX_INPUT_CHARS + 1) }))).status, 400);
+  });
+  it('returns error messages in the requested language', async () => {
+    const en = await (await draftRoute(req({ text: '' }))).json();
+    const ja = await (await draftRoute(req({ text: '', lang: 'ja' }))).json();
+    assert.equal(en.error, DRAFT_MESSAGES.en.empty);
+    assert.equal(ja.error, DRAFT_MESSAGES.ja.empty);
+    assert.notEqual(en.error, ja.error);
+    assert.equal((await (await draftRoute(req('{', true))).json()).error, DRAFT_MESSAGES.en.badBody);
+  });
+});
+
+describe('draft language', () => {
+  it('asks Claude for English output when lang is en', async () => {
+    const calls: Record<string, any>[] = [];
+    await draftEstimate('5ページのサイト', { lang: 'en', env: { ANTHROPIC_API_KEY: 'k' }, client: fakeClient({ stop_reason: 'end_turn', model: DEFAULT_MODEL, parsed_output: goodOutput }, calls) });
+    assert.ok(calls[0].messages[0].content.startsWith('<output_language>English</output_language>'));
+    assert.match(SYSTEM_PROMPT, /output_language/);
+  });
+  it('maps Claude failures to a message in each language', async () => {
+    const original = console.error;
+    console.error = () => {};
+    try {
+      await assert.rejects(draftEstimate('x', { lang: 'en', env: { ANTHROPIC_API_KEY: 'k' }, client: fakeClient(new Error('boom')) }),
+        (e: unknown) => e instanceof DraftError && e.code === 'apiError' && e.status === 502);
+    } finally {
+      console.error = original;
+    }
+    for (const code of Object.keys(DRAFT_MESSAGES.en) as (keyof typeof DRAFT_MESSAGES.en)[]) {
+      assert.ok(DRAFT_MESSAGES.en[code].length > 0 && DRAFT_MESSAGES.ja[code].length > 0, code);
+      assert.doesNotMatch(DRAFT_MESSAGES.en[code], /[぀-ヿ一-鿿]/, code);
+    }
+  });
+  it('gives an English default title and English demo rows', () => {
+    assert.equal(sanitizeDraft({ ...goodOutput, title: '' }, 'en').title, 'AI draft estimate');
+    for (const sample of SAMPLE_REQUESTS) {
+      const draft = sanitizeDraft(demoDraft(sample.text, 'en'), 'en');
+      for (const item of draft.items) assert.doesNotMatch(item.description, /[぀-ヿ一-鿿]/, item.description);
+      const result = validateBody({ title: draft.title, client_name: draft.client_name || 'Client', tax_rate: 10, items: draft.items });
+      assert.ok('data' in result, JSON.stringify(result));
+    }
+  });
+  it('produces the same quantities and prices in both languages', () => {
+    for (const sample of SAMPLE_REQUESTS) {
+      const strip = (d: ReturnType<typeof demoDraft>) => d.items.map((i) => [i.quantity, i.unit_price]);
+      assert.deepEqual(strip(demoDraft(sample.text, 'en')), strip(demoDraft(sample.text, 'ja')));
+    }
   });
 });
 

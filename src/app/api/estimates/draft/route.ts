@@ -1,5 +1,13 @@
 import { NextRequest, NextResponse } from 'next/server'
-import { DraftError, draftEstimate, resolveMode, validateDraftInput } from '@/lib/ai-estimate'
+import {
+  DRAFT_MESSAGES,
+  DraftError,
+  draftEstimate,
+  requestLang,
+  resolveMode,
+  validateDraftInput,
+} from '@/lib/ai-estimate'
+import { DEFAULT_LANG } from '@/lib/i18n'
 
 export const maxDuration = 60
 
@@ -13,7 +21,8 @@ export async function GET() {
 
 // ============================================================
 // POST /api/estimates/draft  - draft line items from free text
-// Body: { text: string }. Saves nothing; returns a draft for the form.
+// Body: { text: string, lang?: 'en' | 'ja' }. Saves nothing; returns a draft
+// for the form. Error messages and the draft itself follow `lang`.
 // ============================================================
 
 export async function POST(request: NextRequest) {
@@ -21,19 +30,20 @@ export async function POST(request: NextRequest) {
   try {
     body = await request.json()
   } catch {
-    return NextResponse.json({ error: 'リクエストボディのJSONが不正です' }, { status: 400 })
+    return NextResponse.json({ error: DRAFT_MESSAGES[DEFAULT_LANG].badBody }, { status: 400 })
   }
 
+  const lang = requestLang(body)
   const input = validateDraftInput(body)
   if ('error' in input) {
-    return NextResponse.json({ error: input.error }, { status: 400 })
+    return NextResponse.json({ error: DRAFT_MESSAGES[lang][input.error] }, { status: 400 })
   }
 
   try {
-    return NextResponse.json(await draftEstimate(input.text))
+    return NextResponse.json(await draftEstimate(input.text, { lang: input.lang }))
   } catch (error) {
     if (error instanceof DraftError) {
-      return NextResponse.json({ error: error.message }, { status: error.status })
+      return NextResponse.json({ error: DRAFT_MESSAGES[lang][error.code] }, { status: error.status })
     }
     console.error('[POST /api/estimates/draft]', error)
     return NextResponse.json({ error: 'Internal Server Error' }, { status: 500 })

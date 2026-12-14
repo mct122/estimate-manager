@@ -1,10 +1,10 @@
 import type { Metadata } from 'next'
-import Link from 'next/link'
+import { AppHeader, LanguageProvider } from '@/components/LanguageProvider'
 import './globals.css'
 
 export const metadata: Metadata = {
-  title: '見積書ジェネレーター',
-  description: '社内見積書ジェネレーター',
+  title: 'Estimate Manager | 見積書マネージャー',
+  description: 'Estimates with AI-drafted line items, in English and Japanese',
 }
 
 export default function RootLayout({
@@ -13,12 +13,12 @@ export default function RootLayout({
   children: React.ReactNode
 }) {
   return (
-    <html lang="ja">
+    <html lang="en">
       <body>
-        <header className="app-header no-print">
-          <Link href="/">見積書ジェネレーター</Link>
-        </header>
-        {children}
+        <LanguageProvider>
+          <AppHeader />
+          {children}
+        </LanguageProvider>
       </body>
     </html>
   )
