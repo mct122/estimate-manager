@@ -1,5 +1,5 @@
 {
-  "date": "2026-12-14T11:18:50.662Z",
+  "date": "2026-12-14T23:35:17.132Z",
   "browser": "159.0.4402.55",
   "results": [
     {
@@ -55,6 +55,26 @@
       "pass": true
     },
     {
+      "name": "row \"…\" menu: Enter, Space and arrows open it; arrows, Home, End move; Esc and Tab close; one open at a time",
+      "pass": true
+    },
+    {
+      "name": "row \"…\" menu on a 375 px phone: 44 px targets, the menu stays on screen [en]",
+      "pass": true
+    },
+    {
+      "name": "accessibility (axe, WCAG 2.1 AA): list with a row menu open, Delete focused [en]",
+      "pass": true
+    },
+    {
+      "name": "row \"…\" menu on a 375 px phone: 44 px targets, the menu stays on screen [ja]",
+      "pass": true
+    },
+    {
+      "name": "accessibility (axe, WCAG 2.1 AA): list with a row menu open, Delete focused [ja]",
+      "pass": true
+    },
+    {
       "name": "keyboard only: switch language and create an estimate",
       "pass": true
     },
@@ -83,6 +103,22 @@
       "pass": true
     },
     {
+      "name": "AI draft sources: highlight fades within 300 ms, the page keeps its layout, hover moves nothing",
+      "pass": true
+    },
+    {
+      "name": "AI draft sources with reduced motion: highlights change at once",
+      "pass": true
+    },
+    {
+      "name": "accessibility (axe, WCAG 2.1 AA): AI draft sources with a row highlighted [en]",
+      "pass": true
+    },
+    {
+      "name": "accessibility (axe, WCAG 2.1 AA): AI draft sources with a row highlighted [ja]",
+      "pass": true
+    },
+    {
       "name": "accessibility (axe, WCAG 2.1 AA): new form while drafting [en]",
       "pass": true
     },
@@ -92,23 +128,23 @@
     }
   ],
   "metrics": {
-    "estimates": 312,
+    "estimates": 315,
     "listApiMs": {
-      "p50": 4,
-      "p95": 7,
-      "max": 7
+      "p50": 3,
+      "p95": 5,
+      "max": 5
     },
     "searchApiMs": {
-      "p50": 4,
-      "p95": 7
+      "p50": 3,
+      "p95": 3
     },
     "listPageRenderMs": {
-      "p50": 120,
-      "max": 169
+      "p50": 78,
+      "max": 87
     },
-    "pageChangeMs": 93,
-    "sortMs": 194,
-    "burst50Ms": 413,
+    "pageChangeMs": 73,
+    "sortMs": 71,
+    "burst50Ms": 231,
     "draftMotion": {
       "rows": 7,
       "timing": [
@@ -185,7 +221,20 @@
       ],
       "early": "CA$0",
       "final": "CA$20,045",
-      "shiftsWithoutInput": 0.0015675889756944445
+      "shiftsWithoutInput": 0.0019323269526163739
+    },
+    "draftSources": {
+      "heroBefore": 414.09375,
+      "heroAfter": 414.09375,
+      "formTopBefore": 589.09375,
+      "formTopAfter": 589.09375,
+      "hoverShifts": 0,
+      "durations": [
+        150,
+        150,
+        150,
+        150
+      ]
     }
   },
   "a11y": [
@@ -226,6 +275,36 @@
     },
     {
       "page": "edit form",
+      "lang": "ja",
+      "violations": []
+    },
+    {
+      "page": "list with a row menu open (375 px)",
+      "lang": "en",
+      "violations": []
+    },
+    {
+      "page": "list with a row menu open",
+      "lang": "en",
+      "violations": []
+    },
+    {
+      "page": "list with a row menu open (375 px)",
+      "lang": "ja",
+      "violations": []
+    },
+    {
+      "page": "list with a row menu open",
+      "lang": "ja",
+      "violations": []
+    },
+    {
+      "page": "AI draft sources",
+      "lang": "en",
+      "violations": []
+    },
+    {
+      "page": "AI draft sources",
       "lang": "ja",
       "violations": []
     },

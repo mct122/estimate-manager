@@ -345,7 +345,9 @@ const chromeText = (page) =>
     await page.goto(base + '/')
     await toggle('EN').click()
     page.once('dialog', (dialog) => dialog.accept())
-    await page.getByRole('row').filter({ hasText: title }).first().getByRole('button', { name: 'Duplicate', exact: true }).click()
+    // Duplicate sits in the row's "…" menu.
+    await page.getByRole('button', { name: 'More actions for ' + title, exact: true }).click()
+    await page.getByRole('menuitem', { name: 'Duplicate', exact: true }).click()
     await page.getByText('Estimate duplicated as a draft.').first().waitFor()
     await page.getByRole('row').filter({ hasText: 'Copy of ' + title }).first().waitFor()
     assert.ok((await copies()).includes('Copy of ' + title))

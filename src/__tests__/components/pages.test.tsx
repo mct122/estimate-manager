@@ -47,7 +47,8 @@ describe('Estimate list page', () => {
     assert.equal(within(table).getByRole('link', { name: 'Corporate site' }).getAttribute('href'), '/estimates/1');
     assert.equal(within(table).queryAllByRole('button', { name: 'Preview' }).length, 0);
     const actions = within(within(table).getAllByRole('row')[1]).getAllByRole('button');
-    assert.deepEqual(actions.map((b) => b.textContent), ['Edit', 'Duplicate', 'Delete']);
+    // Edit is the one visible action; Duplicate and Delete sit in the "…" menu.
+    assert.deepEqual(actions.map((b) => b.textContent || b.getAttribute('aria-label')), ['Edit', 'More actions for Corporate site']);
     for (const button of actions) {
       assert.ok(button.className.includes('btn-ghost'), button.className);
       assert.ok(!button.className.includes('btn-danger'), 'no solid red button in every row');
@@ -198,7 +199,9 @@ describe('Estimate list page', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Next' }));
     await settle();
     assert.ok(screen.getByText('Last one'));
-    fireEvent.click(screen.getByRole('button', { name: 'Delete' }));
+    fireEvent.click(screen.getByRole('button', { name: 'More actions for Last one' }));
+    await settle();
+    fireEvent.click(screen.getByRole('menuitem', { name: 'Delete' }));
     await settle();
     await settle();
     const lists = calls.filter((c) => !c.init?.method && !c.url.startsWith('/api/estimates/summary'));
@@ -246,7 +249,9 @@ describe('Estimate list page', () => {
     window.confirm = (message?: string) => { asked.push(String(message)); return false; };
     render(wrap(<HomePage />));
     await settle();
-    fireEvent.click(screen.getAllByRole('button', { name: 'Delete' })[0]);
+    fireEvent.click(screen.getByRole('button', { name: 'More actions for Corporate site' }));
+    await settle();
+    fireEvent.click(screen.getByRole('menuitem', { name: 'Delete' }));
     await settle();
     assert.ok(asked[0].includes('"Corporate site"'));
     assert.equal(calls.filter((c) => c.init?.method === 'DELETE').length, 0);
@@ -257,7 +262,9 @@ describe('Estimate list page', () => {
     window.confirm = () => true;
     render(wrap(<HomePage />));
     await settle();
-    fireEvent.click(screen.getAllByRole('button', { name: 'Delete' })[1]);
+    fireEvent.click(screen.getByRole('button', { name: 'More actions for Rental system' }));
+    await settle();
+    fireEvent.click(screen.getByRole('menuitem', { name: 'Delete' }));
     await settle();
     assert.equal(calls.find((c) => c.init?.method === 'DELETE')!.url, '/api/estimates/2');
     assert.ok(screen.getByText('Estimate deleted.'));

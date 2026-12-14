@@ -8,6 +8,7 @@ import type { MessageKey } from '@/lib/i18n'
 import { CURRENCIES, type Currency } from '@/lib/currency'
 import type { CurrencySummary } from '@/lib/summary'
 import PipelineSummary, { parseSummary } from '@/components/PipelineSummary'
+import RowActionsMenu from '@/components/RowActionsMenu'
 import {
   DEFAULT_PER_PAGE,
   defaultOrder,
@@ -63,6 +64,8 @@ export default function HomePage() {
   const [error, setError] = useState('')
   const [notice, setNotice] = useState('')
   const [busyId, setBusyId] = useState<number | null>(null)
+  // Only one row's "…" menu is open at a time.
+  const [openMenu, setOpenMenu] = useState<number | null>(null)
   const operation = useRef(false)
   const activeRequest = useRef<AbortController | null>(null)
   // null until the first answer, so the summary's space can be reserved meanwhile.
@@ -370,20 +373,30 @@ export default function HomePage() {
                         >
                           {t('action.edit')}
                         </button>
-                        <button
-                          className="btn btn-ghost btn-sm"
+                        {/* Edit is the row's one visible action; the rest sit in the "…" menu. */}
+                        <RowActionsMenu
+                          label={t('list.moreActions', { title: inv.title })}
+                          open={openMenu === inv.id}
+                          onOpenChange={(next) =>
+                            setOpenMenu((current) =>
+                              next ? inv.id : current === inv.id ? null : current,
+                            )
+                          }
                           disabled={busyId !== null}
-                          onClick={() => void mutate(inv, 'duplicate')}
-                        >
-                          {t('action.duplicate')}
-                        </button>
-                        <button
-                          className="btn btn-ghost btn-ghost-danger btn-sm"
-                          disabled={busyId !== null}
-                          onClick={() => void mutate(inv, 'delete')}
-                        >
-                          {t('action.delete')}
-                        </button>
+                          actions={[
+                            {
+                              key: 'duplicate',
+                              label: t('action.duplicate'),
+                              onSelect: () => void mutate(inv, 'duplicate'),
+                            },
+                            {
+                              key: 'delete',
+                              label: t('action.delete'),
+                              danger: true,
+                              onSelect: () => void mutate(inv, 'delete'),
+                            },
+                          ]}
+                        />
                       </div>
                     </td>
                   </tr>
