@@ -10,7 +10,7 @@ type RouteContext = {
 // ============================================================
 // POST /api/estimates/[id]/duplicate: copy an estimate
 // Optional body: { lang: 'en' | 'ja' } picks the title prefix ("Copy of " or
-// "[複製] "). No body, or an unknown lang, keeps the original Japanese prefix.
+// "[複製] "). No body, or an unknown lang, gets the English prefix.
 // ============================================================
 
 export async function POST(request: NextRequest, context: RouteContext) {
