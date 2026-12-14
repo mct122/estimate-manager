@@ -6,6 +6,8 @@
 
 An estimate (見積書) tool for freelancers and small teams: line items, tax, order status and A4 printing in one place, plus an **AI draft** that turns a client email into estimate line items with Claude.
 
+**Live demo: https://estimate-manager-demo.vercel.app** (demo mode with fictional sample data; it resets from time to time)
+
 ## Case Study: a sales problem I hit and solved myself
 
 **The problem.** Before becoming an engineer I led a sales team. Every new inquiry meant reading the client's email, working out what was actually being asked for, and retyping it as an estimate: project name, client name, and one row per work item with a quantity and a unit price. The judgment was the valuable part; the retyping was not, and it was where mistakes crept in.
