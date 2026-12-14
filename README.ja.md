@@ -2,7 +2,7 @@
 
 日本語 | [English](README.md)
 
-[![CI](https://github.com/mct122/estimate-manager/actions/workflows/ci.yml/badge.svg)](https://github.com/mct122/estimate-manager/actions/workflows/ci.yml) ![Unit + integration tests](https://img.shields.io/badge/unit%20%2B%20integration%20tests-309%20passing-brightgreen) ![Coverage](https://img.shields.io/badge/line%20coverage-98.6%25-brightgreen) ![System tests](https://img.shields.io/badge/system%20tests-54%2F54%20in%20Chrome%20%2B%20Edge%20CI-brightgreen) ![Accessibility](https://img.shields.io/badge/axe%20WCAG%202.1%20AA-0%20violations-brightgreen) [![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](LICENSE)
+[![CI](https://github.com/mct122/estimate-manager/actions/workflows/ci.yml/badge.svg)](https://github.com/mct122/estimate-manager/actions/workflows/ci.yml) ![Unit + integration tests](https://img.shields.io/badge/unit%20%2B%20integration%20tests-310%20passing-brightgreen) ![Coverage](https://img.shields.io/badge/line%20coverage-98.6%25-brightgreen) ![System tests](https://img.shields.io/badge/system%20tests-54%2F54%20in%20Chrome%20%2B%20Edge%20CI-brightgreen) ![Accessibility](https://img.shields.io/badge/axe%20WCAG%202.1%20AA-0%20violations-brightgreen) [![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](LICENSE)
 
 案件の明細・税額・進捗をまとめて管理し、A4の見積書として印刷できる、個人事業主や小規模チーム向けのアプリです。顧客のメールを貼るとClaudeが見積の明細を下書きする **AI下書き機能** があります。
 
@@ -63,7 +63,7 @@
 
 見積書ごとに通貨を持ちます。英語画面の新規見積は**カナダドル・GST 5%**、日本語画面では**円・消費税10%**から始まります。通貨を切り替えると、単価・金額の見出し、画面と印刷用見積書のすべての金額（`CA$1,234` / `¥1,234`）、そして自分で入力していなければ税率も標準値に変わります。AI下書きも選んだ通貨で単価を出します（Claudeには通貨とカナダ・日本の相場を指定。デモモードは¥80,000の代わりにCA$800/日のような区切りのよい見本単価）。金額はドル・円の整数で、為替換算はしません。カナダドルの見積には **BC州のPST（7%）** をGSTとは別の行で追加できます。PSTは物品と既製ソフトウェアにかかり、受託開発を含む多くのサービスは対象外のため、フォームに注記を出し、設定しない限り0のままです。一覧には通貨の絞り込み（すべて／CAD／円）を付け、異なる通貨の金額を見比べずに済むようにしました。既存のデータベースには自動で列が追加され、既存の見積は円・PSTなしのまま残ります。
 
-印刷用の見積書は画面の言語ではなく見積書ごとの通貨に従います。カナダドルの見積は `CA$` の金額と **GST 5%** の行、円の見積は円と **消費税10%** で印刷され、見出しは英語・日本語に切り替わります。さらに見積書ごとに **有効期間**（既定30日、1〜365日。「有効期限」＝発行日＋日数として印刷）と **支払条件**（カナダドルは既定で Net 30、円は「月末締め翌月末払い」。ほかに請求書受領後すぐ・15日・45日・60日以内）をフォームで設定できます。発行元は架空のデモ会社（「Northshore Web Studio（デモ）」、example.com のアドレス）です。
+印刷用の見積書は画面の言語ではなく見積書ごとの通貨に従います。カナダドルの見積は `CA$` の金額と **GST 5%** の行、円の見積は円と **消費税10%** で印刷され、見出しは英語・日本語に切り替わります。さらに見積書ごとに **有効期間**（既定30日、1〜365日。「有効期限」＝発行日＋日数として印刷）と **支払条件**（カナダドルは既定で Net 30、円は「月末締め翌月末払い」。ほかに請求書受領後すぐ・15日・45日・60日以内）をフォームで設定できます。発行元は架空のデモ会社（「Northshore Web Studio（デモ）」、example.com のアドレス）です。GST/HSTを請求するカナダドルの見積には、発行元の **GST/HST 登録番号**（架空のデモ値「123456789 RT0001（デモ）」）も印刷します。円の見積には表示しません。
 
 ## 案件の状況（サマリー）
 
@@ -90,7 +90,7 @@ API：`GET /api/estimates?sort=created|title|client|total&order=asc|desc&page=2&
 | ![英語の見積書一覧](docs/screenshots/i18n-list-en.png) | ![日本語の見積書一覧](docs/screenshots/i18n-list-ja.png) |
 
 - コード：[`src/lib/i18n.ts`](src/lib/i18n.ts)（辞書は1か所、キーは型で管理）、[`src/components/LanguageProvider.tsx`](src/components/LanguageProvider.tsx)
-- テスト：両言語のキーとプレースホルダーが一致すること、英語に日本語が混ざらないこと、画面やコンポーネントに日本語の直書きがないことを検査します。[ブラウザ確認13項目](docs/evidence/i18n-check.cjs)で、初期言語・切り替え・再読み込み後の保持・入力内容の保持・入力エラーとAI下書きの言語、カナダドルの見積をフォームから一覧・プレビューまで、さらにカナダドルと円の見積書の印刷内容（発行元・有効期限・支払条件・GSTまたは消費税）を両言語で確認しています。
+- テスト：両言語のキーとプレースホルダーが一致すること、英語に日本語が混ざらないこと、画面やコンポーネントに日本語の直書きがないことを検査します。[ブラウザ確認13項目](docs/evidence/i18n-check.cjs)で、初期言語・切り替え・再読み込み後の保持・入力内容の保持・入力エラーとAI下書きの言語、カナダドルの見積をフォームから一覧・プレビューまで、さらにカナダドルと円の見積書の印刷内容（発行元・カナダドルのみのGST/HST登録番号・有効期限・支払条件・GSTまたは消費税）を両言語で確認しています。
 
 ## 利用シーンの例（説明用）
 
@@ -129,7 +129,7 @@ API：`GET /api/estimates?sort=created|title|client|total&order=asc|desc&page=2&
 - **設計判断**：SQLite・単一のNext.jsプロジェクト・印刷CSSという小さな構成を選び、理由を[判断記録](docs/adr/001-local-scope.ja.md)に残す
 - **実装と修復**：絞り込みと更新の不整合、備考の型検証不足、長い明細の印刷はみ出し、保存ボタン連打による二重保存を再現して修正
 - **AI機能**：「AIが下書き、人が確認して保存」の流れ、Structured Outputsのスキーマ、入出力のガードレール、キー不要のデモモードを設計
-- **検証**：[テスト計画書](docs/test-plan.md)を作り、単体・結合テスト309件（API・ロジック・画面部品）と総合テスト54項目（Chrome・Edge、アクセシビリティ、セキュリティ、性能、再起動）を実施。見つかった不具合6件を修正し[テスト結果報告書](docs/test-report.md)にまとめる
+- **検証**：[テスト計画書](docs/test-plan.md)を作り、単体・結合テスト310件（API・ロジック・画面部品）と総合テスト54項目（Chrome・Edge、アクセシビリティ、セキュリティ、性能、再起動）を実施。見つかった不具合6件を修正し[テスト結果報告書](docs/test-report.md)にまとめる
 
 ## 主な判断
 
@@ -139,7 +139,7 @@ API：`GET /api/estimates?sort=created|title|client|total&order=asc|desc&page=2&
 | 英語を既定にし、ページ内で EN / 日本語、通貨はカナダドル / 円 | 読み手はカナダ、元の利用者は日本 | 辞書の一致テスト、日本語の直書き検出、両言語・両通貨のブラウザ確認 |
 | 合格基準つきのテスト計画書と、公開デモのスモークチェック | 単体テストが通っていても実際の不具合を見逃した | 公開デモのスモークチェックで英語メールのページ数の読み落としを見つけ、回帰テストつきで修正 |
 | 公開デモと評価で有料APIを使わない | デモを無料で動かし、安心して共有するため | ルールベースのデモモード、ライブモードのレート制限、Claudeの出力品質は「未測定」と明記 |
-| すべての変更はCIを通ってからマージ | 小さく安全にリリースするため | 型チェック、カバレッジ90%基準つきの309件のテスト、ビルド、Chrome・Edgeでの総合テスト |
+| すべての変更はCIを通ってからマージ | 小さく安全にリリースするため | 型チェック、カバレッジ90%基準つきの310件のテスト、ビルド、Chrome・Edgeでの総合テスト |
 
 ## 技術構成
 
@@ -186,17 +186,17 @@ node ../docs/evidence/smoke-check.cjs   # 公開デモへの読み取り専用�
 
 | レベル | 内容 | 結果 |
 | --- | --- | --- |
-| 単体・結合 | API、検証、計算、通貨、AI下書き、レート制限、言語切り替え、画面部品（jsdom） | **309件**成功、行カバレッジ **98.6%**（分岐92.9%） |
+| 単体・結合 | API、検証、計算、通貨、AI下書き、レート制限、言語切り替え、画面部品（jsdom） | **310件**成功、行カバレッジ **98.6%**（分岐92.9%） |
 | 総合（画面） | 作成・編集・検索・印刷（発行元・有効期限・支払条件・税）・言語と通貨の切り替え・キーボード操作・下書き時の動きと「動きを減らす」設定・再起動 | Chrome / Edge 各 **54項目**成功（両方ともCIで毎回実行） |
 | アクセシビリティ | axeでWCAG 2.1 A/AA、4画面×英語・日本語＋下書き中のAIパネル | 違反 **0件** |
 | Lighthouse（デスクトップ、ローカルビルド） | 一覧・新規作成・プレビュー | パフォーマンス **100**、一覧のCLSは0.120 → **0**、アクセシビリティ100 |
 | セキュリティ | XSS、SQLらしき入力、不正・巨大な入力、セキュリティヘッダー | すべて成功 |
 | 性能 | 見積300件超で一覧取得p95、描画時間、同時保存50件 | 一覧p95 26ms（Chrome実行）／7ms（Edge実行）、描画最大322ms（Chrome）／169ms（Edge）、同時保存50件すべて正確 |
 
-修正した不具合は、表の見出しのコントラスト不足、明細入力欄のフォーカス表示なし、英語画面に日本語のサーバーエラーが出る件、AI下書きのレート制限なし、セキュリティヘッダーなし、公開デモで見つかった英語下書きの読み取り漏れの6件です。GitHub Actions でも、`main` へのプッシュとプルリクエストごとに型チェック・カバレッジしきい値つきのテスト・本番ビルド、ChromeとEdgeでの総合テスト（2つのジョブを並行）を実行しています。[完成基準と最終レビュー](docs/final-review.md)、[テスト記録](docs/testing.md)も参照してください。
+修正した不具合は、表の見出しのコントラスト不足、明細入力欄のフォーカス表示なし、英語画面に日本語のサーバーエラーが出る件、AI下書きのレート制限なし、セキュリティヘッダーなし、公開デモで見つかった英語下書きの読み取り漏れの6件です。GitHub Actions でも、`main` へのプッシュとプルリクエストごとに型チェック・カバレッジしきい値つきのテスト・本番ビルド、ChromeとEdgeでの総合テスト（2つのジョブを並行）を実行しています。[完成基準と最終レビュー](docs/final-review.ja.md)、[テスト記録](docs/testing.md)も参照してください。
 
 ## 制約と出典
 
-本番の複数ユーザーシステムではありません。認証、CSRF対策、監査ログ、実機Safari、物理プリンター、本格的な負荷試験は未対応または未検証です。AI下書きのレート制限はライブモードのみ・インスタンスごとのメモリ内カウントです。ライブのClaudeは信頼できる環境でのみ有効にしてください。デモモードの単価はサンプル値で、市場データではありません。テスト計画書・結果報告書は英語、[構成](docs/architecture.ja.md)と[判断記録](docs/adr/001-local-scope.ja.md)は日本語と英語（英語版は `.ja` のないファイル）、それ以外の資料（docs/）は日本語です。
+本番の複数ユーザーシステムではありません。認証、CSRF対策、監査ログ、実機Safari、物理プリンター、本格的な負荷試験は未対応または未検証です。AI下書きのレート制限はライブモードのみ・インスタンスごとのメモリ内カウントです。ライブのClaudeは信頼できる環境でのみ有効にしてください。デモモードの単価はサンプル値で、市場データではありません。テスト計画書・結果報告書は英語、[構成](docs/architecture.ja.md)・[判断記録](docs/adr/001-local-scope.ja.md)・[最終レビュー](docs/final-review.ja.md)は日本語と英語（英語版は `.ja` のないファイル）、それ以外の資料（docs/）は日本語です。
 
 第三者のスクリーンショットや文章は転載しておらず、サンプルの会社はすべて架空です。参照資料は[出典](docs/sources.md)、機能範囲は[要件](docs/requirements.md)、バックアップと復旧は[運用手順](docs/operations.md)を参照してください。ライセンスは [MIT](LICENSE) です。

@@ -154,7 +154,7 @@ const chromeText = (page) =>
   const addDays = (iso, days) =>
     new Date(Date.parse(iso.slice(0, 10) + 'T00:00:00Z') + days * 86400000).toISOString().slice(0, 10)
 
-  await test('printed CAD estimate: issuer, valid until, Net 30 and GST 5% in English and Japanese', async () => {
+  await test('printed CAD estimate: issuer, GST/HST number, valid until, Net 30 and GST 5% in English and Japanese', async () => {
     // Terms are set on the form; the totals come from the server.
     await page.goto(base + '/estimates/new')
     await page.getByLabel('Project name').fill('E-commerce site with Stripe checkout')
@@ -172,6 +172,7 @@ const chromeText = (page) =>
     const doc = page.locator('.estimate-preview')
     await doc.getByText('Northshore Web Studio (demo)').waitFor()
     await doc.getByText('hello@example.com').waitFor()
+    assert.equal(await doc.getByTestId('gst-number').innerText(), 'GST/HST No.: 123456789 RT0001 (demo)')
     await doc.getByText('Valid until').waitFor()
     assert.equal(await doc.getByTestId('valid-until').innerText(), addDays(saved.created_at, 30))
     assert.equal(await doc.getByTestId('payment-terms').innerText(), 'Net 30')
@@ -185,13 +186,14 @@ const chromeText = (page) =>
     await page.emulateMedia({ media: 'screen' })
     await toggle('日本語').click()
     await doc.getByText('有効期限').waitFor()
+    assert.equal(await doc.getByTestId('gst-number').innerText(), 'GST/HST 登録番号: 123456789 RT0001（デモ）')
     assert.equal(await doc.getByTestId('payment-terms').innerText(), '請求書発行から30日以内')
     await doc.getByText('GST（5%）').waitFor()
     await doc.getByText('4,463 カナダドル').first().waitFor()
     await toggle('EN').click()
   })
 
-  await test('printed JPY estimate: consumption tax 10%, custom validity and terms in Japanese and English', async () => {
+  await test('printed JPY estimate: consumption tax 10%, no GST/HST number, custom validity and terms in Japanese and English', async () => {
     const created = await (
       await page.request.post(base + '/api/estimates', {
         data: { title: 'Inventory dashboard upgrade', client_name: 'Sakura Foods Co.', currency: 'JPY', tax_rate: 10, valid_days: 14, payment_terms: 'month_end_next', items: [{ description: 'CSV import (person-days)', quantity: 3, unit_price: 70000 }] },
@@ -210,6 +212,7 @@ const chromeText = (page) =>
     await doc.getByText('21,000 円').waitFor()
     await doc.getByText('231,000 円').first().waitFor()
     assert.doesNotMatch(await doc.innerText(), /GST/)
+    assert.equal(await doc.getByTestId('gst-number').count(), 0)
     await toggle('EN').click()
   })
 

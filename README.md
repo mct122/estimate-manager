@@ -2,7 +2,7 @@
 
 [日本語](README.ja.md) | English
 
-[![CI](https://github.com/mct122/estimate-manager/actions/workflows/ci.yml/badge.svg)](https://github.com/mct122/estimate-manager/actions/workflows/ci.yml) ![Unit + integration tests](https://img.shields.io/badge/unit%20%2B%20integration%20tests-309%20passing-brightgreen) ![Coverage](https://img.shields.io/badge/line%20coverage-98.6%25-brightgreen) ![System tests](https://img.shields.io/badge/system%20tests-54%2F54%20in%20Chrome%20%2B%20Edge%20CI-brightgreen) ![Accessibility](https://img.shields.io/badge/axe%20WCAG%202.1%20AA-0%20violations-brightgreen) [![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](LICENSE)
+[![CI](https://github.com/mct122/estimate-manager/actions/workflows/ci.yml/badge.svg)](https://github.com/mct122/estimate-manager/actions/workflows/ci.yml) ![Unit + integration tests](https://img.shields.io/badge/unit%20%2B%20integration%20tests-310%20passing-brightgreen) ![Coverage](https://img.shields.io/badge/line%20coverage-98.6%25-brightgreen) ![System tests](https://img.shields.io/badge/system%20tests-54%2F54%20in%20Chrome%20%2B%20Edge%20CI-brightgreen) ![Accessibility](https://img.shields.io/badge/axe%20WCAG%202.1%20AA-0%20violations-brightgreen) [![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](LICENSE)
 
 An estimate (見積書) tool for freelancers and small teams: line items, tax, order status and A4 printing in one place, plus an **AI draft** that turns a client email into estimate line items with Claude.
 
@@ -63,7 +63,7 @@ The look is its own, not stock framework blue: deep navy **ink** for structure (
 
 Each estimate has its own currency. A new estimate in the English UI starts in **Canadian dollars with 5% GST**; in the Japanese UI it starts in **yen with 10% consumption tax**. The currency select changes the unit labels, every total on screen and on the printed estimate (`CA$1,234` / `¥1,234`), and the usual tax rate unless you typed your own. The AI draft prices rows in the chosen currency: Claude is told the currency and Canadian or Japanese market rates, and demo mode uses round sample rates (CA$800 a day instead of ¥80,000). Amounts are whole dollars or yen; there is no exchange-rate conversion. CAD estimates can add **BC PST (7%)** as its own line next to GST; the form notes that PST applies to goods and prewritten software, while most services (custom development included) are exempt, so it stays 0 unless you set it. The list has a currency filter (All / CAD / JPY) so totals in different currencies are never compared by eye. Older databases get the new columns automatically, with existing estimates kept as JPY without PST.
 
-The printed estimate follows the estimate's own currency, not the page language: a CAD estimate prints `CA$` amounts with a **GST 5%** line, a JPY estimate prints yen with **10% consumption tax**, and the labels are in English or Japanese. Each estimate also has a **validity period** (30 days by default, 1-365; printed as "Valid until" = issue date + days) and **payment terms** (Net 30 by default for CAD, "end of the following month" for JPY; due on receipt, Net 15, Net 45 and Net 60 are also available), both set on the form. The issuer block is a fictional demo company ("Northshore Web Studio (demo)", an example.com address).
+The printed estimate follows the estimate's own currency, not the page language: a CAD estimate prints `CA$` amounts with a **GST 5%** line, a JPY estimate prints yen with **10% consumption tax**, and the labels are in English or Japanese. Each estimate also has a **validity period** (30 days by default, 1-365; printed as "Valid until" = issue date + days) and **payment terms** (Net 30 by default for CAD, "end of the following month" for JPY; due on receipt, Net 15, Net 45 and Net 60 are also available), both set on the form. The issuer block is a fictional demo company ("Northshore Web Studio (demo)", an example.com address); CAD estimates that charge GST/HST also print its **GST/HST No.**, a fictional demo value ("123456789 RT0001 (demo)"). JPY estimates do not show it.
 
 ## Pipeline summary
 
@@ -90,7 +90,7 @@ The app opens in **English**. An **EN / 日本語** switch in the header changes
 | ![Estimate list in English](docs/screenshots/i18n-list-en.png) | ![Estimate list in Japanese](docs/screenshots/i18n-list-ja.png) |
 
 - Code: [`src/lib/i18n.ts`](src/lib/i18n.ts) (one dictionary, typed keys) and [`src/components/LanguageProvider.tsx`](src/components/LanguageProvider.tsx).
-- Tests: both languages must have the same keys and placeholders, English text must contain no Japanese, and a scan fails the build if a page or component hard-codes Japanese. [13 browser checks](docs/evidence/i18n-check.cjs) cover the default language, switching, persistence after reload, keeping form input, validation messages, AI drafts in each language, and a CAD estimate from form to list to preview, and the printed estimate (issuer, valid until, payment terms, GST or consumption tax) for a CAD and a JPY estimate in both languages.
+- Tests: both languages must have the same keys and placeholders, English text must contain no Japanese, and a scan fails the build if a page or component hard-codes Japanese. [13 browser checks](docs/evidence/i18n-check.cjs) cover the default language, switching, persistence after reload, keeping form input, validation messages, AI drafts in each language, and a CAD estimate from form to list to preview, and the printed estimate (issuer, GST/HST number on CAD only, valid until, payment terms, GST or consumption tax) for a CAD and a JPY estimate in both languages.
 
 ## Example scenarios (illustrative)
 
@@ -125,11 +125,11 @@ The printed quote (print media at A4 width, fictional data): a Canadian sample i
 
 This is a personal project, so I handled everything from planning to verification.
 
-- **Planning and requirements**: Decided the target users and the problem to solve, and defined requirements with acceptance criteria and explicit non-goals (authentication, multiple users, payments) in the [requirements](docs/requirements.md)
+- **Planning and requirements**: Decided the target users and the problem to solve, and defined requirements with acceptance criteria and explicit non-goals (authentication, multiple users, payments) in the [requirements](docs/requirements.md) (Japanese)
 - **Design decisions**: Chose a small setup (SQLite, a single Next.js project, print CSS) and recorded the reasons in a [decision record](docs/adr/001-local-scope.md)
 - **Implementation and repair**: Reproduced and fixed the filter/update mismatch, missing note validation, print overflow for long line items, and duplicate saves from repeated clicks on the save button
 - **AI feature**: Designed the draft-then-review flow, the structured-output schema, the input/output guardrails and the key-free demo mode
-- **Verification**: Wrote the [test plan](docs/test-plan.md) and ran it: 309 unit and integration tests (backend and React components), 54 system tests in Chrome and Edge including accessibility, security and performance, and a read-only check of the deployed demo ([test report](docs/test-report.md))
+- **Verification**: Wrote the [test plan](docs/test-plan.md) and ran it: 310 unit and integration tests (backend and React components), 54 system tests in Chrome and Edge including accessibility, security and performance, and a read-only check of the deployed demo ([test report](docs/test-report.md))
 
 ## Key Decisions
 
@@ -139,7 +139,7 @@ This is a personal project, so I handled everything from planning to verificatio
 | English first, with an in-page EN / 日本語 switch and CAD / JPY | The audience is in Canada; the original users were in Japan | Dictionary parity tests, a scan for hard-coded Japanese, browser checks in both languages and both currencies |
 | A written test plan with exit criteria, plus a smoke check of the live demo | Green unit tests alone missed a real bug | The live smoke check caught English emails losing their page count; fixed with a regression test |
 | No paid API calls for the public demo or for evaluation | Keep the demo free to run and safe to share | Rule-based demo mode, a rate limit on live mode, and an honest "not measured yet" for Claude's output quality |
-| Every change passes CI before it merges | Small, safe releases | Type check, 309 tests with a 90% coverage gate, the build, and the system tests in Chrome and Edge |
+| Every change passes CI before it merges | Small, safe releases | Type check, 310 tests with a 90% coverage gate, the build, and the system tests in Chrome and Edge |
 
 ## Tech Stack
 
@@ -172,7 +172,7 @@ npm run test:browser    # system tests in Chrome; set BROWSER_CHANNEL=msedge for
 node ../docs/evidence/smoke-check.cjs   # read-only check of the deployed demo
 ```
 
-`npm test` copies only the source into a temporary folder and runs against an empty, dedicated database. The existing `data/` folder is not copied. If creating a junction is denied in a restricted Windows environment, see the [test procedure](docs/testing.md).
+`npm test` copies only the source into a temporary folder and runs against an empty, dedicated database. The existing `data/` folder is not copied. If creating a junction is denied in a restricted Windows environment, see the [test procedure](docs/testing.md) (Japanese).
 
 ## Deploy a Demo (Vercel)
 
@@ -186,17 +186,17 @@ Testing follows a written **[test plan](docs/test-plan.md)** (unit, integration,
 
 | Level | Result |
 | --- | --- |
-| Unit + integration | **309 / 309** passed: API routes with SQLite, libraries, and React components (jsdom + Testing Library); line coverage **98.6%** (branch 92.9%) |
+| Unit + integration | **310 / 310** passed: API routes with SQLite, libraries, and React components (jsdom + Testing Library); line coverage **98.6%** (branch 92.9%) |
 | System (Playwright) | **54 / 54** in **Chrome and Edge**: 18 UI flows, 13 English/Japanese, currency and printed-estimate checks, 22 quality checks (incl. motion and reduced motion), 1 restart check. Both browsers run in CI on every pull request |
 | Accessibility | axe-core, WCAG 2.1 A/AA: **0 violations** on every screen in both languages; keyboard-only flow and visible focus checked |
 | Lighthouse (desktop, local build) | performance **100** on the list, new-estimate and preview pages; list CLS 0.120 → **0** after this round's fix; accessibility 100 ([details](docs/test-report.md#lighthouse-1380-desktop-preset-local-production-build-in-demo-mode)) |
 | Security | security headers, HTML/script in data never runs, SQL-like search text is plain text, oversized input rejected, AI rate limit (429) |
 | Performance | with 312 estimates: list API p95 26 ms (Chrome run) / 7 ms (Edge run), list page shown in at most 0.33 s (Chrome) / 0.17 s (Edge); 50 simultaneous saves all correct |
 
-Testing found and fixed two accessibility defects (low-contrast table headers, missing focus ring on line-item inputs); see the report. `npm audit` reported 0 vulnerabilities. GitHub Actions runs the type check, the unit and integration tests with a 90% coverage gate, the production build, and the system tests in Chrome and in Edge (two parallel jobs) on every push to `main` and every pull request. Earlier records: [completion criteria and final review](docs/final-review.md), [test record (Japanese)](docs/testing.md).
+Testing found and fixed two accessibility defects (low-contrast table headers, missing focus ring on line-item inputs); see the report. `npm audit` reported 0 vulnerabilities. GitHub Actions runs the type check, the unit and integration tests with a 90% coverage gate, the production build, and the system tests in Chrome and in Edge (two parallel jobs) on every push to `main` and every pull request. Earlier records: [completion criteria and final review](docs/final-review.md) ([日本語](docs/final-review.ja.md)), [test record](docs/testing.md) (Japanese).
 
 ## Limitations and Sources
 
-This is not a production multi-user system. Authentication, CSRF protection, audit logs, Safari and Firefox, physical printers, and multi-instance load testing are not supported or not verified. The AI rate limit counts per server instance; enable live Claude only on a deployment you trust. Demo-mode unit prices are illustrative sample values, not market data. The test plan, test report, [architecture](docs/architecture.md) and [decision record](docs/adr/001-local-scope.md) are in English (the last two also in Japanese as `*.ja.md`); the other documents in `docs/` are in Japanese.
+This is not a production multi-user system. Authentication, CSRF protection, audit logs, Safari and Firefox, physical printers, and multi-instance load testing are not supported or not verified. The AI rate limit counts per server instance; enable live Claude only on a deployment you trust. Demo-mode unit prices are illustrative sample values, not market data. The test plan, test report, local model evaluation, [architecture](docs/architecture.md), [decision records](docs/adr/001-local-scope.md) and [final review](docs/final-review.md) are in English (the last three also in Japanese as `*.ja.md`); the other documents in `docs/` (design, requirements, operations, sources, test record, repair plan) are in Japanese.
 
-No third-party screenshots or text are reproduced, and all companies in the samples are fictional. See the [sources](docs/sources.md), [requirements](docs/requirements.md), and [operations guide](docs/operations.md) for backup and recovery. Released under the [MIT License](LICENSE).
+No third-party screenshots or text are reproduced, and all companies in the samples are fictional. See the [sources](docs/sources.md) (Japanese), [requirements](docs/requirements.md) (Japanese), and [operations guide](docs/operations.md) (Japanese) for backup and recovery. Released under the [MIT License](LICENSE).

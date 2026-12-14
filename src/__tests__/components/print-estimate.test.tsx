@@ -54,6 +54,7 @@ describe('Printable estimate', () => {
     assert.ok(text.includes('ESTIMATE'));
     assert.ok(text.includes('Northshore Web Studio (demo)'), text);
     assert.ok(text.includes('hello@example.com'));
+    assert.equal(byTestId('gst-number'), 'GST/HST No.: 123456789 RT0001 (demo)');
     assert.ok(text.includes('Valid until'));
     assert.equal(byTestId('valid-until'), '2027-01-13');
     assert.ok(text.includes('Payment terms'));
@@ -74,6 +75,7 @@ describe('Printable estimate', () => {
     assert.ok(text.includes('見 積 書'));
     assert.ok(text.includes('Northshore Web Studio（デモ）'), text);
     assert.ok(text.includes('有効期限'));
+    assert.equal(byTestId('gst-number'), 'GST/HST 登録番号: 123456789 RT0001（デモ）');
     assert.equal(byTestId('payment-terms'), '請求書発行から30日以内');
     assert.ok(text.includes('GST（5%）'));
     assert.ok(text.includes('12,653 カナダドル'));
@@ -93,6 +95,7 @@ describe('Printable estimate', () => {
     assert.ok(text.includes('15,000 円'));
     assert.ok(text.includes('165,000 円'));
     assert.ok(!text.includes('GST'));
+    assert.equal(document.querySelector('[data-testid="gst-number"]'), null, 'no GST/HST number on a JPY estimate');
   });
 
   it('prints a JPY estimate in English with yen and the English term', async () => {
@@ -103,6 +106,15 @@ describe('Printable estimate', () => {
     assert.ok(text.includes('Tax (10%)'));
     assert.ok(text.includes('¥165,000'));
     assert.equal(byTestId('payment-terms'), 'End of the following month');
+    assert.equal(document.querySelector('[data-testid="gst-number"]'), null);
+  });
+
+  it('leaves the GST/HST number off a CAD estimate that charges no GST', async () => {
+    fakeFetch(() => json({ ...cad, tax_rate: 0, tax_amount: 0, total_amount: 12050 }));
+    render(page('3'));
+    await settle();
+    assert.ok(preview().includes('Northshore Web Studio (demo)'));
+    assert.equal(document.querySelector('[data-testid="gst-number"]'), null);
   });
 });
 

@@ -55,12 +55,15 @@ describe('estimate terms helpers', () => {
       assert.ok(MESSAGES.ja[`terms.${code}`], code);
     }
   });
-  it('the issuer is a fictional demo company with an example.com address', () => {
+  it('the issuer is a fictional demo company with an example.com address and a demo GST/HST number', () => {
     for (const lang of ['en', 'ja'] as const) {
       assert.match(MESSAGES[lang]['issuer.name'], /Northshore Web Studio.*(demo|デモ)/);
       assert.match(MESSAGES[lang]['issuer.email'], /@example\.com$/);
       assert.match(MESSAGES[lang]['issuer.address'], /fictional|架空/);
+      assert.match(MESSAGES[lang]['issuer.gstNumber'], /^123456789 RT0001.*(demo|デモ)/, 'GST/HST number is a labelled demo value');
     }
+    assert.equal(MESSAGES.en['issuer.gstLabel'], 'GST/HST No.');
+    assert.equal(MESSAGES.ja['issuer.gstLabel'], 'GST/HST 登録番号');
   });
   it('validation leaves the terms undefined when they are not sent', () => {
     const result = validateBody(body());

@@ -1,30 +1,34 @@
-# 最終レビューと完成基準（2026-10-15）
+# Final review and completion criteria (2026-10-15)
 
-## 完成とする範囲
+English | [日本語](final-review.ja.md)
 
-単一ユーザーが自分のPCで、架空案件の見積書を作成し、明細と税額を確認し、検索・更新・複製・状態変更・削除・A4印刷まで再現できる状態です。認証や共有サービスを新たに追加しません。
+## What counts as complete
 
-| 基準 | 根拠 |
+A single user, on their own PC, can create an estimate for a fictional project, check its line items and tax, and search, update, duplicate, change the status of, delete and print it on A4, all reproducibly. No authentication or shared service is added.
+
+| Criterion | Evidence |
 | --- | --- |
-| CRUD・計算・原子的な保存 | API81件、故障注入時のロールバック |
-| 異常・反復操作 | 保存/複製連打、通信失敗、検索応答逆転、更新中の検索変更 |
-| 画面と帳票 | Chrome16項目、320/375px、A4長文と60行・3ページ全画像確認 |
-| 永続化 | 別プロセス再起動後の一覧全値一致 |
-| 再現性 | npm ci成功、空DBの自動隔離ランナー、型・本番ビルド成功 |
-| 資料との一致 | 現行要件・設計・起動コマンド・実行記録を更新 |
+| CRUD, calculation, atomic saves | 81 API tests; rollback under injected failures |
+| Errors and repeated actions | Repeated save/duplicate clicks, network failures, out-of-order search responses, changing the search during an update |
+| Screens and the printed document | 16 Chrome checks, 320/375 px widths, every page image checked for long A4 text and a 60-line, 3-page estimate |
+| Persistence | After a restart in a separate process, every value in the list matches |
+| Reproducibility | `npm ci` succeeds, an automatic isolated runner with an empty database, type check and production build succeed |
+| Docs match the code | Current requirements, design, start commands and run records updated |
 
-レビューで見つけた保存連打ガード不足を修正しました。Next.jsを15.5.28へ固定し、ループバックを既定ホストにしました。実行時/開発時を含む依存監査は確認時点で0件です。
+The review found a missing guard against repeated save clicks, which was fixed. Next.js was pinned to 15.5.28 and loopback was made the default host. The dependency audit, including runtime and development dependencies, reported 0 issues at the time of the check.
 
-元のユーザーデータは修復コピーへ持ち込まず、合成データのみで検証しました。修復はPRIVATEリポジトリのブランチとPRでレビューしました。
+The original user data was not brought into the repaired copy; verification used synthetic data only. The repair was reviewed through branches and pull requests in a private repository.
 
-## 2026-12-13 の更新
+## Update on 2026-12-13
 
-公開に向けて、次の点を更新しました。
+Before publishing, the following were updated:
 
-- Next.js 15.5.28に中程度の脆弱性1件が報告されたため、15.5.29へ更新しました。
-- GitHub ActionsのCI（`npm ci`・型チェック・APIテスト・本番ビルド）を追加しました。
-- 更新後に、`npm ci`・型チェック・API 81件・本番ビルド・Chrome 16項目・別プロセス再起動1件を再実行し、すべて成功しました。依存監査は0件です。
+- Next.js 15.5.28 had one reported moderate vulnerability, so it was updated to 15.5.29.
+- GitHub Actions CI was added (`npm ci`, type check, API tests, production build).
+- After the update, `npm ci`, the type check, the 81 API tests, the production build, the 16 Chrome checks and the one separate-process restart check were run again and all passed. The dependency audit reported 0 issues.
 
-デプロイは行いません。
+No deployment was made at that time.
 
-これはローカル用途の完成基準です。性能目標、複数人、認証/CSRF、実機プリンター、全ブラウザ、クラウド運用は未達成として明示します。[検証記録](testing.md)と[現行要件](requirements.md)を参照してください。
+These are completion criteria for local use. Performance targets, multiple users, authentication/CSRF, physical printers, all browsers and cloud operation are explicitly listed as not met. See the [test record](testing.md) (Japanese) and the [current requirements](requirements.md) (Japanese).
+
+These criteria are historical. The current merge criteria are in the [Definition of Done](../DEFINITION_OF_DONE.md), and the latest run is in the [test report](test-report.md).

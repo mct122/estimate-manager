@@ -267,6 +267,10 @@ export default function EstimateDetailPage() {
               <strong>{t('issuer.name')}</strong>
               <span>{t('issuer.address')}</span>
               <span>{t('issuer.email')}</span>
+              {/* Canadian invoices that charge GST/HST show the supplier's registration number (fictional here). */}
+              {estimate.currency === 'CAD' && estimate.tax_rate > 0 && (
+                <span data-testid="gst-number">{t('issuer.gstLabel')}: {t('issuer.gstNumber')}</span>
+              )}
             </address>
           </div>
           <dl className="doc-ref">
