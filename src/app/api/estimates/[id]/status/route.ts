@@ -69,10 +69,14 @@ export async function PATCH(request: NextRequest, context: RouteContext) {
 
     const now = new Date().toISOString().replace(/\.\d{3}Z$/, 'Z')
 
-    // status と updated_at を更新
+    // won_at records when the deal was won: set it when the status becomes
+    // won, keep it if it was already won, clear it otherwise.
+    const wonAt =
+      newStatus !== 'won' ? null : existing.status === 'won' ? existing.won_at ?? now : now
+
     db.prepare(
-      'UPDATE estimates SET status = ?, updated_at = ? WHERE id = ?',
-    ).run(newStatus, now, id)
+      'UPDATE estimates SET status = ?, updated_at = ?, won_at = ? WHERE id = ?',
+    ).run(newStatus, now, wonAt, id)
 
     const updated = getEstimateWithItems(id)
     return NextResponse.json(updated)

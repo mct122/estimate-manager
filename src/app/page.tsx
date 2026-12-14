@@ -6,6 +6,8 @@ import { useRouter } from 'next/navigation'
 import { useI18n } from '@/components/LanguageProvider'
 import type { MessageKey } from '@/lib/i18n'
 import { CURRENCIES, type Currency } from '@/lib/currency'
+import type { CurrencySummary } from '@/lib/summary'
+import PipelineSummary, { parseSummary } from '@/components/PipelineSummary'
 
 type EstimateStatus = 'draft' | 'sent' | 'won' | 'lost'
 
@@ -46,6 +48,32 @@ export default function HomePage() {
   const [busyId, setBusyId] = useState<number | null>(null)
   const operation = useRef(false)
   const activeRequest = useRef<AbortController | null>(null)
+  const [summary, setSummary] = useState<CurrencySummary[]>([])
+  const summaryRequest = useRef<AbortController | null>(null)
+
+  // The summary follows the currency filter only: status and search narrow
+  // the table, while the summary keeps the whole pipeline in view.
+  const fetchSummary = useCallback(async () => {
+    summaryRequest.current?.abort()
+    const controller = new AbortController()
+    summaryRequest.current = controller
+    try {
+      const query = filterCurrency ? `?currency=${filterCurrency}` : ''
+      const res = await fetch(`/api/estimates/summary${query}`, { signal: controller.signal })
+      const data = res.ok ? parseSummary(await res.json()) : []
+      if (!controller.signal.aborted) setSummary(data)
+    } catch {
+      if (!controller.signal.aborted) setSummary([])
+    }
+  }, [filterCurrency])
+
+  const refreshSummary = useRef(fetchSummary)
+  refreshSummary.current = fetchSummary
+
+  useEffect(() => {
+    void fetchSummary()
+    return () => summaryRequest.current?.abort()
+  }, [fetchSummary])
 
   const fetchEstimates = useCallback(async () => {
     activeRequest.current?.abort()
@@ -123,6 +151,7 @@ export default function HomePage() {
             ? 'list.duplicated'
             : 'list.statusChanged',
       )
+      void refreshSummary.current()
       await refresh.current()
     } catch {
       setError('list.actionError')
@@ -153,6 +182,8 @@ export default function HomePage() {
           {t('list.heroCta')}
         </Link>
       </section>
+
+      <PipelineSummary rows={summary} />
 
       <div className="card">
         {notice && (

@@ -1,0 +1,72 @@
+import type { DatabaseSync } from 'node:sqlite'
+import { isCurrency, type Currency } from './currency'
+
+/** Currencies are never added together, so each one gets its own summary. */
+export type CurrencySummary = {
+  currency: Currency
+  /** Calendar month the "won" figures cover, UTC, as YYYY-MM. */
+  month: string
+  won_this_month: { amount: number; count: number }
+  /** Estimates sent to the client and still waiting for an answer. */
+  pending: { amount: number; count: number }
+  won_count: number
+  lost_count: number
+  /** won / (won + lost) as a whole percent; null until something is decided. */
+  win_rate: number | null
+}
+
+// CAD first: the demo is aimed at Canadian clients.
+const ORDER: Currency[] = ['CAD', 'JPY']
+
+type Row = {
+  currency: string
+  won_month_amount: number | null
+  won_month_count: number
+  pending_amount: number | null
+  pending_count: number
+  won_count: number
+  lost_count: number
+}
+
+export function monthKey(now: Date): string {
+  return now.toISOString().slice(0, 7)
+}
+
+export function winRate(won: number, lost: number): number | null {
+  const decided = won + lost
+  return decided === 0 ? null : Math.round((won / decided) * 100)
+}
+
+export function pipelineSummary(
+  db: DatabaseSync,
+  options: { currency?: Currency; now?: Date } = {},
+): CurrencySummary[] {
+  const month = monthKey(options.now ?? new Date())
+  const rows = db
+    .prepare(
+      `SELECT currency,
+         SUM(CASE WHEN status = 'won' AND substr(won_at, 1, 7) = ? THEN total_amount END) AS won_month_amount,
+         COUNT(CASE WHEN status = 'won' AND substr(won_at, 1, 7) = ? THEN 1 END) AS won_month_count,
+         SUM(CASE WHEN status = 'sent' THEN total_amount END) AS pending_amount,
+         COUNT(CASE WHEN status = 'sent' THEN 1 END) AS pending_count,
+         COUNT(CASE WHEN status = 'won' THEN 1 END) AS won_count,
+         COUNT(CASE WHEN status = 'lost' THEN 1 END) AS lost_count
+       FROM estimates
+       ${options.currency ? 'WHERE currency = ?' : ''}
+       GROUP BY currency`,
+    )
+    .all(...[month, month, ...(options.currency ? [options.currency] : [])]) as unknown as Row[]
+
+  return rows
+    .filter((r) => isCurrency(r.currency))
+    .map((r) => ({
+      currency: r.currency as Currency,
+      month,
+      won_this_month: { amount: r.won_month_amount ?? 0, count: r.won_month_count },
+      pending: { amount: r.pending_amount ?? 0, count: r.pending_count },
+      won_count: r.won_count,
+      lost_count: r.lost_count,
+      win_rate: winRate(r.won_count, r.lost_count),
+    }))
+    .sort((a, b) => ORDER.indexOf(a.currency) - ORDER.indexOf(b.currency))
+}
