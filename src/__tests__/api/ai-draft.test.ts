@@ -40,12 +40,14 @@ describe('validateDraftInput', () => {
   }
   it('rejects input over the character limit and accepts it at the limit', () => {
     assert.ok('error' in validateDraftInput({ text: 'a'.repeat(MAX_INPUT_CHARS + 1) }));
-    assert.deepEqual(validateDraftInput({ text: 'a'.repeat(MAX_INPUT_CHARS) }), { text: 'a'.repeat(MAX_INPUT_CHARS), lang: 'en' });
+    assert.deepEqual(validateDraftInput({ text: 'a'.repeat(MAX_INPUT_CHARS) }), { text: 'a'.repeat(MAX_INPUT_CHARS), lang: 'en', currency: 'JPY' });
   });
-  it('trims the text', () => assert.deepEqual(validateDraftInput({ text: '  LP制作  ' }), { text: 'LP制作', lang: 'en' }));
+  it('trims the text', () => assert.deepEqual(validateDraftInput({ text: '  LP制作  ' }), { text: 'LP制作', lang: 'en', currency: 'JPY' }));
   it('keeps a supported language and falls back to English otherwise', () => {
-    assert.deepEqual(validateDraftInput({ text: 'LP', lang: 'ja' }), { text: 'LP', lang: 'ja' });
-    assert.deepEqual(validateDraftInput({ text: 'LP', lang: 'fr' }), { text: 'LP', lang: 'en' });
+    assert.deepEqual(validateDraftInput({ text: 'LP', lang: 'ja' }), { text: 'LP', lang: 'ja', currency: 'JPY' });
+    assert.deepEqual(validateDraftInput({ text: 'LP', lang: 'fr' }), { text: 'LP', lang: 'en', currency: 'JPY' });
+    assert.deepEqual(validateDraftInput({ text: 'LP', currency: 'CAD' }), { text: 'LP', lang: 'en', currency: 'CAD' });
+    assert.deepEqual(validateDraftInput({ text: 'LP', currency: 'USD' }), { text: 'LP', lang: 'en', currency: 'JPY' });
     assert.deepEqual(validateDraftInput({ text: '', lang: 'ja' }), { error: 'empty' });
   });
 });
@@ -151,7 +153,7 @@ describe('draftEstimate with Claude (fake client)', () => {
     assert.equal(params.fallbacks, 'default');
     assert.equal(params.output_config.effort, 'medium');
     assert.ok(params.output_config.format, 'structured output format is set');
-    assert.equal(params.messages[0].content, '<output_language>Japanese</output_language>\n<request>\n5ページのサイト\n</request>');
+    assert.equal(params.messages[0].content, '<output_language>Japanese</output_language>\n<currency>JPY</currency>\n<request>\n5ページのサイト\n</request>');
     assert.equal(params.thinking, undefined);
     assert.deepEqual(result, { mode: 'claude', model: DEFAULT_MODEL, draft: goodOutput });
   });
@@ -269,7 +271,11 @@ describe('demo database', () => {
     for (const id of SAMPLES.map((_, i) => i + 1)) {
       const estimate = db.getEstimateWithItems(id)!;
       assert.equal(estimate.total_amount, estimate.subtotal + estimate.tax_amount);
+      // Canadian clients are priced in CAD with 5% GST, Japanese-style ones in JPY with 10%.
+      assert.equal(estimate.currency, SAMPLES[id - 1].currency);
+      assert.equal(estimate.tax_rate, estimate.currency === 'CAD' ? 5 : 10);
     }
+    assert.deepEqual(new Set(SAMPLES.map((s) => s.currency)), new Set(['CAD', 'JPY']));
   });
   it('saves a demo draft through the normal estimate API', async () => {
     const { POST } = await import('../../app/api/estimates/route');

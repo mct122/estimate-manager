@@ -41,13 +41,14 @@ export async function POST(_request: NextRequest, context: RouteContext) {
       // 新しいヘッダーを挿入（status は draft にリセット、created_at / updated_at を現在時刻）
       const insertEstimate = db.prepare(
         `INSERT INTO estimates
-           (title, client_name, status, tax_rate, notes, total_amount, created_at, updated_at)
-         VALUES (?, ?, ?, ?, ?, ?, ?, ?)`,
+           (title, client_name, status, currency, tax_rate, notes, total_amount, created_at, updated_at)
+         VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)`,
       )
       const result = insertEstimate.run(
         newTitle,
         source.client_name,
         'draft',
+        source.currency,
         source.tax_rate,
         source.notes ?? null,
         source.total_amount,

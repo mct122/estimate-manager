@@ -10,11 +10,15 @@ import { seedSampleData } from './sample-data'
 
 export type EstimateStatus = 'draft' | 'sent' | 'won' | 'lost'
 
+import type { Currency } from './currency'
+export type { Currency } from './currency'
+
 export type EstimateRow = {
   id: number
   title: string
   client_name: string
   status: EstimateStatus
+  currency: Currency
   tax_rate: number
   notes: string | null
   total_amount: number
@@ -81,6 +85,15 @@ export function renameLegacyTables(db: DatabaseSync): void {
   }
 }
 
+/** Adds the currency column to databases created before CAD support (2026-12-14). */
+export function addCurrencyColumn(db: DatabaseSync): void {
+  const columns = db.prepare('PRAGMA table_info(estimates)').all() as { name: string }[]
+  if (columns.length === 0 || columns.some((c) => c.name === 'currency')) return
+  db.exec(
+    "ALTER TABLE estimates ADD COLUMN currency TEXT NOT NULL DEFAULT 'JPY' CHECK(currency IN ('JPY', 'CAD'))",
+  )
+}
+
 /**
  * Returns the singleton DatabaseSync instance.
  * Initialises the DB (DDL + PRAGMA) on first call.
@@ -123,6 +136,8 @@ export default function getDb(): DatabaseSync {
                             CHECK(length(client_name) >= 1 AND length(client_name) <= 200),
       status       TEXT     NOT NULL DEFAULT 'draft'
                             CHECK(status IN ('draft', 'sent', 'won', 'lost')),
+      currency     TEXT     NOT NULL DEFAULT 'JPY'
+                            CHECK(currency IN ('JPY', 'CAD')),
       tax_rate     REAL     NOT NULL DEFAULT 10
                             CHECK(tax_rate >= 0 AND tax_rate <= 100),
       notes        TEXT,
@@ -151,6 +166,7 @@ export default function getDb(): DatabaseSync {
     CREATE INDEX IF NOT EXISTS idx_estimate_items_estimate_id
       ON estimate_items(estimate_id);
   `)
+    addCurrencyColumn(db)
 
     if (process.env.SEED_SAMPLE_DATA === '1' || process.env.VERCEL === '1') {
       seedSampleData(db)

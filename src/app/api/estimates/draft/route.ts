@@ -26,7 +26,7 @@ export async function GET() {
 
 // ============================================================
 // POST /api/estimates/draft  - draft line items from free text
-// Body: { text: string, lang?: 'en' | 'ja' }. Saves nothing; returns a draft
+// Body: { text: string, lang?: 'en' | 'ja', currency?: 'JPY' | 'CAD' }. Saves nothing; returns a draft
 // for the form. Error messages and the draft itself follow `lang`.
 // ============================================================
 
@@ -56,7 +56,7 @@ export async function POST(request: NextRequest) {
   }
 
   try {
-    return NextResponse.json(await draftEstimate(input.text, { lang: input.lang }))
+    return NextResponse.json(await draftEstimate(input.text, { lang: input.lang, currency: input.currency }))
   } catch (error) {
     if (error instanceof DraftError) {
       return NextResponse.json({ error: DRAFT_MESSAGES[lang][error.code] }, { status: error.status })

@@ -176,7 +176,8 @@ const percentile = (values, p) => {
     await page.keyboard.press('Enter') // submits the form
     await page.waitForURL(base + '/')
     await page.getByText('Keyboard estimate').waitFor()
-    await page.getByText('¥33,000').first().waitFor()
+    // English new estimates start in CAD with 5% GST: 2 x 15,000 = 30,000 + 1,500.
+    await page.getByText('CA$31,500').first().waitFor()
   })
 
   await test('focus is visible on buttons, links and inputs', async () => {

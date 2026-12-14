@@ -87,7 +87,9 @@ export async function PUT(request: NextRequest, context: RouteContext) {
       return NextResponse.json({ error: validated.error }, { status: 400 })
     }
 
-    const { title, client_name, tax_rate, notes, items } = validated.data
+    const { title, client_name, currency, tax_rate, notes, items } = validated.data
+    // An update without a currency keeps the estimate's current one.
+    const currencyGiven = (rawBody as Record<string, unknown>).currency !== undefined
 
     // 金額再計算
     const itemsWithAmounts = items.map((item) => ({
@@ -124,8 +126,8 @@ export async function PUT(request: NextRequest, context: RouteContext) {
 
       // estimates を更新（status は変更不可 — PATCH /status を使うこと）
       db.prepare(
-        'UPDATE estimates SET title = ?, client_name = ?, tax_rate = ?, notes = ?, total_amount = ?, updated_at = ? WHERE id = ?',
-      ).run(title, client_name, tax_rate, notes ?? null, total_amount, now, id)
+        'UPDATE estimates SET title = ?, client_name = ?, currency = COALESCE(?, currency), tax_rate = ?, notes = ?, total_amount = ?, updated_at = ? WHERE id = ?',
+      ).run(title, client_name, currencyGiven ? currency : null, tax_rate, notes ?? null, total_amount, now, id)
 
       db.exec('COMMIT')
 

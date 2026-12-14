@@ -96,8 +96,8 @@ let browser
     await page.getByRole('button', { name: '送付済み', exact: true }).click()
     await page.getByText(body.title, { exact: true }).waitFor()
     await page
-      .getByText(body.title, { exact: true })
-      .locator('..')
+      .getByRole('row')
+      .filter({ has: page.getByText(body.title, { exact: true }) })
       .getByRole('combobox')
       .selectOption('won')
     await page
@@ -287,8 +287,8 @@ let browser
       await route.continue()
     })
     await page
-      .getByText(body.title, { exact: true })
-      .locator('..')
+      .getByRole('row')
+      .filter({ has: page.getByText(body.title, { exact: true }) })
       .getByRole('combobox')
       .selectOption('sent')
     await page

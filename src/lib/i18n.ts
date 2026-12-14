@@ -1,3 +1,5 @@
+import { formatMoney } from './currency'
+
 // ============================================================
 // UI text in English and Japanese. Every key must exist in both languages
 // with the same {placeholders}; a unit test enforces this.
@@ -80,13 +82,19 @@ const en = {
   'form.client': 'Client',
   'form.clientPlaceholder': 'e.g. Sample Inc.',
   'form.taxRate': 'Tax rate (%)',
+  'form.currency': 'Currency',
+  'form.currencyHint': 'Changing the currency also sets the usual tax rate (JPY 10%, CAD GST 5%) unless you typed your own.',
+  'currency.JPY': 'JPY (¥)',
+  'currency.CAD': 'CAD (CA$)',
+  'currency.unit.JPY': 'JPY',
+  'currency.unit.CAD': 'CAD',
   'form.notes': 'Notes',
   'form.notesPlaceholder': 'Notes and special conditions',
   'form.items': 'Line items',
   'form.item': 'Item',
   'form.qty': 'Qty',
-  'form.unitPrice': 'Unit price (JPY)',
-  'form.amount': 'Amount (JPY)',
+  'form.unitPrice': 'Unit price ({currency})',
+  'form.amount': 'Amount ({currency})',
   'form.itemPlaceholder': 'e.g. Frontend development',
   'form.itemLabel': 'Line {n} item',
   'form.qtyLabel': 'Line {n} quantity',
@@ -203,13 +211,19 @@ const ja: Record<MessageKey, string> = {
   'form.client': '顧客名',
   'form.clientPlaceholder': '例: 株式会社サンプル',
   'form.taxRate': '税率（%）',
+  'form.currency': '通貨',
+  'form.currencyHint': '通貨を切り替えると、税率を自分で入力していない限り標準の税率（円10%、カナダドルはGST 5%）に合わせます。',
+  'currency.JPY': '日本円（JPY）',
+  'currency.CAD': 'カナダドル（CAD）',
+  'currency.unit.JPY': '円',
+  'currency.unit.CAD': 'カナダドル',
   'form.notes': '備考',
   'form.notesPlaceholder': '備考・特記事項など',
   'form.items': '明細行',
   'form.item': '品目名',
   'form.qty': '数量',
-  'form.unitPrice': '単価（円）',
-  'form.amount': '金額（円）',
+  'form.unitPrice': '単価（{currency}）',
+  'form.amount': '金額（{currency}）',
   'form.itemPlaceholder': '例: フロントエンド開発',
   'form.itemLabel': '明細 {n} 品目名',
   'form.qtyLabel': '明細 {n} 数量',
@@ -271,6 +285,5 @@ export function translate(
 
 /** Yen amounts: "¥1,234" in English, "1,234 円" in Japanese. */
 export function formatYen(lang: Lang, amount: number): string {
-  const n = amount.toLocaleString(lang === 'ja' ? 'ja-JP' : 'en-US')
-  return lang === 'ja' ? `${n} 円` : `¥${n}`
+  return formatMoney(lang, amount, 'JPY')
 }

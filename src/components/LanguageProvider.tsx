@@ -11,12 +11,15 @@ import {
   type Lang,
   type MessageKey,
 } from '@/lib/i18n'
+import { formatMoney, type Currency } from '@/lib/currency'
 
 type I18n = {
   lang: Lang
   setLang: (lang: Lang) => void
   t: (key: MessageKey, params?: Record<string, string | number>) => string
   yen: (amount: number) => string
+  /** Amount in the given currency (JPY when omitted), in the current language. */
+  money: (amount: number, currency?: Currency) => string
 }
 
 const I18nContext = createContext<I18n | null>(null)
@@ -49,9 +52,13 @@ export function LanguageProvider({ children }: { children: React.ReactNode }) {
 
   const t = useCallback<I18n['t']>((key, params) => translate(lang, key, params), [lang])
   const yen = useCallback((amount: number) => formatYen(lang, amount), [lang])
+  const money = useCallback(
+    (amount: number, currency: Currency = 'JPY') => formatMoney(lang, amount, currency),
+    [lang],
+  )
 
   return (
-    <I18nContext.Provider value={{ lang, setLang, t, yen }}>{children}</I18nContext.Provider>
+    <I18nContext.Provider value={{ lang, setLang, t, yen, money }}>{children}</I18nContext.Provider>
   )
 }
 

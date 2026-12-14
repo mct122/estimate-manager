@@ -4,7 +4,6 @@ if (process.env.ISOLATED_TEST_RUN !== '1') throw new Error('Run npm test to use 
 /**
  * Unit Tests: /api/estimates (全7エンドポイント)
  * Runner  : node:test + node:assert/strict (npm test: isolated source copy and empty DB)
- * 作成者  : 骨川スネ夫（QA部署）
  * 作成日  : 2026-03-16
  */
 

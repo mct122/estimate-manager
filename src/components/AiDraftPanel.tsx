@@ -3,12 +3,16 @@
 import { useEffect, useState } from 'react'
 import type { DraftResult, EstimateDraft } from '@/lib/ai-estimate'
 import { SAMPLE_REQUESTS } from '@/lib/sample-requests'
+import type { Currency } from '@/lib/currency'
 import { useI18n } from './LanguageProvider'
 
 export default function AiDraftPanel({
   onApply,
+  currency = 'JPY',
 }: {
   onApply: (draft: EstimateDraft) => void
+  /** Currency the drafted unit prices are in (the form's current currency). */
+  currency?: Currency
 }) {
   const { t, lang } = useI18n()
   // Open by default: drafting from an email is the main way to start an estimate.
@@ -35,8 +39,8 @@ export default function AiDraftPanel({
       const res = await fetch('/api/estimates/draft', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        // lang selects the language of demo-mode rows and of error messages.
-        body: JSON.stringify({ text, lang }),
+        // lang selects the language of rows and error messages; currency the unit prices.
+        body: JSON.stringify({ text, lang, currency }),
       })
       const data = await res.json()
       if (!res.ok) {

@@ -18,8 +18,8 @@ const wrap = (node: React.ReactNode) => (
   </AppRouterContext.Provider>
 );
 const rows = [
-  { id: 1, title: 'Corporate site', client_name: 'Minato Bakery', status: 'sent', total_amount: 1234567, created_at: '2026-12-01T09:00:00Z' },
-  { id: 2, title: 'Rental system', client_name: 'Sakura Office', status: 'draft', total_amount: 0, created_at: '2026-12-02T09:00:00Z' },
+  { id: 1, title: 'Corporate site', client_name: 'Minato Bakery', status: 'sent', currency: 'JPY', total_amount: 1234567, created_at: '2026-12-01T09:00:00Z' },
+  { id: 2, title: 'Rental system', client_name: 'Sakura Office', status: 'draft', currency: 'CAD', total_amount: 0, created_at: '2026-12-02T09:00:00Z' },
 ];
 const settle = () => act(async () => { await new Promise((r) => setTimeout(r, 0)); });
 
@@ -34,8 +34,24 @@ describe('Estimate list page', () => {
     const table = screen.getByRole('table');
     assert.equal(within(table).getAllByRole('row').length, 3);
     assert.ok(table.textContent!.includes('¥1,234,567'));
+    assert.ok(table.textContent!.includes('CA$0'), 'each row uses its own currency');
     assert.ok(table.textContent!.includes('2026-12-01'));
     assert.equal(screen.getByRole('link', { name: '+ New estimate' }).getAttribute('href'), '/estimates/new');
+  });
+
+  it('keeps rows calm: the project name opens the preview and the actions are quiet', async () => {
+    fakeFetch(() => json(rows));
+    render(wrap(<HomePage />));
+    await settle();
+    const table = screen.getByRole('table');
+    assert.equal(within(table).getByRole('link', { name: 'Corporate site' }).getAttribute('href'), '/estimates/1');
+    assert.equal(within(table).queryAllByRole('button', { name: 'Preview' }).length, 0);
+    const actions = within(within(table).getAllByRole('row')[1]).getAllByRole('button');
+    assert.deepEqual(actions.map((b) => b.textContent), ['Edit', 'Duplicate', 'Delete']);
+    for (const button of actions) {
+      assert.ok(button.className.includes('btn-ghost'), button.className);
+      assert.ok(!button.className.includes('btn-danger'), 'no solid red button in every row');
+    }
   });
 
   it('leads with the AI draft call to action', async () => {
@@ -161,7 +177,7 @@ describe('AI draft panel', () => {
     await settle();
     fireEvent.change(screen.getByRole('textbox'), { target: { value: 'LP' } });
     await act(async () => { fireEvent.click(screen.getByRole('button', { name: '明細を下書きする' })); });
-    assert.deepEqual(JSON.parse(String(calls.find((c) => c.init?.method === 'POST')!.init!.body)), { text: 'LP', lang: 'ja' });
+    assert.deepEqual(JSON.parse(String(calls.find((c) => c.init?.method === 'POST')!.init!.body)), { text: 'LP', lang: 'ja', currency: 'JPY' });
     assert.deepEqual(applied, [draft]);
     assert.ok(screen.getByRole('status').textContent!.includes('claude-opus-5-5'));
     assert.ok(screen.getByText('Check the deadline'));

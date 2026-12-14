@@ -6,6 +6,7 @@
 // ============================================================
 
 import type { Lang } from './i18n'
+import type { Currency } from './currency'
 
 type RawDraft = {
   title: string
@@ -106,7 +107,7 @@ function findTitle(text: string, matched: string[], lang: Lang): string {
   return headline ? `${headline}${TEXT.titleSuffix[lang]}` : TEXT.defaultTitle[lang]
 }
 
-export function demoDraft(text: string, lang: Lang = 'ja'): RawDraft {
+export function demoDraft(text: string, lang: Lang = 'ja', currency: Currency = 'JPY'): RawDraft {
   const items: RawDraft['items'] = []
   const assumptions: string[] = [TEXT.demoNote[lang]]
 
@@ -147,7 +148,9 @@ export function demoDraft(text: string, lang: Lang = 'ja'): RawDraft {
   return {
     title: findTitle(text, items.map((i) => i.description), lang),
     client_name: findClient(text),
-    items,
+    // Rates above are yen; CAD uses the same table at 1/100 (e.g. 80,000 yen -> CA$800 a day),
+    // a round demo rate rather than a live exchange rate.
+    items: currency === 'CAD' ? items.map((i) => ({ ...i, unit_price: Math.round(i.unit_price / 100) })) : items,
     assumptions,
   }
 }

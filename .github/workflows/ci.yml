@@ -28,10 +28,16 @@ jobs:
         env:
           NEXT_TELEMETRY_DISABLED: '1'
 
-  # System tests: the production build in a real browser (UI flows, EN/JA,
+  # System tests: the production build in real browsers (UI flows, EN/JA,
   # accessibility with axe, security inputs, performance, restart).
+  # The same checks run once in Google Chrome and once in Microsoft Edge.
   system:
+    name: system (${{ matrix.browser }})
     runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        browser: [chrome, msedge]
     defaults:
       run:
         working-directory: src
@@ -48,15 +54,21 @@ jobs:
       - run: npm run build
         env:
           NEXT_TELEMETRY_DISABLED: '1'
-      # Google Chrome is preinstalled on GitHub's Ubuntu runners.
+      # Chrome and Edge are preinstalled on GitHub's Ubuntu runners; install the
+      # stable channel through Playwright only if the image ever drops one.
+      - name: Check the browser
+        run: |
+          if [ "${{ matrix.browser }}" = "msedge" ]; then BIN=microsoft-edge; else BIN=google-chrome; fi
+          command -v "$BIN" || npx playwright install --with-deps "${{ matrix.browser }}"
+          "$BIN" --version
       - run: npm run test:browser
         env:
-          BROWSER_CHANNEL: chrome
+          BROWSER_CHANNEL: ${{ matrix.browser }}
       - name: Keep the evidence
         if: always()
         uses: actions/upload-artifact@v4
         with:
-          name: system-test-evidence
+          name: system-test-evidence-${{ matrix.browser }}
           # scripts/browser-test.cjs keeps its results in the OS temp folder.
           path: |
             /tmp/estimate-manager-browser-*/screenshots

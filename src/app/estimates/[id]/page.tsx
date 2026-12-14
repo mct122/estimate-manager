@@ -4,6 +4,7 @@ import { useEffect, useRef, useState } from 'react'
 import { useParams, useRouter } from 'next/navigation'
 import { useI18n } from '@/components/LanguageProvider'
 import type { MessageKey } from '@/lib/i18n'
+import type { Currency } from '@/lib/currency'
 
 type EstimateStatus = 'draft' | 'sent' | 'won' | 'lost'
 
@@ -20,6 +21,7 @@ type Estimate = {
   title: string
   client_name: string
   status: EstimateStatus
+  currency: Currency
   tax_rate: number
   notes: string | null
   total_amount: number
@@ -41,7 +43,7 @@ const STATUS_BADGE_CLASS: Record<EstimateStatus, string> = {
 export default function EstimateDetailPage() {
   const params = useParams()
   const router = useRouter()
-  const { t, yen } = useI18n()
+  const { t, lang, money } = useI18n()
   const id = params?.id as string
 
   const [estimate, setEstimate] = useState<Estimate | null>(null)
@@ -145,7 +147,7 @@ export default function EstimateDetailPage() {
     }
   }
 
-  const fmt = (n: number) => n.toLocaleString('ja-JP')
+  const fmt = (n: number) => n.toLocaleString(lang === 'ja' ? 'ja-JP' : 'en-CA')
   const statusLabel = (s: EstimateStatus) => t(`status.${s}` as MessageKey)
   const formatDate = (iso: string) => iso.slice(0, 10)
 
@@ -294,8 +296,8 @@ export default function EstimateDetailPage() {
             <tr>
               <th style={{ width: '45%' }}>{t('form.item')}</th>
               <th style={{ width: '10%', textAlign: 'right' }}>{t('form.qty')}</th>
-              <th style={{ width: '20%', textAlign: 'right' }}>{t('form.unitPrice')}</th>
-              <th style={{ width: '25%', textAlign: 'right' }}>{t('form.amount')}</th>
+              <th style={{ width: '20%', textAlign: 'right' }}>{t('form.unitPrice', { currency: t(`currency.unit.${estimate.currency}`) })}</th>
+              <th style={{ width: '25%', textAlign: 'right' }}>{t('form.amount', { currency: t(`currency.unit.${estimate.currency}`) })}</th>
             </tr>
           </thead>
           <tbody>
@@ -316,15 +318,15 @@ export default function EstimateDetailPage() {
         <div className="preview-summary">
           <div className="preview-summary-row">
             <span>{t('form.subtotal')}</span>
-            <span>{yen(estimate.subtotal)}</span>
+            <span>{money(estimate.subtotal, estimate.currency)}</span>
           </div>
           <div className="preview-summary-row">
             <span>{t('form.tax', { rate: estimate.tax_rate })}</span>
-            <span>{yen(estimate.tax_amount)}</span>
+            <span>{money(estimate.tax_amount, estimate.currency)}</span>
           </div>
           <div className="preview-summary-row total">
             <span>{t('form.total')}</span>
-            <span>{yen(estimate.total_amount)}</span>
+            <span>{money(estimate.total_amount, estimate.currency)}</span>
           </div>
         </div>
 
