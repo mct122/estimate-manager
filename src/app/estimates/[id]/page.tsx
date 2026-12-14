@@ -113,6 +113,8 @@ export default function EstimateDetailPage() {
     try {
       const res = await fetch(`/api/estimates/${estimate.id}/duplicate`, {
         method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ lang }),
       })
       if (!res.ok) throw new Error('request failed')
       router.push('/')
