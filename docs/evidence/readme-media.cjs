@@ -60,6 +60,10 @@ const pause = (ms) => new Promise((r) => setTimeout(r, ms))
   await still.locator('.ai-result').waitFor()
   await pause(500) // let the rows' fade-in (300 ms) finish
   await still.screenshot({ path: path.join(shots, 'ai-draft.png'), fullPage: true })
+  // Where each row came from: hover a row so its phrases light up in the email.
+  await still.locator('li.ai-source-item').filter({ hasText: 'Payment integration' }).hover()
+  await pause(300)
+  await still.locator('.ai-hero').screenshot({ path: path.join(shots, 'ai-sources.png') })
   await still.close()
 
   const mobile = await browser.newPage({ viewport: { width: 390, height: 844 }, deviceScaleFactor: 2, isMobile: true })
@@ -72,7 +76,7 @@ const pause = (ms) => new Promise((r) => setTimeout(r, ms))
   await mobile.screenshot({ path: path.join(shots, 'mobile-form.png') })
   await mobile.close()
 
-  // The ~5 s GIF: new estimate page -> paste a client email -> draft -> filled rows and total.
+  // The ~8 s GIF: new estimate page -> paste a client email -> draft -> sources linked to rows -> filled rows and total.
   const videoDir = fs.mkdtempSync(path.join(os.tmpdir(), 'em-video-'))
   const ctx = await browser.newContext({ viewport: { width: 1200, height: 760 }, recordVideo: { dir: videoDir, size: { width: 1200, height: 760 } } })
   const page = await ctx.newPage()
@@ -86,7 +90,13 @@ const pause = (ms) => new Promise((r) => setTimeout(r, ms))
   await pause(1000)
   await page.getByRole('button', { name: 'Draft line items', exact: true }).click()
   await page.locator('.ai-result').waitFor()
-  await pause(1000)
+  await pause(900)
+  // Show where rows came from: a row lights up its phrases, a phrase lights up its row.
+  await page.locator('li.ai-source-item').filter({ hasText: 'Payment integration' }).hover()
+  await pause(1300)
+  await page.locator('mark.ai-mark').filter({ hasText: '8 pages' }).hover()
+  await pause(1300)
+  await page.mouse.move(5, 5)
   // End on the drafted rows and the total.
   await page.evaluate(() => window.scrollTo({ top: document.querySelector('.items-table').getBoundingClientRect().top + window.scrollY - 90, behavior: 'smooth' }))
   await pause(1800)

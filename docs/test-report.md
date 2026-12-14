@@ -6,10 +6,10 @@ Estimate Manager · run on 2026-12-14 (UTC) · plan: [test plan](test-plan.md)
 
 | Level | Result |
 | --- | --- |
-| Unit + integration (`npm run test:coverage`) | **313 / 313 passed** in 56 suites, 0 skipped. Line coverage **98.7%** (branch 92.9%, functions 96.0%) across `lib/`, API routes, components and the list page (latest run, section 20) |
-| System, Chrome 158 (`npm run test:browser`) | **55 / 55 passed**: 18 UI flows, 14 English/Japanese, currency, printed estimate and copy names, 22 quality, 1 restart |
-| System, Edge 159 (`BROWSER_CHANNEL=msedge`) | **55 / 55 passed** (same checks) |
-| Accessibility (axe-core 4.14, WCAG 2.1 A/AA) | **0 violations** on 4 screens × 2 languages plus the AI panel's drafting state, in both browsers |
+| Unit + integration (`npm run test:coverage`) | **346 / 346 passed** in 64 suites, 0 skipped. Line coverage **98.7%** (branch 93.0%, functions 96.1%) across `lib/`, API routes, components and the list page (latest run, section 21) |
+| System, Chrome 158 (`npm run test:browser`) | **61 / 61 passed**: 18 UI flows, 16 English/Japanese, currency, printed estimate, copy names and draft sources, 26 quality, 1 restart |
+| System, Edge 159 (`BROWSER_CHANNEL=msedge`) | **61 / 61 passed** (same checks) |
+| Accessibility (axe-core 4.14, WCAG 2.1 A/AA) | **0 violations** on 4 screens × 2 languages plus the AI panel's drafting state and its source view (both languages), in both browsers |
 | Type check, production build, `npm audit` | passed; 0 known vulnerabilities |
 | Deployed demo smoke test (read-only) | **8 / 8** after the final deploy (the first post-deploy run found defect 6, fixed; see section 6) |
 
@@ -195,3 +195,30 @@ An earlier paired run while the PC was busy (70–80% CPU from a local model ser
 - **Change**: a duplicate request with no body, or with a language other than `ja`, now gets the English prefix "Copy of …" (the app's default language), not "[複製] …". Only `{ "lang": "ja" }` gives "[複製] …". The screens already send the UI language, so nothing changes for them; only API callers that send no language see "Copy of". REQ-005 (EN and JA) was updated.
 - **Tests**: `estimates.test.ts` TC-030 now expects "Copy of" without a body, and TC-030b checks `en`, `ja`, no body, an unknown language and the wrong-case `JA`. The maximum-length title check in `boundaries.test.ts` now duplicates without a body ("Copy of") and with `ja` ("[複製] "). Test counts are unchanged.
 - **Results** (local, Windows 11): **313 / 313** unit and integration tests in 56 suites (`npm test`), line coverage **98.7%** (branch 92.9%, functions 96.0%); type check and production build passed; system tests **55 / 55** in Chrome 158 and **55 / 55** in Edge 159 (18 UI, 14 English/Japanese, 22 quality incl. axe with 0 violations, 1 restart). With 315 estimates the list API p95 was 14 ms (Chrome run) and 17 ms (Edge run); the list page rendered in at most 217 ms (Chrome) and 236 ms (Edge).
+
+## 21. Review round 14 (2026-12-14): where each drafted row came from
+
+- **Feature** (REQ-014): after an AI draft, the text field is replaced, in the same box, by the sent text with the phrases behind each row highlighted (soft terracotta fill and underline). The side panel lists every drafted row with "from: “…”" / "根拠：「…」" or "no exact source in the text" / "本文に該当する箇所なし". Hovering or focusing a row highlights its phrases, and hovering or focusing a phrase highlights its rows. Rows and phrases are focusable, each phrase has `aria-describedby` pointing at its rows, and "Edit text" brings the text field back. Quotes in Japanese are marked `lang="ja"`.
+- **Data**: the draft response has a new `sources` field, one list of `{ start, end }` ranges per row, relative to the trimmed text. Demo mode returns the ranges of the keywords its rules matched; rows it adds itself (project management, testing without a testing keyword, the fallback requirements row) have none. Claude and the local model get `source_quotes` in the schema and one new prompt rule (exact phrases from the request, in its own language). The server looks each quote up, exactly and then ignoring letter case (only when lower-casing keeps positions), and drops quotes it cannot find. Every range passes `validateSpans` before it is returned (`src/lib/draft-sources.ts`): whole numbers inside the text, not empty, at most 300 characters, not splitting a surrogate pair, sorted and merged, at most 5 per row. The browser re-checks that ranges fit the text it sent.
+- **Layout**: the source view and the text field share a fixed 176 px box. The side panel now takes the height of the main column and scrolls inside, so a long draft no longer grows the panel. Measured in Chrome and Edge: the AI panel height (463 px) and the form's position were the same before and after the draft, and hovering every row and phrase caused 0 layout shift. Highlights use a 150 ms color transition (0.01 ms with reduced motion).
+- **Tests**:
+  - New `draft-sources.test.ts` (25): range checks, quote lookup including Japanese text and a lower-casing edge case, keyword ranges, segments, alignment with the sanitised rows, demo ranges for every sample in EN and JA, Claude quotes found, missed and found ignoring case, and the API response.
+  - New `draft-sources.test.tsx` (8): highlighted text, "from" text, `aria-describedby`, hover and focus linking both ways, Japanese, bad ranges ignored, "Edit text" and samples.
+  - Updated expectations in `ai-draft.test.ts` and `local-model.test.ts` for the new `sources` field.
+  - Browser, `i18n-check.cjs` (+2): sources in English (hover, Tab to a phrase, focus a row, no Japanese in the app's own text, "Edit text") and in Japanese.
+  - Browser, `quality-check.cjs` (+4): 150 ms highlight transitions, panel height, form position and hover shift; reduced motion; axe on the source view with a row highlighted, in English and Japanese.
+- **CI finding**: on the first CI run, the new axe check on the source view reported `color-contrast` in both browsers, although it passed locally. The check ran while the 150 ms highlight was still fading in on the slower CI machine. It now waits 400 ms for the steady state, which passes in both browsers on CI, and it prints the failing nodes if it ever fails again.
+- **README media**: `ai-draft.gif` now shows a row lighting up its phrases and a phrase lighting up its row; new `ai-sources.png`; `ai-draft.png` re-taken (fictional sample email, local production build, `docs/evidence/readme-media.cjs`).
+- **Results** (local, Windows 11): **346 / 346** unit and integration tests in 64 suites, line coverage **98.7%** (branch 93.0%, functions 96.1%); type check and production build passed (new-estimate first-load JS 124 → 126 kB); system tests **61 / 61** in Chrome 158 and **61 / 61** in Edge 159 (18 UI, 16 English/Japanese, 26 quality, 1 restart); axe 0 violations, including the source view in both languages.
+
+### Lighthouse on `/estimates/new` (13.8.0, desktop preset, local production builds in demo mode)
+
+The new-estimate page is measured on first load, before a draft. The two builds were served side by side and measured alternately, 3 times each. "Before" is the copy-default branch (#22); "after" is this branch.
+
+| Run | Performance before → after | Accessibility | CLS | LCP before → after | TBT before → after |
+| --- | --- | --- | --- | --- | --- |
+| 1 | 100 → 100 | 100 → 100 | 0.0015 → 0.0015 | 255 → 263 ms | 0 → 0 ms |
+| 2 | 100 → 100 | 100 → 100 | 0.0015 → 0.0015 | 258 → 270 ms | 0 → 0 ms |
+| 3 | 100 → 100 | 100 → 100 | 0.0015 → 0.0015 | 297 → 281 ms | 5 → 1 ms |
+
+An earlier, unpaired baseline run while the PC was busy gave 85–92. As noted in section 16, unpaired Lighthouse numbers on a shared laptop are not comparable.

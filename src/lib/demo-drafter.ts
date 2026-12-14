@@ -7,11 +7,13 @@
 
 import type { Lang } from './i18n'
 import type { Currency } from './currency'
+import { matchSpans, type SourceSpan } from './draft-sources'
 
 type RawDraft = {
   title: string
   client_name: string
-  items: { description: string; quantity: number; unit_price: number }[]
+  /** spans: the words in the request that produced the row (empty for rows the drafter adds itself). */
+  items: { description: string; quantity: number; unit_price: number; spans: SourceSpan[] }[]
   assumptions: string[]
 }
 
@@ -261,30 +263,38 @@ export function demoDraft(text: string, lang: Lang = 'ja', currency: Currency = 
   const items: RawDraft['items'] = []
 
   // Accepts "5 pages", "5-page site" and "5ページ".
-  const pages = firstMatch(text, /([0-9０-９]+)[\s-]*(?:ページ|頁|pages?)/i)
-  if (pages) items.push({ description: TEXT.pages[lang], quantity: pages, unit_price: PAGE_PRICE })
+  const pagesPattern = /([0-9０-９]+)[\s-]*(?:ページ|頁|pages?)/i
+  const pages = firstMatch(text, pagesPattern)
+  if (pages) {
+    items.push({ description: TEXT.pages[lang], quantity: pages, unit_price: PAGE_PRICE, spans: matchSpans(text, pagesPattern).slice(0, 1) })
+  }
 
   for (const rule of RULES) {
     if (rule.pattern.test(text)) {
-      items.push({ description: rule.description[lang], quantity: rule.quantity, unit_price: rule.unit_price })
+      items.push({ description: rule.description[lang], quantity: rule.quantity, unit_price: rule.unit_price, spans: matchSpans(text, rule.pattern) })
     }
   }
 
-  if (/テスト|検証|testing|(?<![A-Za-z])(?:QA|test)(?![A-Za-z])/i.test(text) || items.length >= 3) {
-    items.push({ description: TEXT.testing[lang], quantity: Math.max(2, Math.ceil(items.length / 2)), unit_price: 60_000 })
+  const testing = /テスト|検証|testing|(?<![A-Za-z])(?:QA|test)(?![A-Za-z])/i
+  if (testing.test(text) || items.length >= 3) {
+    // Without a testing keyword the row is the drafter's own addition, so it has no source.
+    items.push({ description: TEXT.testing[lang], quantity: Math.max(2, Math.ceil(items.length / 2)), unit_price: 60_000, spans: matchSpans(text, testing) })
   }
 
-  const months = firstMatch(text, /([0-9０-９]+)\s*(?:ヶ月|か月|カ月|ケ月|months?)/i)
-  if (/保守|運用|maintenance|サポート|support/i.test(text)) {
-    items.push({ description: TEXT.maintenance[lang], quantity: months ?? 12, unit_price: MAINTENANCE_PRICE })
+  const monthsPattern = /([0-9０-９]+)\s*(?:ヶ月|か月|カ月|ケ月|months?)/i
+  const months = firstMatch(text, monthsPattern)
+  const maintenance = /保守|運用|maintenance|サポート|support/i
+  if (maintenance.test(text)) {
+    const spans = [...matchSpans(text, maintenance), ...(months ? matchSpans(text, monthsPattern).slice(0, 1) : [])]
+    items.push({ description: TEXT.maintenance[lang], quantity: months ?? 12, unit_price: MAINTENANCE_PRICE, spans })
   }
 
   const recognised = items.map((i) => i.description)
   if (items.length === 0) {
-    items.push({ description: TEXT.requirements[lang], quantity: 3, unit_price: 80_000 })
+    items.push({ description: TEXT.requirements[lang], quantity: 3, unit_price: 80_000, spans: [] })
   } else {
     const work = items.reduce((sum, item) => sum + item.quantity * item.unit_price, 0)
-    items.push({ description: TEXT.pm[lang], quantity: 1, unit_price: Math.round((work * PM_RATE) / 1000) * 1000 })
+    items.push({ description: TEXT.pm[lang], quantity: 1, unit_price: Math.round((work * PM_RATE) / 1000) * 1000, spans: [] })
   }
 
   // The real gaps first, then the demo notice (the list is capped at 10 when sanitised).

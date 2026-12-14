@@ -251,8 +251,18 @@ const chromeText = (page) =>
     await page.getByRole('button', { name: sampleLabel }).click()
     await page.getByRole('button', { name: runLabel, exact: true }).click()
     await page.locator('.ai-result').waitFor()
-    return { result: await page.locator('.ai-result').innerText() }
+    // Quotes from the pasted text keep its language and are marked lang="ja"; the app's own text is checked.
+    const result = await page.locator('.ai-result').evaluate((el) => {
+      const copy = el.cloneNode(true)
+      copy.querySelectorAll('[lang="ja"]').forEach((n) => n.remove())
+      document.body.appendChild(copy)
+      const text = copy.innerText
+      copy.remove()
+      return text
+    })
+    return { result }
   }
+  const activeMarks = () => page.locator('mark.ai-mark.is-active').allInnerTexts()
 
   await test('AI draft (demo) writes English line items in English mode', async () => {
     const { result } = await draftFromSample('Example: App requirements (JA)', 'Draft line items')
@@ -272,6 +282,53 @@ const chromeText = (page) =>
     assert.match(result, /\d+件の明細をフォームに入れました/)
     const items = await page.getByLabel(/^明細 \d+ 品目名$/).evaluateAll((els) => els.map((e) => e.value))
     assert.ok(items.some((v) => v.startsWith('データ移行')), JSON.stringify(items))
+    await toggle('EN').click()
+  })
+
+  await test('AI draft sources (English): phrases highlighted, rows and phrases linked by hover and keyboard', async () => {
+    await draftFromSample('Example: English request', 'Draft line items')
+    const region = page.getByRole('region', { name: 'Your text, with the phrases behind each row highlighted' })
+    await region.waitFor()
+    const marks = await page.locator('mark.ai-mark').allInnerTexts()
+    assert.ok(marks.includes('Stripe'), JSON.stringify(marks))
+    assert.ok(marks.includes('8 pages'), JSON.stringify(marks))
+    const row = (name) => page.locator('li.ai-source-item').filter({ hasText: name })
+    assert.match(await row('Payment integration').innerText(), /from: “Stripe”, “payment”/)
+    assert.match(await row('Project management').innerText(), /no exact source in the text/)
+    // Hover a row: its phrases light up.
+    await row('Payment integration').hover()
+    assert.deepEqual((await activeMarks()).sort(), ['Stripe', 'payment'].sort())
+    // Keyboard: Tab from the text box reaches the first phrase, which lights up its row.
+    await region.focus()
+    await page.keyboard.press('Tab')
+    const focused = await page.evaluate(() => document.activeElement.textContent)
+    assert.equal(await page.evaluate(() => document.activeElement.tagName), 'MARK')
+    const describedBy = await page.evaluate(() => document.activeElement.getAttribute('aria-describedby'))
+    assert.ok(describedBy, 'the phrase names its rows')
+    assert.ok(await page.locator('li.ai-source-item.is-active').count() >= 1, `no row lit for ${focused}`)
+    // Focusing a row lights its phrase.
+    await row('Page production').focus()
+    assert.deepEqual(await activeMarks(), ['8 pages'])
+    const text = await chromeText(page)
+    assert.doesNotMatch(text, CJK, text)
+    await page.screenshot({ path: path.join(out, 'i18n-ai-sources-en.png') })
+    await page.getByRole('button', { name: 'Edit text' }).click()
+    assert.match(await page.getByLabel('Project description or email').inputValue(), /Stripe payment/)
+  })
+
+  await test('AI draft sources (Japanese): 根拠 labels and highlighted Japanese phrases', async () => {
+    await page.goto(base + '/estimates/new')
+    await toggle('日本語').click()
+    await page.getByRole('button', { name: '例: 問い合わせメール' }).click()
+    await page.getByRole('button', { name: '明細を下書きする', exact: true }).click()
+    await page.getByRole('region', { name: '入力した文章（各行の根拠を強調表示）' }).waitFor()
+    const pageRow = page.locator('li.ai-source-item').filter({ hasText: 'ページ制作' })
+    assert.match(await pageRow.innerText(), /根拠：「\d+ページ」/)
+    assert.match(await page.locator('li.ai-source-item').filter({ hasText: 'プロジェクト管理' }).innerText(), /本文に該当する箇所なし/)
+    await pageRow.hover()
+    const lit = await activeMarks()
+    assert.ok(lit.length >= 1 && lit.every((m) => /ページ/.test(m)), JSON.stringify(lit))
+    await page.screenshot({ path: path.join(out, 'i18n-ai-sources-ja.png') })
     await toggle('EN').click()
   })
 
