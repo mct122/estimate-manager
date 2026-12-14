@@ -1,5 +1,5 @@
 import type { ApiErrorCode } from './api-errors'
-import { isLang, type Lang } from './i18n'
+import { DEFAULT_LANG, isLang, type Lang } from './i18n'
 import { isCurrency, taxLines, type Currency } from './currency'
 import { isPaymentTerms, isValidDays, type PaymentTerms } from './estimate-terms'
 
@@ -154,18 +154,18 @@ export function parseEstimateId(value: string): number | null {
 
 /**
  * Title prefix for a copy, in the language of the UI that asked for it.
- * Callers that send no language keep the original Japanese prefix.
+ * Only lang=ja gets the Japanese prefix; no language or an unknown one gets English.
  */
 export const COPY_PREFIX: Record<Lang, string> = { en: 'Copy of ', ja: '[複製] ' }
 
-/** Reads `lang` from a duplicate request body; anything else means the original (Japanese) prefix. */
+/** Reads `lang` from a duplicate request body; anything but `ja` means English (the app's default language). */
 export function copyLang(body: unknown): Lang {
   const lang = body && typeof body === 'object' ? (body as Record<string, unknown>).lang : undefined
-  return isLang(lang) ? lang : 'ja'
+  return isLang(lang) ? lang : DEFAULT_LANG
 }
 
 /** Keep the copy label within the existing 200 UTF-16-unit title limit. */
-export function duplicateTitle(title: string, lang: Lang = 'ja'): string {
+export function duplicateTitle(title: string, lang: Lang = DEFAULT_LANG): string {
   let result = ''
   for (const character of COPY_PREFIX[lang] + title) {
     if (result.length + character.length > 200) break
