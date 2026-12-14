@@ -922,10 +922,16 @@ select:focus-visible {
   color: #1e3a8a;
   margin-bottom: 10px;
 }
+/* Flex, not a fixed 3-column grid: long Japanese amounts ("27,552 カナダドル")
+   move a figure to the next line instead of breaking it in two. */
 .summary-stats {
-  display: grid;
-  grid-template-columns: repeat(3, 1fr);
-  gap: 12px;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px 24px;
+}
+.summary-stats > div {
+  flex: 1 1 0;
+  min-width: max-content;
 }
 .summary-stats dt {
   font-size: 12px;
@@ -937,6 +943,7 @@ select:focus-visible {
   font-weight: 700;
   color: #111827;
   font-variant-numeric: tabular-nums;
+  white-space: nowrap;
 }
 .summary-sub {
   font-size: 12px;
@@ -949,4 +956,56 @@ select:focus-visible {
 }
 @media print {
   .summary { display: none !important; }
+}
+
+/* ========== Sorting and pages (review round 5) ========== */
+.sort-button {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  background: none;
+  border: none;
+  padding: 2px 0;
+  font: inherit;
+  color: inherit;
+  text-transform: inherit;
+  letter-spacing: inherit;
+  cursor: pointer;
+}
+.sort-button:hover,
+.sort-button.active {
+  color: #1d4ed8;
+}
+.sort-button:focus-visible {
+  outline: 2px solid #2563eb;
+  outline-offset: 2px;
+  border-radius: 2px;
+}
+.sort-icon {
+  font-size: 10px;
+  color: #6b7280;
+}
+.sort-button.active .sort-icon {
+  color: #1d4ed8;
+}
+.pager {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: center;
+  gap: 12px;
+  margin-top: 16px;
+}
+.pager-count,
+.pager-page {
+  font-size: 13px;
+  color: #4b5563;
+}
+.pager-buttons {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+@media print {
+  .pager { display: none !important; }
 }

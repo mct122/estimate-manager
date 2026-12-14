@@ -193,6 +193,9 @@ export default function getDb(): DatabaseSync {
 
     CREATE INDEX IF NOT EXISTS idx_estimate_items_estimate_id
       ON estimate_items(estimate_id);
+
+    CREATE INDEX IF NOT EXISTS idx_estimates_created_at
+      ON estimates(created_at, id);
   `)
     addCurrencyColumn(db)
     addPstColumn(db)

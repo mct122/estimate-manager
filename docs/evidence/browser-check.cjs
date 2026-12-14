@@ -238,7 +238,8 @@ let browser
     await page.unroute('**/api/estimates')
   })
   await test('list failure is distinct from empty results and retry works', async () => {
-    await page.route('**/api/estimates', (route) =>
+    // The list always asks for a page (?sort=...&page=...), so match the query.
+    await page.route('**/api/estimates?*', (route) =>
       route.fulfill({
         status: 503,
         contentType: 'application/json',
@@ -248,7 +249,7 @@ let browser
     await page.goto(base + '/')
     await page.locator('.feedback-error[role=alert]').waitFor()
     assert.equal(await page.locator('.empty-state').count(), 0)
-    await page.unroute('**/api/estimates')
+    await page.unroute('**/api/estimates?*')
     await page.getByRole('button', { name: '再試行', exact: true }).click()
     await page.locator('.table-wrap').waitFor()
   })
