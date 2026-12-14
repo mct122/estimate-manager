@@ -26,6 +26,8 @@ export type EstimateRow = {
   total_amount: number
   created_at: string
   updated_at: string
+  /** When the status last became "won" (UTC ISO). Null unless won. */
+  won_at: string | null
 }
 
 export type ItemRow = {
@@ -107,6 +109,17 @@ export function addPstColumn(db: DatabaseSync): void {
 }
 
 /**
+ * Adds won_at (when an estimate was won) to older databases. Estimates that
+ * are already won get their last update time, the best record we have.
+ */
+export function addWonAtColumn(db: DatabaseSync): void {
+  const columns = db.prepare('PRAGMA table_info(estimates)').all() as { name: string }[]
+  if (columns.length === 0 || columns.some((c) => c.name === 'won_at')) return
+  db.exec('ALTER TABLE estimates ADD COLUMN won_at TEXT')
+  db.exec("UPDATE estimates SET won_at = updated_at WHERE status = 'won'")
+}
+
+/**
  * Returns the singleton DatabaseSync instance.
  * Initialises the DB (DDL + PRAGMA) on first call.
  * Using lazy init avoids DB lock errors at Next.js build time.
@@ -158,7 +171,8 @@ export default function getDb(): DatabaseSync {
       total_amount INTEGER  NOT NULL DEFAULT 0
                             CHECK(total_amount >= 0),
       created_at   TEXT     NOT NULL DEFAULT (strftime('%Y-%m-%dT%H:%M:%SZ', 'now')),
-      updated_at   TEXT     NOT NULL DEFAULT (strftime('%Y-%m-%dT%H:%M:%SZ', 'now'))
+      updated_at   TEXT     NOT NULL DEFAULT (strftime('%Y-%m-%dT%H:%M:%SZ', 'now')),
+      won_at       TEXT
     );
 
     CREATE TABLE IF NOT EXISTS estimate_items (
@@ -182,6 +196,7 @@ export default function getDb(): DatabaseSync {
   `)
     addCurrencyColumn(db)
     addPstColumn(db)
+    addWonAtColumn(db)
 
     if (process.env.SEED_SAMPLE_DATA === '1' || process.env.VERCEL === '1') {
       seedSampleData(db)

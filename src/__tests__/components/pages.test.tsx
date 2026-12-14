@@ -79,6 +79,61 @@ describe('Estimate list page', () => {
     assert.equal(new URL(calls.at(-1)!.url, 'http://localhost').searchParams.get('currency'), null);
   });
 
+  it('shows a pipeline summary per currency above the list', async () => {
+    const summary = [
+      { currency: 'CAD', month: '2026-12', won_this_month: { amount: 27552, count: 1 }, pending: { amount: 15173, count: 1 }, won_count: 2, lost_count: 1, win_rate: 67 },
+      { currency: 'JPY', month: '2026-12', won_this_month: { amount: 0, count: 0 }, pending: { amount: 0, count: 0 }, won_count: 0, lost_count: 0, win_rate: null },
+    ];
+    const calls = fakeFetch((url) => json(url.startsWith('/api/estimates/summary') ? summary : rows));
+    render(wrap(<HomePage />));
+    await settle();
+    const section = screen.getByRole('region', { name: 'Pipeline summary' });
+    const cad = within(section).getByRole('article', { name: 'Pipeline summary: CAD (CA$)' });
+    assert.ok(cad.textContent!.includes('Won this month'));
+    assert.ok(cad.textContent!.includes('CA$27,552'));
+    assert.ok(cad.textContent!.includes('Awaiting reply'));
+    assert.ok(cad.textContent!.includes('CA$15,173'));
+    assert.ok(cad.textContent!.includes('67%'));
+    assert.ok(cad.textContent!.includes('2 won of 3 decided'));
+    const jpy = within(section).getByRole('article', { name: 'Pipeline summary: JPY (¥)' });
+    assert.ok(jpy.textContent!.includes('¥0'));
+    assert.ok(jpy.textContent!.includes('—'));
+    assert.ok(jpy.textContent!.includes('Nothing decided yet'));
+    assert.ok(
+      section.compareDocumentPosition(screen.getByRole('table')) & Node.DOCUMENT_POSITION_FOLLOWING,
+      'the summary sits above the table',
+    );
+    fireEvent.change(screen.getByLabelText('Currency'), { target: { value: 'CAD' } });
+    await settle();
+    const summaryCalls = calls.filter((c) => c.url.startsWith('/api/estimates/summary'));
+    assert.equal(summaryCalls.at(-1)!.url, '/api/estimates/summary?currency=CAD');
+    fireEvent.click(screen.getByRole('button', { name: 'Sent' }));
+    await settle();
+    assert.equal(
+      calls.filter((c) => c.url.startsWith('/api/estimates/summary')).length,
+      summaryCalls.length,
+      'the status filter narrows the table, not the summary',
+    );
+  });
+
+  it('hides the summary when its request fails, and shows it in Japanese', async () => {
+    fakeFetch((url) => (url.startsWith('/api/estimates/summary') ? json({ error: 'x' }, 500) : json(rows)));
+    render(wrap(<HomePage />));
+    await settle();
+    assert.equal(screen.queryByRole('region', { name: 'Pipeline summary' }), null);
+    assert.ok(screen.getByRole('table'), 'the list still works');
+    cleanup();
+    localStorage.setItem('lang', 'ja');
+    const summary = [{ currency: 'JPY', month: '2026-12', won_this_month: { amount: 11000, count: 1 }, pending: { amount: 0, count: 0 }, won_count: 1, lost_count: 1, win_rate: 50 }];
+    fakeFetch((url) => json(url.startsWith('/api/estimates/summary') ? summary : rows));
+    render(wrap(<HomePage />));
+    await settle();
+    const section = screen.getByRole('region', { name: '案件の状況' });
+    assert.ok(section.textContent!.includes('今月の受注'));
+    assert.ok(section.textContent!.includes('11,000 円'));
+    assert.ok(section.textContent!.includes('結果が出た2件中 1件受注'));
+  });
+
   it('leads with the AI draft call to action', async () => {
     fakeFetch(() => json(rows));
     render(wrap(<HomePage />));

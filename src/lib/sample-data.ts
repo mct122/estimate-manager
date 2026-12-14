@@ -12,6 +12,8 @@ export const SAMPLES: {
   currency: Currency
   /** BC PST on this estimate (goods / prewritten software), 0 if none. */
   pst?: number
+  /** For won samples: how many days ago the deal was won (0 = today). */
+  wonDaysAgo?: number
   notes: string | null
   items: [string, number, number][]
 }[] = [
@@ -78,7 +80,46 @@ export const SAMPLES: {
       ['ページ制作（ページ）', 6, 30000],
     ],
   },
+  {
+    title: 'Online booking for a physio clinic',
+    client_name: 'Kitsilano Physio Clinic',
+    status: 'won',
+    currency: 'CAD',
+    // Won last month: counts toward the win rate, not "won this month".
+    wonDaysAgo: 40,
+    notes: 'Prices in CAD, GST 5%',
+    items: [
+      ['Booking flow design (person-days)', 3, 750],
+      ['Calendar integration (person-days)', 4, 850],
+      ['Testing and QA (person-days)', 2, 700],
+    ],
+  },
+  {
+    title: 'Loyalty app prototype',
+    client_name: 'Granville Fitness Studio',
+    status: 'lost',
+    currency: 'CAD',
+    notes: 'Client paused the project',
+    items: [
+      ['Prototype design (person-days)', 4, 750],
+      ['Clickable prototype (person-days)', 3, 800],
+    ],
+  },
+  {
+    title: 'Inventory dashboard upgrade',
+    client_name: 'Sakura Foods Co.',
+    status: 'won',
+    currency: 'JPY',
+    notes: 'Prices in JPY, consumption tax 10%',
+    items: [
+      ['Dashboard redesign (person-days)', 4, 70000],
+      ['CSV import (person-days)', 3, 70000],
+    ],
+  },
 ]
+
+const DAY_MS = 24 * 60 * 60 * 1000
+const iso = (time: number) => new Date(time).toISOString().replace(/\.\d{3}Z$/, 'Z')
 
 /** Insert demo estimates once, only into an empty database. */
 export function seedSampleData(db: DatabaseSync): number {
@@ -86,8 +127,9 @@ export function seedSampleData(db: DatabaseSync): number {
   if (row.n > 0) return 0
 
   const insertEstimate = db.prepare(
-    'INSERT INTO estimates (title, client_name, status, currency, tax_rate, pst_rate, notes, total_amount) VALUES (?, ?, ?, ?, ?, ?, ?, ?)',
+    'INSERT INTO estimates (title, client_name, status, currency, tax_rate, pst_rate, notes, total_amount, created_at, updated_at, won_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)',
   )
+  const now = Date.now()
   const insertItem = db.prepare(
     'INSERT INTO estimate_items (estimate_id, description, quantity, unit_price, amount) VALUES (?, ?, ?, ?, ?)',
   )
@@ -98,8 +140,12 @@ export function seedSampleData(db: DatabaseSync): number {
       const taxRate = defaultTaxRate(sample.currency)
       const pst = sample.pst ?? 0
       const total = taxLines(subtotal, taxRate, pst).total_amount
+      const daysAgo = sample.wonDaysAgo ?? 0
+      // An older win was also created earlier, so the dates stay in order.
+      const created = iso(now - (daysAgo > 0 ? daysAgo + 7 : 0) * DAY_MS)
+      const wonAt = sample.status === 'won' ? iso(now - daysAgo * DAY_MS) : null
       const id = Number(
-        insertEstimate.run(sample.title, sample.client_name, sample.status, sample.currency, taxRate, pst, sample.notes, total)
+        insertEstimate.run(sample.title, sample.client_name, sample.status, sample.currency, taxRate, pst, sample.notes, total, created, wonAt ?? created, wonAt)
           .lastInsertRowid,
       )
       for (const [description, quantity, unitPrice] of sample.items) {

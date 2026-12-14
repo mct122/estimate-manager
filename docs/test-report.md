@@ -101,3 +101,11 @@ Changes after an external portfolio review, re-verified the same way:
 - **Currency filter**: `GET /api/estimates?currency=CAD|JPY` (400 for anything else) and an "All currencies / CAD / JPY" select on the list.
 - **BC PST**: `pst_rate` column (0-100, default 0, added automatically to older databases). CAD estimates can add PST as its own line; GST and PST are rounded separately, as printed. Updates without `pst_rate` keep the saved one; duplicates copy it. The form explains that PST covers goods and prewritten software and most services are exempt. One demo sample includes software licences with PST 7%.
 - **Results** (local, Windows 11): 200 / 200 unit and integration tests, line coverage 97.7% (branch 91.4%); system tests 45 / 45 in Chrome and 45 / 45 in Edge (the CAD browser check now also covers PST and the currency filter).
+
+## 11. Review round 4 (2026-12-14)
+
+- **Pipeline summary above the list**: one card per currency with won this month, awaiting reply (sent) and win rate (won / (won + lost), shown as "—" until something is decided). Amounts include tax and are never added across currencies. `GET /api/estimates/summary` (optional `?currency=CAD|JPY`, 400 otherwise). The list's currency filter also narrows the summary; status and search do not.
+- **Win date**: new `won_at` column, set when the status becomes won, kept if "won" is chosen again, cleared if the status changes back. Older databases get the column automatically and already-won estimates take their last update time. "This month" is the UTC calendar month.
+- **Demo data**: three more fictional samples (a CAD win from last month, a CAD loss, a JPY win) so the summary shows a real mix: CAD 67% (2 of 3 decided), JPY 50% (1 of 2).
+- **Tests**: `summary.test.ts` (win rate, month boundary, per-currency totals, won_at rules, filter, 400, migration backfill), two list-page component tests (layout, filter behaviour, failure hides only the summary, Japanese), and a browser check that the summary updates after a status change without a reload.
+- **Results** (local, Windows 11): 210 / 210 unit and integration tests, line coverage 98.1% (branch 91.3%); system tests 46 / 46 in Chrome and 46 / 46 in Edge (17 UI, 10 English/Japanese and currency, 18 quality, 1 restart).

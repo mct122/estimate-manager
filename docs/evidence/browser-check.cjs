@@ -108,6 +108,20 @@ let browser
       'won',
     )
   })
+  await test('pipeline summary shows the new win without a reload', async () => {
+    const [jpy] = await (
+      await api.get(base + '/api/estimates/summary?currency=JPY')
+    ).json()
+    assert.ok(jpy.won_this_month.amount >= 686, 'the win counts this month')
+    const summary = page.getByRole('region', { name: '案件の状況' })
+    await summary
+      .getByText(jpy.won_this_month.amount.toLocaleString('ja-JP') + ' 円', {
+        exact: true,
+      })
+      .first()
+      .waitFor()
+    await summary.getByText(jpy.win_rate + '%', { exact: true }).first().waitFor()
+  })
   await test('duplicate is single-flight and resets to draft', async () => {
     await page.goto(base + '/estimates/' + id)
     await page.locator('.estimate-preview').waitFor()

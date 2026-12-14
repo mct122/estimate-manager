@@ -884,3 +884,69 @@ select:focus-visible {
   font-size: 13px;
   background: #fff;
 }
+
+/* ========== Pipeline summary (review round 4) ==========
+   One card per currency: won this month, awaiting reply, win rate. */
+.summary {
+  margin-bottom: 20px;
+}
+.summary-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 4px 12px;
+  margin-bottom: 10px;
+}
+.summary-title {
+  font-size: 16px;
+  color: #111827;
+}
+.summary-note {
+  font-size: 12px;
+  color: #4b5563;
+}
+.summary-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(320px, 1fr));
+  gap: 16px;
+}
+.summary-card {
+  background: #fff;
+  border: 1px solid #e5e7eb;
+  border-radius: 8px;
+  padding: 16px 20px;
+}
+.summary-currency {
+  font-size: 13px;
+  font-weight: 700;
+  color: #1e3a8a;
+  margin-bottom: 10px;
+}
+.summary-stats {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 12px;
+}
+.summary-stats dt {
+  font-size: 12px;
+  color: #4b5563;
+  margin-bottom: 4px;
+}
+.summary-value {
+  font-size: 20px;
+  font-weight: 700;
+  color: #111827;
+  font-variant-numeric: tabular-nums;
+}
+.summary-sub {
+  font-size: 12px;
+  color: #4b5563;
+  margin-top: 2px;
+}
+@media (max-width: 640px) {
+  .summary-grid { grid-template-columns: 1fr; }
+  .summary-value { font-size: 17px; }
+}
+@media print {
+  .summary { display: none !important; }
+}
