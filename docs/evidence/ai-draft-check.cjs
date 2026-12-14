@@ -25,8 +25,7 @@ const shots = path.join(outDir, '..', 'screenshots')
   await page.screenshot({ path: path.join(shots, 'demo-list.png'), fullPage: true })
 
   for (let sample = 0; sample < 3; sample++) {
-    await page.goto(base + '/invoices/new')
-    await page.getByRole('button', { name: /明細をAIで下書き/ }).click()
+    await page.goto(base + '/estimates/new')
     const sampleButton = page.locator('.ai-samples button').nth(sample)
     const label = (await sampleButton.textContent()).replace(/^例: /, '')
     await sampleButton.click()

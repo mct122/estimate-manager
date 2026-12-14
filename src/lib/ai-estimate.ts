@@ -147,7 +147,7 @@ function cut(value: unknown, max: number): string {
 }
 
 /**
- * Force any draft (from Claude or the demo drafter) into values the invoice
+ * Force any draft (from Claude or the demo drafter) into values the estimate
  * form and API accept: trimmed text within the column limits, whole-number
  * quantities >= 1 and prices >= 0, at most MAX_ITEMS rows.
  */

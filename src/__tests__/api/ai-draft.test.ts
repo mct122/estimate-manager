@@ -20,7 +20,7 @@ import {
 } from '../../lib/ai-estimate';
 import { demoDraft } from '../../lib/demo-drafter';
 import { SAMPLE_REQUESTS } from '../../lib/sample-requests';
-import { validateBody } from '../../lib/invoice-validation';
+import { validateBody } from '../../lib/estimate-validation';
 import { GET as draftMode, POST as draftRoute } from '../../app/api/estimates/draft/route';
 
 const req = (body: unknown, raw = false) => new NextRequest('http://localhost/api/estimates/draft', {
@@ -130,7 +130,7 @@ describe('demo drafter', () => {
     assert.equal(pm.unit_price, Math.round(work * 0.1 / 1000) * 1000);
   });
   for (const sample of SAMPLE_REQUESTS) {
-    it(`produces a draft the invoice API accepts: ${sample.label}`, () => {
+    it(`produces a draft the estimate API accepts: ${sample.label}`, () => {
       const draft = sanitizeDraft(demoDraft(sample.text));
       const result = validateBody({ title: draft.title, client_name: draft.client_name || '未設定', tax_rate: 10, items: draft.items });
       assert.ok('data' in result, JSON.stringify(result));
@@ -255,10 +255,10 @@ describe('draft language', () => {
 describe('demo database', () => {
   let db: typeof import('../../lib/db');
   before(async () => { db = await import('../../lib/db'); });
-  it('seeds fictional sample invoices into an empty database once', async () => {
+  it('seeds fictional sample estimates into an empty database once', async () => {
     const { seedSampleData, SAMPLES } = await import('../../lib/sample-data');
     const conn = db.default();
-    const count = (conn.prepare('SELECT COUNT(*) AS n FROM invoices').get() as { n: number }).n;
+    const count = (conn.prepare('SELECT COUNT(*) AS n FROM estimates').get() as { n: number }).n;
     assert.equal(count, SAMPLES.length);
     assert.equal(seedSampleData(conn), 0);
     // English-first demo data, with one Japanese estimate to show both languages.
@@ -267,14 +267,14 @@ describe('demo database', () => {
     assert.deepEqual(new Set(SAMPLES.map((s) => s.status)), new Set(['draft', 'sent', 'won', 'lost']));
     for (const sample of SAMPLES) assert.ok('data' in validateBody({ ...sample, tax_rate: 10, items: sample.items.map(([description, quantity, unit_price]) => ({ description, quantity, unit_price })) }), sample.title);
     for (const id of SAMPLES.map((_, i) => i + 1)) {
-      const invoice = db.getInvoiceWithItems(id)!;
-      assert.equal(invoice.total_amount, invoice.subtotal + invoice.tax_amount);
+      const estimate = db.getEstimateWithItems(id)!;
+      assert.equal(estimate.total_amount, estimate.subtotal + estimate.tax_amount);
     }
   });
-  it('saves a demo draft through the normal invoice API', async () => {
-    const { POST } = await import('../../app/api/invoices/route');
+  it('saves a demo draft through the normal estimate API', async () => {
+    const { POST } = await import('../../app/api/estimates/route');
     const { draft } = await (await draftRoute(req({ text: SAMPLE_REQUESTS[0].text }))).json();
-    const response = await POST(new NextRequest('http://localhost/api/invoices', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ title: draft.title, client_name: draft.client_name, tax_rate: 10, items: draft.items }) }));
+    const response = await POST(new NextRequest('http://localhost/api/estimates', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ title: draft.title, client_name: draft.client_name, tax_rate: 10, items: draft.items }) }));
     assert.equal(response.status, 201);
     const saved = await response.json();
     assert.equal(saved.items.length, draft.items.length);

@@ -37,7 +37,7 @@ async function start() {
   for (let n = 0; n < 300; n++) {
     if (child.exitCode !== null) throw new Error(`App exited: ${output}`)
     try {
-      if ((await fetch(base + '/api/invoices')).ok) return
+      if ((await fetch(base + '/api/estimates')).ok) return
     } catch {}
     await new Promise((resolve) => setTimeout(resolve, 100))
   }
@@ -90,9 +90,9 @@ async function stop() {
         cwd: temp,
         env: {
           ...process.env,
-          INVOICE_BROWSER_TESTS: 'synthetic-only',
-          INVOICE_TEST_BASE_URL: base,
-          INVOICE_EVIDENCE_DIR: evidence,
+          ESTIMATE_BROWSER_TESTS: 'synthetic-only',
+          ESTIMATE_TEST_BASE_URL: base,
+          ESTIMATE_EVIDENCE_DIR: evidence,
           PLAYWRIGHT_MODULE: path.join(root, 'node_modules/playwright'),
           AXE_MODULE: path.join(root, 'node_modules/@axe-core/playwright'),
         },
@@ -106,24 +106,24 @@ async function stop() {
     })
     if (code !== 0) throw new Error(`Browser checks failed: ${script}`)
   }
-  const before = await (await fetch(base + '/api/invoices')).json()
+  const before = await (await fetch(base + '/api/estimates')).json()
   await stop()
   await start()
-  const after = await (await fetch(base + '/api/invoices')).json()
+  const after = await (await fetch(base + '/api/estimates')).json()
   assert.deepEqual(after, before)
   fs.writeFileSync(
     path.join(temp, 'restart-result.json'),
     JSON.stringify(
       {
         passed: true,
-        invoiceCount: after.length,
+        estimateCount: after.length,
         date: new Date().toISOString(),
       },
       null,
       2,
     ),
   )
-  console.log('PASS independent-process restart preserves invoices')
+  console.log('PASS independent-process restart preserves estimates')
   console.log(`Evidence retained: ${temp}`)
 })()
   .catch((e) => {

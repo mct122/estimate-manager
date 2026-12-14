@@ -1,5 +1,5 @@
 import type { DatabaseSync } from 'node:sqlite'
-import type { InvoiceStatus } from './db'
+import type { EstimateStatus } from './db'
 
 // Fictional companies and amounts for the public demo. Not customer data.
 // English first (the app opens in English); one Japanese estimate shows that
@@ -7,7 +7,7 @@ import type { InvoiceStatus } from './db'
 export const SAMPLES: {
   title: string
   client_name: string
-  status: InvoiceStatus
+  status: EstimateStatus
   notes: string | null
   items: [string, number, number][]
 }[] = [
@@ -69,16 +69,16 @@ export const SAMPLES: {
   },
 ]
 
-/** Insert demo invoices once, only into an empty database. */
+/** Insert demo estimates once, only into an empty database. */
 export function seedSampleData(db: DatabaseSync): number {
-  const row = db.prepare('SELECT COUNT(*) AS n FROM invoices').get() as { n: number }
+  const row = db.prepare('SELECT COUNT(*) AS n FROM estimates').get() as { n: number }
   if (row.n > 0) return 0
 
-  const insertInvoice = db.prepare(
-    'INSERT INTO invoices (title, client_name, status, tax_rate, notes, total_amount) VALUES (?, ?, ?, 10, ?, ?)',
+  const insertEstimate = db.prepare(
+    'INSERT INTO estimates (title, client_name, status, tax_rate, notes, total_amount) VALUES (?, ?, ?, 10, ?, ?)',
   )
   const insertItem = db.prepare(
-    'INSERT INTO invoice_items (invoice_id, description, quantity, unit_price, amount) VALUES (?, ?, ?, ?, ?)',
+    'INSERT INTO estimate_items (estimate_id, description, quantity, unit_price, amount) VALUES (?, ?, ?, ?, ?)',
   )
   db.exec('BEGIN')
   try {
@@ -86,7 +86,7 @@ export function seedSampleData(db: DatabaseSync): number {
       const subtotal = sample.items.reduce((sum, [, q, p]) => sum + q * p, 0)
       const total = subtotal + Math.round(subtotal * 0.1)
       const id = Number(
-        insertInvoice.run(sample.title, sample.client_name, sample.status, sample.notes, total).lastInsertRowid,
+        insertEstimate.run(sample.title, sample.client_name, sample.status, sample.notes, total).lastInsertRowid,
       )
       for (const [description, quantity, unitPrice] of sample.items) {
         insertItem.run(id, description, quantity, unitPrice, quantity * unitPrice)

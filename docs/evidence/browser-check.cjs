@@ -1,18 +1,18 @@
-if (process.env.INVOICE_BROWSER_TESTS !== 'synthetic-only')
+if (process.env.ESTIMATE_BROWSER_TESTS !== 'synthetic-only')
   throw new Error(
-    'Use only a new isolated app copy with an empty synthetic database. Set INVOICE_BROWSER_TESTS=synthetic-only after checking the target.',
+    'Use only a new isolated app copy with an empty synthetic database. Set ESTIMATE_BROWSER_TESTS=synthetic-only after checking the target.',
   )
 const { chromium } = require(process.env.PLAYWRIGHT_MODULE || 'playwright')
 const fs = require('fs'),
   path = require('path'),
   assert = require('assert/strict')
 const out =
-  process.env.INVOICE_EVIDENCE_DIR || path.join(__dirname, 'generated')
+  process.env.ESTIMATE_EVIDENCE_DIR || path.join(__dirname, 'generated')
 fs.mkdirSync(out, { recursive: true })
-const base = process.env.INVOICE_TEST_BASE_URL
+const base = process.env.ESTIMATE_TEST_BASE_URL
 if (!base || !/^http:\/\/127\.0\.0\.1:\d+$/.test(base))
   throw new Error(
-    'Set INVOICE_TEST_BASE_URL to the explicitly isolated loopback app URL.',
+    'Set ESTIMATE_TEST_BASE_URL to the explicitly isolated loopback app URL.',
   )
 let browser
 ;(async () => {
@@ -56,7 +56,7 @@ let browser
   // This script targets the explicitly isolated validation app. It never clears a database.
   let id
   await test('create via browser and round 333 at 3% to 343', async () => {
-    await page.goto(base + '/invoices/new')
+    await page.goto(base + '/estimates/new')
     await page.getByLabel('案件名').fill(body.title)
     await page.getByLabel(/^顧客名/).fill(body.client_name)
     await page.getByLabel('税率').fill('3')
@@ -72,7 +72,7 @@ let browser
     const rows = await (
       await api.get(
         base +
-          '/api/invoices?client_name=' +
+          '/api/estimates?client_name=' +
           encodeURIComponent(body.client_name),
       )
     ).json()
@@ -81,14 +81,14 @@ let browser
     assert.equal(inv.total_amount, 343)
   })
   await test('edit recalculates total and retains sent status', async () => {
-    await api.patch(base + '/api/invoices/' + id + '/status', {
+    await api.patch(base + '/api/estimates/' + id + '/status', {
       data: { status: 'sent' },
     })
-    await page.goto(base + '/invoices/' + id + '/edit')
+    await page.goto(base + '/estimates/' + id + '/edit')
     await page.getByLabel('明細 1 数量', { exact: true }).fill('2')
     await page.getByRole('button', { name: '更新する', exact: true }).click()
     await page.waitForURL(base + '/')
-    const inv = await (await api.get(base + '/api/invoices/' + id)).json()
+    const inv = await (await api.get(base + '/api/estimates/' + id)).json()
     assert.equal(inv.total_amount, 686)
     assert.equal(inv.status, 'sent')
   })
@@ -104,15 +104,15 @@ let browser
       .getByText(body.title, { exact: true })
       .waitFor({ state: 'detached' })
     assert.equal(
-      (await (await api.get(base + '/api/invoices/' + id)).json()).status,
+      (await (await api.get(base + '/api/estimates/' + id)).json()).status,
       'won',
     )
   })
   await test('duplicate is single-flight and resets to draft', async () => {
-    await page.goto(base + '/invoices/' + id)
-    await page.locator('.invoice-preview').waitFor()
+    await page.goto(base + '/estimates/' + id)
+    await page.locator('.estimate-preview').waitFor()
     let calls = 0
-    await page.route('**/api/invoices/' + id + '/duplicate', async (route) => {
+    await page.route('**/api/estimates/' + id + '/duplicate', async (route) => {
       calls++
       await new Promise((r) => setTimeout(r, 400))
       await route.continue()
@@ -124,11 +124,11 @@ let browser
     })
     await page.waitForURL(base + '/')
     assert.equal(calls, 1)
-    await page.unroute('**/api/invoices/' + id + '/duplicate')
+    await page.unroute('**/api/estimates/' + id + '/duplicate')
     const copies = await (
       await api.get(
         base +
-          '/api/invoices?client_name=' +
+          '/api/estimates?client_name=' +
           encodeURIComponent(body.client_name),
       )
     ).json()
@@ -141,13 +141,13 @@ let browser
       'draft',
     )
   })
-  await test('synchronous repeated save clicks create one invoice', async () => {
-    await page.goto(base + '/invoices/new')
+  await test('synchronous repeated save clicks create one estimate', async () => {
+    await page.goto(base + '/estimates/new')
     await page.getByLabel('案件名').fill('二重送信検証（架空）')
     await page.getByLabel(/^顧客名/).fill(body.client_name)
     await page.getByLabel('明細 1 品目名', { exact: true }).fill('合成品目')
     let calls = 0
-    await page.route('**/api/invoices', async (route) => {
+    await page.route('**/api/estimates', async (route) => {
       if (route.request().method() === 'POST') {
         calls++
         await new Promise((r) => setTimeout(r, 300))
@@ -162,19 +162,19 @@ let browser
       })
     await page.waitForURL(base + '/')
     assert.equal(calls, 1)
-    await page.unroute('**/api/invoices')
-    const rows = await (await api.get(base + '/api/invoices')).json()
+    await page.unroute('**/api/estimates')
+    const rows = await (await api.get(base + '/api/estimates')).json()
     assert.equal(
       rows.filter((x) => x.title === '二重送信検証（架空）').length,
       1,
     )
   })
   await test('save failure retains input and shows actionable error', async () => {
-    await page.goto(base + '/invoices/new')
+    await page.goto(base + '/estimates/new')
     await page.getByLabel('案件名').fill('架空：通信失敗テスト')
     await page.getByLabel(/^顧客名/).fill('架空顧客')
     await page.getByLabel('明細 1 品目名', { exact: true }).fill('架空品目')
-    await page.route('**/api/invoices', (route) =>
+    await page.route('**/api/estimates', (route) =>
       route.request().method() === 'POST'
         ? route.fulfill({
             status: 503,
@@ -197,11 +197,11 @@ let browser
         .isEnabled(),
       true,
     )
-    await page.unroute('**/api/invoices')
+    await page.unroute('**/api/estimates')
   })
   await test('invalid quantity and unsafe total are blocked before POST', async () => {
     let posts = 0
-    await page.route('**/api/invoices', (route) => {
+    await page.route('**/api/estimates', (route) => {
       if (route.request().method() === 'POST') posts++
       return route.continue()
     })
@@ -221,10 +221,10 @@ let browser
       .click()
     await page.locator('.feedback-error[role=alert]').waitFor()
     assert.equal(posts, 0)
-    await page.unroute('**/api/invoices')
+    await page.unroute('**/api/estimates')
   })
   await test('list failure is distinct from empty results and retry works', async () => {
-    await page.route('**/api/invoices', (route) =>
+    await page.route('**/api/estimates', (route) =>
       route.fulfill({
         status: 503,
         contentType: 'application/json',
@@ -234,7 +234,7 @@ let browser
     await page.goto(base + '/')
     await page.locator('.feedback-error[role=alert]').waitFor()
     assert.equal(await page.locator('.empty-state').count(), 0)
-    await page.unroute('**/api/invoices')
+    await page.unroute('**/api/estimates')
     await page.getByRole('button', { name: '再試行', exact: true }).click()
     await page.locator('.table-wrap').waitFor()
   })
@@ -247,7 +247,7 @@ let browser
       total_amount: 0,
       created_at: '2026-10-15T00:00:00Z',
     }
-    await page.route('**/api/invoices?*', async (route) => {
+    await page.route('**/api/estimates?*', async (route) => {
       const q = new URL(route.request().url()).searchParams.get('client_name')
       if (q === 'Slow' || q === 'Fast') {
         await new Promise((r) => setTimeout(r, q === 'Slow' ? 600 : 20))
@@ -277,12 +277,12 @@ let browser
       await page.getByText('Synthetic stale response', { exact: true }).count(),
       0,
     )
-    await page.unroute('**/api/invoices?*')
+    await page.unroute('**/api/estimates?*')
   })
   await test('mutation refresh uses the newest search condition', async () => {
     await page.goto(base + '/')
     await page.getByText(body.title, { exact: true }).waitFor()
-    await page.route('**/api/invoices/' + id + '/status', async (route) => {
+    await page.route('**/api/estimates/' + id + '/status', async (route) => {
       await new Promise((r) => setTimeout(r, 500))
       await route.continue()
     })
@@ -298,12 +298,12 @@ let browser
     await page.waitForTimeout(800)
     assert.equal(await page.getByText(body.title, { exact: true }).count(), 0)
     assert.match(await page.locator('.empty-state').innerText(), /条件に一致/)
-    await page.unroute('**/api/invoices/' + id + '/status')
+    await page.unroute('**/api/estimates/' + id + '/status')
   })
   await test('mobile line entry is usable at 375px and 320px', async () => {
     for (const width of [375, 320]) {
       await page.setViewportSize({ width, height: 900 })
-      await page.goto(base + '/invoices/new')
+      await page.goto(base + '/estimates/new')
       await page.getByLabel('案件名').waitFor()
       const size = await page.evaluate(() => ({
         viewport: innerWidth,
@@ -330,7 +330,7 @@ let browser
   })
   await test('documented preview URL and long print content fit A4', async () => {
     const inv = await (
-      await api.post(base + '/api/invoices', {
+      await api.post(base + '/api/estimates', {
         data: {
           ...body,
           title: '印刷検証用（架空）',
@@ -345,12 +345,12 @@ let browser
       })
     ).json()
     await page.setViewportSize({ width: 1000, height: 900 })
-    await page.goto(base + '/invoices/' + inv.id + '/preview')
-    await page.locator('.invoice-preview').waitFor()
+    await page.goto(base + '/estimates/' + inv.id + '/preview')
+    await page.locator('.estimate-preview').waitFor()
     await page.emulateMedia({ media: 'print' })
     const size = await page.evaluate(() => ({
       preview: document
-        .querySelector('.invoice-preview')
+        .querySelector('.estimate-preview')
         .getBoundingClientRect().width,
       table: document.querySelector('.preview-items').getBoundingClientRect()
         .width,
@@ -370,7 +370,7 @@ let browser
   })
   await test('multi-page print preserves 60 rows and final totals', async () => {
     const inv = await (
-      await api.post(base + '/api/invoices', {
+      await api.post(base + '/api/estimates', {
         data: {
           ...body,
           title: '改ページ検証（架空）',
@@ -382,7 +382,7 @@ let browser
         },
       })
     ).json()
-    await page.goto(base + '/invoices/' + inv.id)
+    await page.goto(base + '/estimates/' + inv.id)
     await page.locator('.preview-items tbody tr').nth(59).waitFor()
     await page.emulateMedia({ media: 'print' })
     await page.pdf({
@@ -392,24 +392,24 @@ let browser
     await page.emulateMedia({ media: 'screen' })
     assert.equal(inv.total_amount, 6180)
   })
-  await test('detail delete removes only its invoice', async () => {
+  await test('detail delete removes only its estimate', async () => {
     const inv = await (
-      await api.post(base + '/api/invoices', {
+      await api.post(base + '/api/estimates', {
         data: { ...body, title: '削除専用（架空）' },
       })
     ).json()
-    await page.goto(base + '/invoices/' + inv.id)
-    await page.locator('.invoice-preview').waitFor()
+    await page.goto(base + '/estimates/' + inv.id)
+    await page.locator('.estimate-preview').waitFor()
     await page.getByRole('button', { name: '削除', exact: true }).click()
     await page.waitForURL(base + '/')
     assert.equal(
-      (await api.get(base + '/api/invoices/' + inv.id)).status(),
+      (await api.get(base + '/api/estimates/' + inv.id)).status(),
       404,
     )
-    assert.equal((await api.get(base + '/api/invoices/' + id)).status(), 200)
+    assert.equal((await api.get(base + '/api/estimates/' + id)).status(), 200)
   })
-  await test('missing invoice shows an explicit error', async () => {
-    await page.goto(base + '/invoices/999999999/edit')
+  await test('missing estimate shows an explicit error', async () => {
+    await page.goto(base + '/estimates/999999999/edit')
     await page.locator('.feedback-error[role=alert]').waitFor()
     assert.match(
       await page.locator('.feedback-error[role=alert]').innerText(),
@@ -426,8 +426,8 @@ let browser
     path: path.join(out, 'desktop-list.png'),
     fullPage: true,
   })
-  await page.goto(base + '/invoices/' + id + '/preview')
-  await page.locator('.invoice-preview').waitFor()
+  await page.goto(base + '/estimates/' + id + '/preview')
+  await page.locator('.estimate-preview').waitFor()
   await page.screenshot({
     path: path.join(out, 'desktop-preview.png'),
     fullPage: true,

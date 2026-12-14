@@ -2,20 +2,20 @@
 import { useEffect, useState } from 'react'
 import { useParams } from 'next/navigation'
 import Link from 'next/link'
-import InvoiceForm, { type InvoiceFormData } from '@/components/InvoiceForm'
+import EstimateForm, { type EstimateFormData } from '@/components/EstimateForm'
 import { useI18n } from '@/components/LanguageProvider'
 import type { MessageKey } from '@/lib/i18n'
 
-export default function EditInvoicePage() {
+export default function EditEstimatePage() {
   const { id } = useParams<{ id: string }>()
   const { t } = useI18n()
-  const [invoice, setInvoice] = useState<InvoiceFormData | null>(null)
+  const [estimate, setEstimate] = useState<EstimateFormData | null>(null)
   const [error, setError] = useState('')
   useEffect(() => {
     const controller = new AbortController()
-    setInvoice(null)
+    setEstimate(null)
     setError('')
-    fetch(`/api/invoices/${id}`, { signal: controller.signal })
+    fetch(`/api/estimates/${id}`, { signal: controller.signal })
       .then(async (response) => {
         if (!response.ok)
           throw new Error(
@@ -24,7 +24,7 @@ export default function EditInvoicePage() {
               : 'detail.fetchError',
           )
         const data = await response.json()
-        if (!controller.signal.aborted) setInvoice(data)
+        if (!controller.signal.aborted) setEstimate(data)
       })
       .catch((error) => {
         if (!controller.signal.aborted) setError(error.message)
@@ -40,7 +40,7 @@ export default function EditInvoicePage() {
         <Link href="/">{t('action.backPlain')}</Link>
       </main>
     )
-  if (!invoice)
+  if (!estimate)
     return (
       <main className="page-container">
         <div className="loading-text" role="status">
@@ -48,5 +48,5 @@ export default function EditInvoicePage() {
         </div>
       </main>
     )
-  return <InvoiceForm key={id} initial={invoice} invoiceId={id} />
+  return <EstimateForm key={id} initial={estimate} estimateId={id} />
 }

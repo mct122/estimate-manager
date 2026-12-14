@@ -39,7 +39,7 @@ const draft = (body) =>
   })
 
   await test('sample estimates are listed', async () => {
-    const res = await fetch(base + '/api/invoices')
+    const res = await fetch(base + '/api/estimates')
     assert.equal(res.status, 200)
     const rows = await res.json()
     assert.ok(Array.isArray(rows) && rows.length >= 1, `rows: ${rows.length}`)
@@ -70,7 +70,7 @@ const draft = (body) =>
     const empty = await draft({ text: '' })
     assert.equal(empty.status, 400)
     assert.ok((await empty.json()).error)
-    assert.equal((await fetch(base + '/api/invoices/999999')).status, 404)
+    assert.equal((await fetch(base + '/api/estimates/999999')).status, 404)
   })
 
   await test('security headers are sent', async () => {
@@ -83,7 +83,7 @@ const draft = (body) =>
 
   await test('API response time (10 list requests)', async () => {
     const times = []
-    for (let i = 0; i < 10; i++) times.push((await timed('/api/invoices')).ms)
+    for (let i = 0; i < 10; i++) times.push((await timed('/api/estimates')).ms)
     times.sort((a, b) => a - b)
     metrics.listApiMs = { p50: times[4], max: times[9] }
     assert.ok(times[4] < 2000, `p50 ${times[4]} ms`)

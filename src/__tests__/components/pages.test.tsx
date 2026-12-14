@@ -35,7 +35,15 @@ describe('Estimate list page', () => {
     assert.equal(within(table).getAllByRole('row').length, 3);
     assert.ok(table.textContent!.includes('¥1,234,567'));
     assert.ok(table.textContent!.includes('2026-12-01'));
-    assert.equal(screen.getByRole('link', { name: '+ New estimate' }).getAttribute('href'), '/invoices/new');
+    assert.equal(screen.getByRole('link', { name: '+ New estimate' }).getAttribute('href'), '/estimates/new');
+  });
+
+  it('leads with the AI draft call to action', async () => {
+    fakeFetch(() => json(rows));
+    render(wrap(<HomePage />));
+    await settle();
+    assert.ok(screen.getByRole('heading', { name: /Paste a client email/ }));
+    assert.equal(screen.getByRole('link', { name: 'Draft from an email' }).getAttribute('href'), '/estimates/new');
   });
 
   it('sends the status filter and the trimmed search text to the API', async () => {
@@ -83,7 +91,7 @@ describe('Estimate list page', () => {
     await settle();
     fireEvent.click(screen.getAllByRole('button', { name: 'Delete' })[1]);
     await settle();
-    assert.equal(calls.find((c) => c.init?.method === 'DELETE')!.url, '/api/invoices/2');
+    assert.equal(calls.find((c) => c.init?.method === 'DELETE')!.url, '/api/estimates/2');
     assert.ok(screen.getByText('Estimate deleted.'));
     assert.ok(calls.filter((c) => !c.init?.method).length >= 2, 'list reloaded');
   });
@@ -95,7 +103,7 @@ describe('Estimate list page', () => {
     fireEvent.change(screen.getAllByLabelText('Change status')[0], { target: { value: 'won' } });
     await settle();
     const patch = calls.find((c) => c.init?.method === 'PATCH')!;
-    assert.equal(patch.url, '/api/invoices/1/status');
+    assert.equal(patch.url, '/api/estimates/1/status');
     assert.deepEqual(JSON.parse(String(patch.init!.body)), { status: 'won' });
     assert.ok(screen.getByText(/The action failed/));
   });
@@ -115,22 +123,21 @@ describe('AI draft panel', () => {
   afterEach(cleanup);
   const draft: EstimateDraft = { title: 'T', client_name: 'C', items: [{ description: 'A', quantity: 1, unit_price: 1 }], assumptions: ['Check the deadline'] };
 
-  it('is collapsed until opened, then shows the mode badge', async () => {
+  it('is open by default with the mode badge, and can be collapsed', async () => {
     fakeFetch(() => json({ mode: 'demo' }));
     render(wrap(<AiDraftPanel onApply={() => {}} />));
-    const toggle = screen.getByRole('button', { name: /Draft line items from an email/ });
-    assert.equal(toggle.getAttribute('aria-expanded'), 'false');
-    assert.equal(screen.queryByLabelText('Project description or email'), null);
-    fireEvent.click(toggle);
     await settle();
+    const toggle = screen.getByRole('button', { name: /Draft line items from an email/ });
     assert.equal(toggle.getAttribute('aria-expanded'), 'true');
     assert.ok(screen.getByText('Demo mode (rule-based, no API key)'));
+    fireEvent.click(toggle);
+    assert.equal(toggle.getAttribute('aria-expanded'), 'false');
+    assert.equal(screen.queryByLabelText('Project description or email'), null);
   });
 
   it('labels the live Claude mode', async () => {
     fakeFetch(() => json({ mode: 'claude' }));
     render(wrap(<AiDraftPanel onApply={() => {}} />));
-    fireEvent.click(screen.getByRole('button', { name: /Draft line items from an email/ }));
     await settle();
     assert.ok(screen.getByText('Claude API'));
   });
@@ -138,7 +145,6 @@ describe('AI draft panel', () => {
   it('disables the button until there is text, and sample buttons fill the text', async () => {
     fakeFetch(() => json({ mode: 'demo' }));
     render(wrap(<AiDraftPanel onApply={() => {}} />));
-    fireEvent.click(screen.getByRole('button', { name: /Draft line items from an email/ }));
     await settle();
     const run = screen.getByRole('button', { name: 'Draft line items' }) as HTMLButtonElement;
     assert.equal(run.disabled, true);
@@ -152,8 +158,6 @@ describe('AI draft panel', () => {
     const calls = fakeFetch((url, init) => (init?.method === 'POST' ? json({ mode: 'claude', model: 'claude-opus-5-5', draft }) : json({ mode: 'claude' })));
     localStorage.setItem('lang', 'ja');
     render(wrap(<AiDraftPanel onApply={(d) => applied.push(d)} />));
-    await settle();
-    fireEvent.click(screen.getByRole('button', { name: /AIで下書き/ }));
     await settle();
     fireEvent.change(screen.getByRole('textbox'), { target: { value: 'LP' } });
     await act(async () => { fireEvent.click(screen.getByRole('button', { name: '明細を下書きする' })); });
@@ -172,7 +176,6 @@ describe('AI draft panel', () => {
       return json({ error: 'Text is too long.' }, 400);
     });
     render(wrap(<AiDraftPanel onApply={(d) => applied.push(d)} />));
-    fireEvent.click(screen.getByRole('button', { name: /Draft line items from an email/ }));
     await settle();
     fireEvent.change(screen.getByLabelText('Project description or email'), { target: { value: 'x' } });
     await act(async () => { fireEvent.click(screen.getByRole('button', { name: 'Draft line items' })); });

@@ -2,11 +2,15 @@
 
 [日本語](README.ja.md) | English
 
-[![CI](https://github.com/mct122/estimate-manager/actions/workflows/ci.yml/badge.svg)](https://github.com/mct122/estimate-manager/actions/workflows/ci.yml) ![Unit + integration tests](https://img.shields.io/badge/unit%20%2B%20integration%20tests-172%20passing-brightgreen) ![Coverage](https://img.shields.io/badge/line%20coverage-97.8%25-brightgreen) ![System tests](https://img.shields.io/badge/system%20tests-44%2F44%20Chrome%20%2B%20Edge-brightgreen) ![Accessibility](https://img.shields.io/badge/axe%20WCAG%202.1%20AA-0%20violations-brightgreen) [![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](LICENSE)
+[![CI](https://github.com/mct122/estimate-manager/actions/workflows/ci.yml/badge.svg)](https://github.com/mct122/estimate-manager/actions/workflows/ci.yml) ![Unit + integration tests](https://img.shields.io/badge/unit%20%2B%20integration%20tests-175%20passing-brightgreen) ![Coverage](https://img.shields.io/badge/line%20coverage-97.8%25-brightgreen) ![System tests](https://img.shields.io/badge/system%20tests-44%2F44%20Chrome%20%2B%20Edge%2C%20in%20CI-brightgreen) ![Accessibility](https://img.shields.io/badge/axe%20WCAG%202.1%20AA-0%20violations-brightgreen) [![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](LICENSE)
 
 An estimate (見積書) tool for freelancers and small teams: line items, tax, order status and A4 printing in one place, plus an **AI draft** that turns a client email into estimate line items with Claude.
 
 **Live demo: https://estimate-manager-demo.vercel.app** (demo mode with fictional sample data; it resets from time to time)
+
+![Pasting a client email and getting priced line items in the form](docs/screenshots/ai-draft.gif)
+
+*Paste a client email, press one button, review the drafted rows and the total, then save. Nothing is saved until a person presses Save.*
 
 ## Case Study: a sales problem I hit and solved myself
 
@@ -22,7 +26,7 @@ An estimate (見積書) tool for freelancers and small teams: line items, tax, o
 | Internal app requirements (116 chars) | 7 | 22 | 145 | 78 ms |
 | English request (173 chars) | 7 | 23 | 157 | 64 ms |
 
-In all three, the drafted estimate saved through the normal form; in the one request that named no client, the only edit was typing the client name. These numbers are for the rule-based demo mode. Latency with the live Claude API was not measured, because the public demo intentionally never calls the paid API.
+In all three, the drafted estimate saved through the normal form; in the one request that named no client, the only edit was typing the client name. These numbers are for the rule-based demo mode, so they show the workflow (fields filled, typing saved), not the quality of Claude's answers. The live Claude path is covered by tests with a fake client (request shape, schema, refusals, errors, rate limit) but its output quality has not been measured: the public demo intentionally never calls the paid API.
 
 **Next, with real users:** time the whole "email in, estimate sent" task before and after, and track how many drafted rows salespeople change before saving.
 
@@ -66,8 +70,18 @@ This is a personal project, so I handled everything from planning to verificatio
 - **Design decisions**: Chose a small setup (SQLite, a single Next.js project, print CSS) and recorded the reasons in a [decision record](docs/adr/001-local-scope.md)
 - **Implementation and repair**: Reproduced and fixed the filter/update mismatch, missing note validation, print overflow for long line items, and duplicate saves from repeated clicks on the save button
 - **AI feature**: Designed the draft-then-review flow, the structured-output schema, the input/output guardrails and the key-free demo mode
-- **Verification**: Wrote the [test plan](docs/test-plan.md) and ran it: 172 unit and integration tests (backend and React components), 44 system tests in Chrome and Edge including accessibility, security and performance, and a read-only check of the deployed demo ([test report](docs/test-report.md))
-- **Use of AI**: Used AI assistants for code, documentation, and verification work, while deciding the requirements and acceptance criteria and judging completion myself
+- **Verification**: Wrote the [test plan](docs/test-plan.md) and ran it: 175 unit and integration tests (backend and React components), 44 system tests in Chrome and Edge including accessibility, security and performance, and a read-only check of the deployed demo ([test report](docs/test-report.md))
+
+## How I Built This with AI
+
+I build with an AI coding assistant (Claude Code) and treat it like a fast junior teammate: it writes most of the code, tests and documents; I own the problem, the decisions and the quality bar.
+
+| I decided | The AI did | How I kept it honest |
+| --- | --- | --- |
+| The problem (retyping client emails into estimates, from my sales years), the "AI drafts, a human saves" rule, and the non-goals | Implemented the form, API, SQLite schema, AI draft and demo mode | Every change goes through CI (type check, 175 tests with a 90% coverage gate, a browser run) before it can merge |
+| English by default with an in-page EN / 日本語 switch, because the audience is in Canada | Built the dictionary, the switch and tests that fail on hard-coded Japanese | Checked both languages screen by screen in the browser tests |
+| A written test plan with exit criteria, then a smoke test on the live demo | Wrote the plan, the checks and the report | The live smoke test caught a real bug (English emails lost their page count); fixed with a regression test |
+| No paid API calls for the public demo or for evaluation; production releases only after my OK | Built the rule-based demo mode and the rate limit | Rejected suggestions to spend on a live evaluation; documented the gap instead of guessing numbers |
 
 ## Tech Stack
 
@@ -89,7 +103,7 @@ npm ci
 npm run dev -- --port 3107
 ```
 
-Open `http://127.0.0.1:3107`. On the first API call, `src/data/invoices.db` is created. Set `SEED_SAMPLE_DATA=1` to start with fictional sample estimates, and `ANTHROPIC_API_KEY` (in `src/.env.local`, never committed) to use live Claude.
+Open `http://127.0.0.1:3107`. On the first API call, `src/data/estimates.db` is created. Set `SEED_SAMPLE_DATA=1` to start with fictional sample estimates, and `ANTHROPIC_API_KEY` (in `src/.env.local`, never committed) to use live Claude.
 
 ```powershell
 # Run inside src. Stop the dev server before building.
@@ -114,13 +128,13 @@ Testing follows a written **[test plan](docs/test-plan.md)** (unit, integration,
 
 | Level | Result |
 | --- | --- |
-| Unit + integration | **172 / 172** passed: API routes with SQLite, libraries, and React components (jsdom + Testing Library); line coverage **97.8%** (branch 90.9%) |
-| System (Playwright) | **44 / 44** in **Chrome and Edge**: 16 UI flows, 9 English/Japanese checks, 18 quality checks, 1 restart check |
+| Unit + integration | **175 / 175** passed: API routes with SQLite, libraries, and React components (jsdom + Testing Library); line coverage **97.8%** (branch 90.9%) |
+| System (Playwright) | **44 / 44** in **Chrome and Edge**: 16 UI flows, 9 English/Japanese checks, 18 quality checks, 1 restart check. Chrome runs in CI on every pull request |
 | Accessibility | axe-core, WCAG 2.1 A/AA: **0 violations** on every screen in both languages; keyboard-only flow and visible focus checked |
 | Security | security headers, HTML/script in data never runs, SQL-like search text is plain text, oversized input rejected, AI rate limit (429) |
 | Performance | with 300 estimates: list API p95 5 ms, list page shown in under 0.2 s; 50 simultaneous saves all correct |
 
-Testing found and fixed two accessibility defects (low-contrast table headers, missing focus ring on line-item inputs); see the report. `npm audit` reported 0 vulnerabilities. GitHub Actions runs the type check, the unit and integration tests with a 90% coverage gate, and the production build on every push to `main` and every pull request. System tests run locally (they need a browser). Earlier records: [completion criteria and final review](docs/final-review.md), [test record (Japanese)](docs/testing.md).
+Testing found and fixed two accessibility defects (low-contrast table headers, missing focus ring on line-item inputs); see the report. `npm audit` reported 0 vulnerabilities. GitHub Actions runs the type check, the unit and integration tests with a 90% coverage gate, the production build, and the system tests in Chrome on every push to `main` and every pull request (Edge runs locally). Earlier records: [completion criteria and final review](docs/final-review.md), [test record (Japanese)](docs/testing.md).
 
 ## Limitations and Sources
 

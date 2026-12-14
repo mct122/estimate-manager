@@ -11,7 +11,8 @@ export default function AiDraftPanel({
   onApply: (draft: EstimateDraft) => void
 }) {
   const { t, lang } = useI18n()
-  const [open, setOpen] = useState(false)
+  // Open by default: drafting from an email is the main way to start an estimate.
+  const [open, setOpen] = useState(true)
   const [text, setText] = useState('')
   const [loading, setLoading] = useState(false)
   const [error, setError] = useState('')

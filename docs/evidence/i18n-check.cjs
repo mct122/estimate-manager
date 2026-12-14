@@ -1,16 +1,16 @@
 // Browser checks for the in-page English / Japanese toggle.
 // Runs only against the isolated copy started by src/scripts/browser-test.cjs.
-if (process.env.INVOICE_BROWSER_TESTS !== 'synthetic-only')
-  throw new Error('Use only the isolated app copy (INVOICE_BROWSER_TESTS=synthetic-only).')
+if (process.env.ESTIMATE_BROWSER_TESTS !== 'synthetic-only')
+  throw new Error('Use only the isolated app copy (ESTIMATE_BROWSER_TESTS=synthetic-only).')
 const { chromium } = require(process.env.PLAYWRIGHT_MODULE || 'playwright')
 const fs = require('fs'),
   path = require('path'),
   assert = require('assert/strict')
-const out = process.env.INVOICE_EVIDENCE_DIR || path.join(__dirname, 'generated')
+const out = process.env.ESTIMATE_EVIDENCE_DIR || path.join(__dirname, 'generated')
 fs.mkdirSync(out, { recursive: true })
-const base = process.env.INVOICE_TEST_BASE_URL
+const base = process.env.ESTIMATE_TEST_BASE_URL
 if (!base || !/^http:\/\/127\.0\.0\.1:\d+$/.test(base))
-  throw new Error('Set INVOICE_TEST_BASE_URL to the isolated loopback app URL.')
+  throw new Error('Set ESTIMATE_TEST_BASE_URL to the isolated loopback app URL.')
 
 const CJK = /[　-ヿ一-鿿＀-￯]/
 const results = []
@@ -50,7 +50,7 @@ const chromeText = (page) =>
   const toggle = (name) => page.getByRole('group', { name: /Language|表示言語/ }).getByRole('button', { name })
 
   // Make sure there is at least one estimate to look at.
-  const seeded = await page.request.post(base + '/api/invoices', {
+  const seeded = await page.request.post(base + '/api/estimates', {
     data: {
       title: 'i18n check: website build',
       client_name: 'Sample Client Ltd.',
@@ -59,7 +59,7 @@ const chromeText = (page) =>
     },
   })
   assert.equal(seeded.status(), 201)
-  const invoice = await seeded.json()
+  const estimate = await seeded.json()
 
   await test('first visit shows English by default', async () => {
     await page.goto(base + '/')
@@ -87,7 +87,7 @@ const chromeText = (page) =>
   await test('the choice is remembered after reload and on other pages', async () => {
     await page.reload()
     await page.getByRole('heading', { name: '見積書一覧' }).waitFor()
-    await page.goto(base + `/invoices/${invoice.id}`)
+    await page.goto(base + `/estimates/${estimate.id}`)
     await page.getByText('見 積 書').waitFor()
     await page.getByText('110,000 円').first().waitFor()
   })
@@ -102,7 +102,7 @@ const chromeText = (page) =>
   })
 
   await test('switching language keeps what was typed in the form', async () => {
-    await page.goto(base + '/invoices/new')
+    await page.goto(base + '/estimates/new')
     await page.getByLabel('Project name').fill('Shop site')
     await page.getByLabel(/^Client/).fill('Example Co.')
     await page.getByLabel('Line 1 item').fill('Design')
@@ -119,7 +119,7 @@ const chromeText = (page) =>
   })
 
   await test('validation messages follow the language', async () => {
-    await page.goto(base + '/invoices/new')
+    await page.goto(base + '/estimates/new')
     await page.getByRole('button', { name: 'Save (draft)' }).click()
     await page.getByText('Project name is required (max 200 characters)').waitFor()
     await toggle('日本語').click()
@@ -128,8 +128,7 @@ const chromeText = (page) =>
   })
 
   async function draftFromSample(sampleLabel, runLabel) {
-    await page.goto(base + '/invoices/new')
-    await page.locator('.ai-panel-toggle').click()
+    await page.goto(base + '/estimates/new')
     await page.getByRole('button', { name: sampleLabel }).click()
     await page.getByRole('button', { name: runLabel, exact: true }).click()
     await page.locator('.ai-result').waitFor()
@@ -148,7 +147,7 @@ const chromeText = (page) =>
   })
 
   await test('AI draft (demo) writes Japanese line items in Japanese mode', async () => {
-    await page.goto(base + '/invoices/new')
+    await page.goto(base + '/estimates/new')
     await toggle('日本語').click()
     const { result } = await draftFromSample('例: 業務アプリの要件', '明細を下書きする')
     assert.match(result, /\d+件の明細をフォームに入れました/)

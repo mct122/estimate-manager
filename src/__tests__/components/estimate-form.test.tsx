@@ -5,14 +5,14 @@ import assert from 'node:assert/strict';
 import { act, cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { AppRouterContext } from 'next/dist/shared/lib/app-router-context.shared-runtime';
 import { AppHeader, LanguageProvider } from '../../components/LanguageProvider';
-import InvoiceForm, { type InvoiceFormData } from '../../components/InvoiceForm';
+import EstimateForm, { type EstimateFormData } from '../../components/EstimateForm';
 
 const JA = '日本語';
-const ui = (props: { initial?: InvoiceFormData; invoiceId?: string } = {}) => (
+const ui = (props: { initial?: EstimateFormData; estimateId?: string } = {}) => (
   <AppRouterContext.Provider value={testRouter as never}>
     <LanguageProvider>
       <AppHeader />
-      <InvoiceForm {...props} />
+      <EstimateForm {...props} />
     </LanguageProvider>
   </AppRouterContext.Provider>
 );
@@ -28,7 +28,7 @@ function fillValid() {
   type('Line 1 unit price', '20000');
 }
 
-describe('InvoiceForm', () => {
+describe('EstimateForm', () => {
   beforeEach(() => { localStorage.clear(); pushed.length = 0; });
   afterEach(cleanup);
 
@@ -104,7 +104,7 @@ describe('InvoiceForm', () => {
     await waitFor(() => assert.deepEqual(pushed, ['/']));
     const posts = calls.filter((c) => c.init?.method === 'POST');
     assert.equal(posts.length, 1, 'double click saves once');
-    assert.equal(posts[0].url, '/api/invoices');
+    assert.equal(posts[0].url, '/api/estimates');
     assert.deepEqual(JSON.parse(String(posts[0].init!.body)), {
       title: 'Shop site', client_name: 'Example Co.', tax_rate: 10,
       items: [{ description: 'Design', quantity: 3, unit_price: 20000 }],
@@ -113,12 +113,12 @@ describe('InvoiceForm', () => {
 
   it('PUTs to the estimate when editing and keeps notes', async () => {
     const calls = fakeFetch(() => json({ id: 7 }));
-    render(ui({ invoiceId: '7', initial: { title: 'A', client_name: 'B', tax_rate: 8, notes: 'N', items: [{ description: 'X', quantity: 2, unit_price: 5 }] } }));
+    render(ui({ estimateId: '7', initial: { title: 'A', client_name: 'B', tax_rate: 8, notes: 'N', items: [{ description: 'X', quantity: 2, unit_price: 5 }] } }));
     assert.equal(screen.getByRole('heading', { level: 1 }).textContent, 'Edit estimate');
     assert.equal(screen.queryByRole('region', { name: 'Draft line items with AI' }), null);
     await act(async () => { fireEvent.click(screen.getByRole('button', { name: 'Update' })); });
     await waitFor(() => assert.deepEqual(pushed, ['/']));
-    assert.equal(calls[0].url, '/api/invoices/7');
+    assert.equal(calls[0].url, '/api/estimates/7');
     assert.equal(calls[0].init!.method, 'PUT');
     assert.equal(JSON.parse(String(calls[0].init!.body)).notes, 'N');
   });
@@ -146,7 +146,8 @@ describe('InvoiceForm', () => {
     fail = false;
     await act(async () => { fireEvent.click(screen.getByRole('button', { name: 'Save (draft)' })); });
     await waitFor(() => assert.deepEqual(pushed, ['/']));
-    assert.equal(calls.length, 2);
+    // Two save attempts (the open AI panel also asks for its mode with a GET).
+    assert.equal(calls.filter((c) => c.init?.method === 'POST').length, 2);
   });
 
   it('fills the form from an AI draft and clears earlier errors', async () => {
@@ -158,7 +159,7 @@ describe('InvoiceForm', () => {
       : json({ mode: 'demo' }));
     render(ui());
     fireEvent.click(screen.getByRole('button', { name: 'Save (draft)' }));
-    await act(async () => { fireEvent.click(screen.getByRole('button', { name: /Draft line items from an email/ })); });
+    await act(async () => { await new Promise((r) => setTimeout(r, 0)); }); // AI panel is open by default
     type('Project description or email', 'We need a 5-page site');
     await act(async () => { fireEvent.click(screen.getByRole('button', { name: 'Draft line items' })); });
     assert.equal(input(/^Project name/).value, 'Corporate site');

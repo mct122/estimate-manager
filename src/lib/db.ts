@@ -8,13 +8,13 @@ import { seedSampleData } from './sample-data'
 // Row types (for `as unknown as XxxRow` casting)
 // ============================================================
 
-export type InvoiceStatus = 'draft' | 'sent' | 'won' | 'lost'
+export type EstimateStatus = 'draft' | 'sent' | 'won' | 'lost'
 
-export type InvoiceRow = {
+export type EstimateRow = {
   id: number
   title: string
   client_name: string
-  status: InvoiceStatus
+  status: EstimateStatus
   tax_rate: number
   notes: string | null
   total_amount: number
@@ -24,14 +24,14 @@ export type InvoiceRow = {
 
 export type ItemRow = {
   id: number
-  invoice_id: number
+  estimate_id: number
   description: string
   quantity: number
   unit_price: number
   amount: number
 }
 
-export type InvoiceWithItems = InvoiceRow & {
+export type EstimateWithItems = EstimateRow & {
   subtotal: number
   tax_amount: number
   items: ItemRow[]
@@ -42,6 +42,44 @@ export type InvoiceWithItems = InvoiceRow & {
 // ============================================================
 
 let _db: DatabaseSync | null = null
+
+// ============================================================
+// Migration from the earlier "invoice" naming (before 2026-12-14).
+// Existing local data keeps working: the file and tables are renamed once.
+// ============================================================
+
+const LEGACY_DB_FILE = 'invoices.db'
+
+/** Renames data/invoices.db (and its WAL/SHM files) to estimates.db if only the old file exists. */
+export function moveLegacyDbFile(dataDir: string, dbPath: string): void {
+  const legacy = path.join(dataDir, LEGACY_DB_FILE)
+  if (fs.existsSync(dbPath) || !fs.existsSync(legacy)) return
+  for (const suffix of ['', '-wal', '-shm']) {
+    if (fs.existsSync(legacy + suffix)) fs.renameSync(legacy + suffix, dbPath + suffix)
+  }
+}
+
+/** Renames the old invoices / invoice_items tables in one transaction. */
+export function renameLegacyTables(db: DatabaseSync): void {
+  const has = (name: string) =>
+    db.prepare("SELECT 1 FROM sqlite_master WHERE type = 'table' AND name = ?").get(name) !== undefined
+  if (!has('invoices') || has('estimates')) return
+  db.exec('BEGIN')
+  try {
+    db.exec(`
+      DROP INDEX IF EXISTS idx_invoices_status;
+      DROP INDEX IF EXISTS idx_invoices_client_name;
+      DROP INDEX IF EXISTS idx_invoice_items_invoice_id;
+      ALTER TABLE invoices RENAME TO estimates;
+      ALTER TABLE invoice_items RENAME TO estimate_items;
+      ALTER TABLE estimate_items RENAME COLUMN invoice_id TO estimate_id;
+    `)
+    db.exec('COMMIT')
+  } catch (error) {
+    db.exec('ROLLBACK')
+    throw error
+  }
+}
 
 /**
  * Returns the singleton DatabaseSync instance.
@@ -63,7 +101,8 @@ export default function getDb(): DatabaseSync {
     fs.mkdirSync(dataDir, { recursive: true })
   }
 
-  const dbPath = path.join(dataDir, 'invoices.db')
+  const dbPath = path.join(dataDir, 'estimates.db')
+  moveLegacyDbFile(dataDir, dbPath)
   const db = new DatabaseSync(dbPath)
   try {
     db.exec('PRAGMA busy_timeout = 5000;')
@@ -72,9 +111,11 @@ export default function getDb(): DatabaseSync {
     db.exec('PRAGMA journal_mode = WAL;')
     db.exec('PRAGMA foreign_keys = ON;')
 
+    renameLegacyTables(db)
+
     // ---- DDL ----
     db.exec(`
-    CREATE TABLE IF NOT EXISTS invoices (
+    CREATE TABLE IF NOT EXISTS estimates (
       id           INTEGER  PRIMARY KEY AUTOINCREMENT,
       title        TEXT     NOT NULL
                             CHECK(length(title) >= 1 AND length(title) <= 200),
@@ -91,9 +132,9 @@ export default function getDb(): DatabaseSync {
       updated_at   TEXT     NOT NULL DEFAULT (strftime('%Y-%m-%dT%H:%M:%SZ', 'now'))
     );
 
-    CREATE TABLE IF NOT EXISTS invoice_items (
+    CREATE TABLE IF NOT EXISTS estimate_items (
       id           INTEGER  PRIMARY KEY AUTOINCREMENT,
-      invoice_id   INTEGER  NOT NULL REFERENCES invoices(id) ON DELETE CASCADE,
+      estimate_id   INTEGER  NOT NULL REFERENCES estimates(id) ON DELETE CASCADE,
       description  TEXT     NOT NULL
                             CHECK(length(description) >= 1 AND length(description) <= 500),
       quantity     INTEGER  NOT NULL DEFAULT 1 CHECK(quantity >= 1),
@@ -101,14 +142,14 @@ export default function getDb(): DatabaseSync {
       amount       INTEGER  NOT NULL DEFAULT 0 CHECK(amount >= 0)
     );
 
-    CREATE INDEX IF NOT EXISTS idx_invoices_status
-      ON invoices(status);
+    CREATE INDEX IF NOT EXISTS idx_estimates_status
+      ON estimates(status);
 
-    CREATE INDEX IF NOT EXISTS idx_invoices_client_name
-      ON invoices(client_name);
+    CREATE INDEX IF NOT EXISTS idx_estimates_client_name
+      ON estimates(client_name);
 
-    CREATE INDEX IF NOT EXISTS idx_invoice_items_invoice_id
-      ON invoice_items(invoice_id);
+    CREATE INDEX IF NOT EXISTS idx_estimate_items_estimate_id
+      ON estimate_items(estimate_id);
   `)
 
     if (process.env.SEED_SAMPLE_DATA === '1' || process.env.VERCEL === '1') {
@@ -124,25 +165,25 @@ export default function getDb(): DatabaseSync {
 }
 
 // ============================================================
-// Shared helper: fetch a single invoice with its items
+// Shared helper: fetch a single estimate with its items
 // Returns null when not found.
 // ============================================================
 
-export function getInvoiceWithItems(id: number): InvoiceWithItems | null {
+export function getEstimateWithItems(id: number): EstimateWithItems | null {
   const db = getDb()
 
-  const invoice = db
-    .prepare('SELECT * FROM invoices WHERE id = ?')
-    .get(id) as unknown as InvoiceRow | undefined
+  const estimate = db
+    .prepare('SELECT * FROM estimates WHERE id = ?')
+    .get(id) as unknown as EstimateRow | undefined
 
-  if (!invoice) return null
+  if (!estimate) return null
 
   const items = db
-    .prepare('SELECT * FROM invoice_items WHERE invoice_id = ? ORDER BY id ASC')
+    .prepare('SELECT * FROM estimate_items WHERE estimate_id = ? ORDER BY id ASC')
     .all(id) as unknown as ItemRow[]
 
   const subtotal = items.reduce((sum, item) => sum + item.amount, 0)
-  const tax_amount = Math.round((subtotal * invoice.tax_rate) / 100)
+  const tax_amount = Math.round((subtotal * estimate.tax_rate) / 100)
 
-  return { ...invoice, subtotal, tax_amount, items }
+  return { ...estimate, subtotal, tax_amount, items }
 }

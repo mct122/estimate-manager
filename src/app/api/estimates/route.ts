@@ -1,15 +1,15 @@
-import { validateBody } from '@/lib/invoice-validation'
+import { validateBody } from '@/lib/estimate-validation'
 import { NextRequest, NextResponse } from 'next/server'
-import getDb, { getInvoiceWithItems, InvoiceRow, InvoiceStatus } from '@/lib/db'
+import getDb, { getEstimateWithItems, EstimateRow, EstimateStatus } from '@/lib/db'
 
-const VALID_STATUSES: InvoiceStatus[] = ['draft', 'sent', 'won', 'lost']
+const VALID_STATUSES: EstimateStatus[] = ['draft', 'sent', 'won', 'lost']
 
 // ============================================================
 // Shared validation helper for POST / PUT request bodies
 // ============================================================
 
 // ============================================================
-// GET /api/invoices — 一覧取得（検索・フィルタ対応）
+// GET /api/estimates — 一覧取得（検索・フィルタ対応）
 // ============================================================
 
 export async function GET(request: NextRequest) {
@@ -21,7 +21,7 @@ export async function GET(request: NextRequest) {
     const clientNameParam = searchParams.get('client_name')
 
     // status バリデーション
-    if (statusParam && !VALID_STATUSES.includes(statusParam as InvoiceStatus)) {
+    if (statusParam && !VALID_STATUSES.includes(statusParam as EstimateStatus)) {
       return NextResponse.json(
         {
           error:
@@ -32,7 +32,7 @@ export async function GET(request: NextRequest) {
     }
 
     // 動的クエリ構築
-    let sql = 'SELECT * FROM invoices'
+    let sql = 'SELECT * FROM estimates'
     const conditions: string[] = []
     const params: (string | number | null)[] = []
 
@@ -50,11 +50,11 @@ export async function GET(request: NextRequest) {
     }
     sql += ' ORDER BY created_at DESC'
 
-    const invoices = db.prepare(sql).all(...params) as unknown as InvoiceRow[]
+    const estimates = db.prepare(sql).all(...params) as unknown as EstimateRow[]
 
-    return NextResponse.json(invoices)
+    return NextResponse.json(estimates)
   } catch (error) {
-    console.error('[GET /api/invoices]', error)
+    console.error('[GET /api/estimates]', error)
     return NextResponse.json(
       { error: 'Internal Server Error' },
       { status: 500 },
@@ -63,7 +63,7 @@ export async function GET(request: NextRequest) {
 }
 
 // ============================================================
-// POST /api/invoices — 見積書新規作成
+// POST /api/estimates — 見積書新規作成
 // ============================================================
 
 export async function POST(request: NextRequest) {
@@ -99,13 +99,13 @@ export async function POST(request: NextRequest) {
     const tax_amount = Math.round((subtotal * tax_rate) / 100)
     const total_amount = subtotal + tax_amount
 
-    // トランザクション: invoices + invoice_items を原子的に挿入
+    // トランザクション: estimates + estimate_items を原子的に挿入
     db.exec('BEGIN')
     try {
-      const insertInvoice = db.prepare(
-        'INSERT INTO invoices (title, client_name, status, tax_rate, notes, total_amount) VALUES (?, ?, ?, ?, ?, ?)',
+      const insertEstimate = db.prepare(
+        'INSERT INTO estimates (title, client_name, status, tax_rate, notes, total_amount) VALUES (?, ?, ?, ?, ?, ?)',
       )
-      const result = insertInvoice.run(
+      const result = insertEstimate.run(
         title,
         client_name,
         'draft',
@@ -113,14 +113,14 @@ export async function POST(request: NextRequest) {
         notes ?? null,
         total_amount,
       )
-      const invoiceId = Number(result.lastInsertRowid)
+      const estimateId = Number(result.lastInsertRowid)
 
       const insertItem = db.prepare(
-        'INSERT INTO invoice_items (invoice_id, description, quantity, unit_price, amount) VALUES (?, ?, ?, ?, ?)',
+        'INSERT INTO estimate_items (estimate_id, description, quantity, unit_price, amount) VALUES (?, ?, ?, ?, ?)',
       )
       for (const item of itemsWithAmounts) {
         insertItem.run(
-          invoiceId,
+          estimateId,
           item.description,
           item.quantity,
           item.unit_price,
@@ -130,14 +130,14 @@ export async function POST(request: NextRequest) {
 
       db.exec('COMMIT')
 
-      const created = getInvoiceWithItems(invoiceId)
+      const created = getEstimateWithItems(estimateId)
       return NextResponse.json(created, { status: 201 })
     } catch (err) {
       db.exec('ROLLBACK')
       throw err
     }
   } catch (error) {
-    console.error('[POST /api/invoices]', error)
+    console.error('[POST /api/estimates]', error)
     return NextResponse.json(
       { error: 'Internal Server Error' },
       { status: 500 },

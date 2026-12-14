@@ -1,18 +1,18 @@
 // System-level quality checks: accessibility (axe), keyboard use, XSS,
 // security headers, error pages and performance with 300 estimates.
 // Runs only against the isolated copy started by src/scripts/browser-test.cjs.
-if (process.env.INVOICE_BROWSER_TESTS !== 'synthetic-only')
-  throw new Error('Use only the isolated app copy (INVOICE_BROWSER_TESTS=synthetic-only).')
+if (process.env.ESTIMATE_BROWSER_TESTS !== 'synthetic-only')
+  throw new Error('Use only the isolated app copy (ESTIMATE_BROWSER_TESTS=synthetic-only).')
 const { chromium } = require(process.env.PLAYWRIGHT_MODULE || 'playwright')
 const { AxeBuilder } = require(process.env.AXE_MODULE || '@axe-core/playwright')
 const fs = require('fs'),
   path = require('path'),
   assert = require('assert/strict')
-const out = process.env.INVOICE_EVIDENCE_DIR || path.join(__dirname, 'generated')
+const out = process.env.ESTIMATE_EVIDENCE_DIR || path.join(__dirname, 'generated')
 fs.mkdirSync(out, { recursive: true })
-const base = process.env.INVOICE_TEST_BASE_URL
+const base = process.env.ESTIMATE_TEST_BASE_URL
 if (!base || !/^http:\/\/127\.0\.0\.1:\d+$/.test(base))
-  throw new Error('Set INVOICE_TEST_BASE_URL to the isolated loopback app URL.')
+  throw new Error('Set ESTIMATE_TEST_BASE_URL to the isolated loopback app URL.')
 
 const results = []
 const metrics = {}
@@ -48,7 +48,7 @@ const percentile = (values, p) => {
   const api = page.request
 
   const create = async (data) => {
-    const res = await api.post(base + '/api/invoices', { data })
+    const res = await api.post(base + '/api/estimates', { data })
     assert.equal(res.status(), 201, await res.text())
     return res.json()
   }
@@ -61,7 +61,7 @@ const percentile = (values, p) => {
   })
 
   await test('security headers on pages and API, no X-Powered-By', async () => {
-    for (const url of ['/', '/invoices/new', `/invoices/${sample.id}`, '/api/invoices']) {
+    for (const url of ['/', '/estimates/new', `/estimates/${sample.id}`, '/api/estimates']) {
       const res = await api.get(base + url)
       const h = res.headers()
       assert.equal(h['x-frame-options'], 'DENY', url)
@@ -81,24 +81,24 @@ const percentile = (values, p) => {
       notes: payload,
       items: [{ description: payload, quantity: 1, unit_price: 1 }],
     })
-    for (const url of ['/', `/invoices/${evil.id}`, `/invoices/${evil.id}/edit`]) {
+    for (const url of ['/', `/estimates/${evil.id}`, `/estimates/${evil.id}/edit`]) {
       await page.goto(base + url)
       await page.waitForLoadState('networkidle')
       assert.equal(await page.evaluate(() => window.__xss), undefined, url)
       assert.equal(await page.locator('img[src="x"]').count(), 0, url)
     }
-    await page.goto(base + `/invoices/${evil.id}`)
+    await page.goto(base + `/estimates/${evil.id}`)
     await page.getByText(payload).first().waitFor()
   })
 
   await test('SQL-like search text is treated as plain text', async () => {
-    for (const q of ["' OR 1=1 --", '%', '_', '"; DROP TABLE invoices; --']) {
-      const res = await api.get(base + '/api/invoices?client_name=' + encodeURIComponent(q))
+    for (const q of ["' OR 1=1 --", '%', '_', '"; DROP TABLE estimates; --']) {
+      const res = await api.get(base + '/api/estimates?client_name=' + encodeURIComponent(q))
       assert.equal(res.status(), 200, q)
       // Only rows whose client name literally contains the text may match.
       for (const row of await res.json()) assert.ok(row.client_name.includes(q), q + ' matched ' + row.client_name)
     }
-    assert.ok((await (await api.get(base + '/api/invoices')).json()).length >= 2, 'table still there')
+    assert.ok((await (await api.get(base + '/api/estimates')).json()).length >= 2, 'table still there')
   })
 
   await test('API rejects malformed and oversized input without crashing', async () => {
@@ -108,15 +108,15 @@ const percentile = (values, p) => {
       [{ data: { title: 'x', client_name: 'y', tax_rate: 10, items: Array.from({ length: 2 }, () => ({ description: 'z', quantity: 1e20, unit_price: 1 })) } }, 400],
       [{ data: { title: 'x'.repeat(201), client_name: 'y', tax_rate: 10, items: [{ description: 'z', quantity: 1, unit_price: 1 }] } }, 400],
     ]
-    for (const [options, status] of bad) assert.equal((await api.post(base + '/api/invoices', options)).status(), status)
+    for (const [options, status] of bad) assert.equal((await api.post(base + '/api/estimates', options)).status(), status)
     assert.equal((await api.post(base + '/api/estimates/draft', { data: { text: 'x'.repeat(8001) } })).status(), 400)
   })
 
   await test('unknown estimate and unknown page return 404', async () => {
-    assert.equal((await api.get(base + '/api/invoices/999999')).status(), 404)
-    assert.equal((await api.get(base + '/api/invoices/abc')).status(), 404)
+    assert.equal((await api.get(base + '/api/estimates/999999')).status(), 404)
+    assert.equal((await api.get(base + '/api/estimates/abc')).status(), 404)
     assert.equal((await api.get(base + '/no-such-page')).status(), 404)
-    await page.goto(base + '/invoices/999999')
+    await page.goto(base + '/estimates/999999')
     await page.getByText('Estimate not found.').waitFor()
   })
 
@@ -125,9 +125,9 @@ const percentile = (values, p) => {
   for (const lang of ['en', 'ja']) {
     for (const [name, url, prepare] of [
       ['list', '/'],
-      ['new form + AI panel', '/invoices/new', async () => page.locator('.ai-panel-toggle').click()],
-      ['estimate', `/invoices/${sample.id}`],
-      ['edit form', `/invoices/${sample.id}/edit`],
+      ['new form + AI panel', '/estimates/new', async () => page.locator('.ai-panel-body').waitFor()],
+      ['estimate', `/estimates/${sample.id}`],
+      ['edit form', `/estimates/${sample.id}/edit`],
     ]) {
       await test(`accessibility (axe, WCAG 2.1 AA): ${name} [${lang}]`, async () => {
         await page.goto(base + url)
@@ -145,7 +145,7 @@ const percentile = (values, p) => {
   }
   await test('keyboard only: switch language and create an estimate', async () => {
     await page.evaluate(() => localStorage.setItem('lang', 'en'))
-    await page.goto(base + '/invoices/new')
+    await page.goto(base + '/estimates/new')
     await page.waitForLoadState('networkidle')
     const order = []
     for (let i = 0; i < 4; i++) {
@@ -181,7 +181,7 @@ const percentile = (values, p) => {
 
   await test('focus is visible on buttons, links and inputs', async () => {
     await page.evaluate(() => localStorage.setItem('lang', 'en'))
-    await page.goto(base + '/invoices/new')
+    await page.goto(base + '/estimates/new')
     await page.waitForLoadState('networkidle')
     const seen = []
     for (let i = 0; i < 12; i++) {
@@ -206,11 +206,11 @@ const percentile = (values, p) => {
     const search = []
     for (let i = 0; i < 30; i++) {
       let t = Date.now()
-      const res = await api.get(base + '/api/invoices')
+      const res = await api.get(base + '/api/estimates')
       assert.equal(res.status(), 200)
       list.push(Date.now() - t)
       t = Date.now()
-      await api.get(base + '/api/invoices?client_name=Client%201&status=draft')
+      await api.get(base + '/api/estimates?client_name=Client%201&status=draft')
       search.push(Date.now() - t)
     }
     const render = []
@@ -220,7 +220,7 @@ const percentile = (values, p) => {
       await page.getByText('Load 299').waitFor()
       render.push(Date.now() - t)
     }
-    const rows = (await (await api.get(base + '/api/invoices')).json()).length
+    const rows = (await (await api.get(base + '/api/estimates')).json()).length
     Object.assign(metrics, {
       estimates: rows,
       listApiMs: { p50: percentile(list, 50), p95: percentile(list, 95), max: Math.max(...list) },
@@ -234,15 +234,15 @@ const percentile = (values, p) => {
   })
 
   await test('50 simultaneous saves all succeed with consistent totals', async () => {
-    const before = (await (await api.get(base + '/api/invoices')).json()).length
+    const before = (await (await api.get(base + '/api/estimates')).json()).length
     const started = Date.now()
     const responses = await Promise.all(Array.from({ length: 50 }, (_, i) =>
-      api.post(base + '/api/invoices', { data: { title: `Burst ${i}`, client_name: 'Burst Co.', tax_rate: 8, items: [{ description: 'Unit', quantity: i + 1, unit_price: 1000 }] } })))
+      api.post(base + '/api/estimates', { data: { title: `Burst ${i}`, client_name: 'Burst Co.', tax_rate: 8, items: [{ description: 'Unit', quantity: i + 1, unit_price: 1000 }] } })))
     metrics.burst50Ms = Date.now() - started
     assert.deepEqual([...new Set(responses.map((r) => r.status()))], [201])
-    const all = await (await api.get(base + '/api/invoices?client_name=Burst%20Co.')).json()
+    const all = await (await api.get(base + '/api/estimates?client_name=Burst%20Co.')).json()
     assert.equal(all.length, 50)
-    assert.equal((await (await api.get(base + '/api/invoices')).json()).length, before + 50)
+    assert.equal((await (await api.get(base + '/api/estimates')).json()).length, before + 50)
     for (const row of all) {
       const n = Number(row.title.split(' ')[1]) + 1
       assert.equal(row.total_amount, n * 1000 + Math.round(n * 1000 * 0.08), row.title)

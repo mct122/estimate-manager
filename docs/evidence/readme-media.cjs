@@ -1,0 +1,93 @@
+// Captures the README screenshots and the "email in, line items out" GIF
+// from a local production build seeded with the fictional sample estimates.
+//   cd src && npm run build
+//   VERCEL=1 AI_DEMO_MODE=1 npx next start -p 3199        (temp DB + samples)
+//   MEDIA_BASE_URL=http://127.0.0.1:3199 node ../docs/evidence/readme-media.cjs
+// The GIF needs ffmpeg on PATH. Only loopback URLs are accepted, because the
+// script deletes one sample estimate so every English screen shows English data.
+const path = require('node:path')
+const fs = require('node:fs')
+const os = require('node:os')
+const { execFileSync } = require('node:child_process')
+const { chromium } = require(process.env.PLAYWRIGHT_MODULE || path.join(__dirname, '../../src/node_modules/playwright'))
+
+const base = (process.env.MEDIA_BASE_URL || 'http://127.0.0.1:3199').replace(/\/$/, '')
+if (!/^http:\/\/(127\.0\.0\.1|localhost):\d+$/.test(base)) throw new Error('Use a local app URL')
+const shots = path.join(__dirname, '../screenshots')
+const channel = process.env.BROWSER_CHANNEL || 'chrome'
+const pause = (ms) => new Promise((r) => setTimeout(r, ms))
+
+;(async () => {
+  // Keep the English screens English: drop the one Japanese sample estimate.
+  const rows = await (await fetch(base + '/api/estimates')).json()
+  for (const row of rows.filter((r) => /[぀-ヿ一-鿿]/.test(r.title))) {
+    await fetch(base + '/api/estimates/' + row.id, { method: 'DELETE' })
+  }
+  const browser = await chromium.launch({ channel })
+
+  // Stills at 2x for sharp README images.
+  const still = await browser.newPage({ viewport: { width: 1280, height: 860 }, deviceScaleFactor: 2 })
+  await still.goto(base + '/')
+  await still.locator('table tbody tr').first().waitFor()
+  await still.screenshot({ path: path.join(shots, 'desktop-list.png') })
+  await still.screenshot({ path: path.join(shots, 'i18n-list-en.png') })
+  await still.getByRole('button', { name: '日本語' }).click()
+  await still.getByRole('heading', { name: '見積書一覧' }).waitFor()
+  await still.screenshot({ path: path.join(shots, 'i18n-list-ja.png') })
+  await still.getByRole('button', { name: 'EN' }).click()
+
+  const first = (await (await fetch(base + '/api/estimates')).json())[0]
+  await still.goto(base + '/estimates/' + first.id)
+  await still.locator('.estimate-preview').waitFor()
+  await still.screenshot({ path: path.join(shots, 'desktop-preview.png'), fullPage: true })
+
+  await still.goto(base + '/estimates/new')
+  await still.getByRole('button', { name: 'Example: English request' }).click()
+  await still.getByRole('button', { name: 'Draft line items', exact: true }).click()
+  await still.locator('.ai-result').waitFor()
+  await still.screenshot({ path: path.join(shots, 'ai-draft.png'), fullPage: true })
+  await still.close()
+
+  const mobile = await browser.newPage({ viewport: { width: 390, height: 844 }, deviceScaleFactor: 2, isMobile: true })
+  await mobile.goto(base + '/estimates/new')
+  await mobile.getByRole('button', { name: 'Example: English request' }).click()
+  await mobile.getByRole('button', { name: 'Draft line items', exact: true }).click()
+  await mobile.locator('.ai-result').waitFor()
+  await mobile.locator('.items-table, table').first().scrollIntoViewIfNeeded()
+  await mobile.screenshot({ path: path.join(shots, 'mobile-form.png') })
+  await mobile.close()
+
+  // The GIF: list -> "Draft from an email" -> sample -> draft -> filled rows and total.
+  const videoDir = fs.mkdtempSync(path.join(os.tmpdir(), 'em-video-'))
+  const ctx = await browser.newContext({ viewport: { width: 1200, height: 760 }, recordVideo: { dir: videoDir, size: { width: 1200, height: 760 } } })
+  const page = await ctx.newPage()
+  await page.goto(base + '/')
+  await page.locator('table tbody tr').first().waitFor()
+  await pause(1200)
+  await page.getByRole('link', { name: 'Draft from an email' }).click()
+  await page.getByRole('button', { name: 'Example: English request' }).waitFor()
+  await pause(700)
+  await page.getByRole('button', { name: 'Example: English request' }).click()
+  await pause(1300)
+  await page.getByRole('button', { name: 'Draft line items', exact: true }).click()
+  await page.locator('.ai-result').waitFor()
+  await pause(900)
+  // End on the drafted rows and the total.
+  await page.mouse.wheel(0, 700)
+  await pause(800)
+  await page.mouse.wheel(0, 500)
+  await pause(2200)
+  const video = page.video()
+  await ctx.close()
+  const webm = await video.path()
+  const gif = path.join(shots, 'ai-draft.gif')
+  execFileSync('ffmpeg', ['-y', '-loglevel', 'error', '-i', webm, '-vf',
+    'fps=10,scale=900:-1:flags=lanczos,split[a][b];[a]palettegen=max_colors=128[p];[b][p]paletteuse=dither=bayer:bayer_scale=4',
+    gif])
+  await browser.close()
+  console.log('Wrote', fs.readdirSync(shots).filter((f) => /\.(png|gif)$/.test(f)).join(', '))
+  console.log('GIF bytes', fs.statSync(gif).size)
+})().catch((error) => {
+  console.error(error)
+  process.exit(1)
+})

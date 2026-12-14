@@ -5,7 +5,7 @@ import { useParams, useRouter } from 'next/navigation'
 import { useI18n } from '@/components/LanguageProvider'
 import type { MessageKey } from '@/lib/i18n'
 
-type InvoiceStatus = 'draft' | 'sent' | 'won' | 'lost'
+type EstimateStatus = 'draft' | 'sent' | 'won' | 'lost'
 
 type ItemRow = {
   id: number
@@ -15,11 +15,11 @@ type ItemRow = {
   amount: number
 }
 
-type Invoice = {
+type Estimate = {
   id: number
   title: string
   client_name: string
-  status: InvoiceStatus
+  status: EstimateStatus
   tax_rate: number
   notes: string | null
   total_amount: number
@@ -29,22 +29,22 @@ type Invoice = {
   items: ItemRow[]
 }
 
-const STATUSES: InvoiceStatus[] = ['draft', 'sent', 'won', 'lost']
+const STATUSES: EstimateStatus[] = ['draft', 'sent', 'won', 'lost']
 
-const STATUS_BADGE_CLASS: Record<InvoiceStatus, string> = {
+const STATUS_BADGE_CLASS: Record<EstimateStatus, string> = {
   draft: 'badge badge-draft',
   sent: 'badge badge-sent',
   won: 'badge badge-won',
   lost: 'badge badge-lost',
 }
 
-export default function InvoiceDetailPage() {
+export default function EstimateDetailPage() {
   const params = useParams()
   const router = useRouter()
   const { t, yen } = useI18n()
   const id = params?.id as string
 
-  const [invoice, setInvoice] = useState<Invoice | null>(null)
+  const [estimate, setEstimate] = useState<Estimate | null>(null)
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState('')
   const [changingStatus, setChangingStatus] = useState(false)
@@ -52,18 +52,18 @@ export default function InvoiceDetailPage() {
   const actionInFlight = useRef(false)
   const [actionError, setActionError] = useState('')
 
-  const fetchInvoice = async () => {
+  const fetchEstimate = async () => {
     setLoading(true)
     setError('')
     try {
-      const res = await fetch(`/api/invoices/${id}`)
+      const res = await fetch(`/api/estimates/${id}`)
       if (res.status === 404) {
         setError('detail.notFound')
         return
       }
       if (!res.ok) throw new Error('fetch failed')
-      const data: Invoice = await res.json()
-      setInvoice(data)
+      const data: Estimate = await res.json()
+      setEstimate(data)
     } catch {
       setError('detail.fetchError')
     } finally {
@@ -72,26 +72,26 @@ export default function InvoiceDetailPage() {
   }
 
   useEffect(() => {
-    if (id) fetchInvoice()
+    if (id) fetchEstimate()
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [id])
 
   const handlePrint = () => window.print()
 
-  const handleStatusChange = async (newStatus: InvoiceStatus) => {
-    if (!invoice || actionInFlight.current) return
+  const handleStatusChange = async (newStatus: EstimateStatus) => {
+    if (!estimate || actionInFlight.current) return
     actionInFlight.current = true
     setActionBusy(true)
     setActionError('')
     setChangingStatus(true)
     try {
-      const res = await fetch(`/api/invoices/${invoice.id}/status`, {
+      const res = await fetch(`/api/estimates/${estimate.id}/status`, {
         method: 'PATCH',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ status: newStatus }),
       })
       if (!res.ok) throw new Error('request failed')
-      setInvoice((prev) => (prev ? { ...prev, status: newStatus } : prev))
+      setEstimate((prev) => (prev ? { ...prev, status: newStatus } : prev))
     } catch {
       setActionError('detail.statusError')
     } finally {
@@ -102,14 +102,14 @@ export default function InvoiceDetailPage() {
   }
 
   const handleDuplicate = async () => {
-    if (!invoice || actionInFlight.current) return
-    if (!window.confirm(t('list.confirmDuplicate', { title: invoice.title })))
+    if (!estimate || actionInFlight.current) return
+    if (!window.confirm(t('list.confirmDuplicate', { title: estimate.title })))
       return
     actionInFlight.current = true
     setActionBusy(true)
     setActionError('')
     try {
-      const res = await fetch(`/api/invoices/${invoice.id}/duplicate`, {
+      const res = await fetch(`/api/estimates/${estimate.id}/duplicate`, {
         method: 'POST',
       })
       if (!res.ok) throw new Error('request failed')
@@ -123,16 +123,16 @@ export default function InvoiceDetailPage() {
   }
 
   const handleDelete = async () => {
-    if (!invoice || actionInFlight.current) return
+    if (!estimate || actionInFlight.current) return
     if (
-      !window.confirm(t('list.confirmDelete', { title: invoice.title }))
+      !window.confirm(t('list.confirmDelete', { title: estimate.title }))
     )
       return
     actionInFlight.current = true
     setActionBusy(true)
     setActionError('')
     try {
-      const res = await fetch(`/api/invoices/${invoice.id}`, {
+      const res = await fetch(`/api/estimates/${estimate.id}`, {
         method: 'DELETE',
       })
       if (!res.ok) throw new Error('request failed')
@@ -146,7 +146,7 @@ export default function InvoiceDetailPage() {
   }
 
   const fmt = (n: number) => n.toLocaleString('ja-JP')
-  const statusLabel = (s: InvoiceStatus) => t(`status.${s}` as MessageKey)
+  const statusLabel = (s: EstimateStatus) => t(`status.${s}` as MessageKey)
   const formatDate = (iso: string) => iso.slice(0, 10)
 
   if (loading)
@@ -163,7 +163,7 @@ export default function InvoiceDetailPage() {
         </div>
         <button
           className="btn btn-secondary"
-          onClick={() => void fetchInvoice()}
+          onClick={() => void fetchEstimate()}
         >
           {t('action.reload')}
         </button>
@@ -172,7 +172,7 @@ export default function InvoiceDetailPage() {
         </button>
       </main>
     )
-  if (!invoice) return null
+  if (!estimate) return null
 
   return (
     <main className="page-container">
@@ -183,7 +183,7 @@ export default function InvoiceDetailPage() {
             {t(actionError as MessageKey)}{' '}
             <button
               className="btn btn-secondary"
-              onClick={() => void fetchInvoice()}
+              onClick={() => void fetchEstimate()}
             >
               {t('action.reload')}
             </button>
@@ -201,7 +201,7 @@ export default function InvoiceDetailPage() {
           </button>
           <button
             className="btn btn-secondary"
-            onClick={() => router.push(`/invoices/${invoice.id}/edit`)}
+            onClick={() => router.push(`/estimates/${estimate.id}/edit`)}
           >
             {t('action.edit')}
           </button>
@@ -233,15 +233,15 @@ export default function InvoiceDetailPage() {
           <span style={{ fontSize: 13, fontWeight: 600, color: '#374151' }}>
             {t('detail.status')}
           </span>
-          <span className={STATUS_BADGE_CLASS[invoice.status]}>
-            {statusLabel(invoice.status)}
+          <span className={STATUS_BADGE_CLASS[estimate.status]}>
+            {statusLabel(estimate.status)}
           </span>
           <select
             className="status-select"
-            value={invoice.status}
+            value={estimate.status}
             disabled={actionBusy}
             onChange={(e) =>
-              handleStatusChange(e.target.value as InvoiceStatus)
+              handleStatusChange(e.target.value as EstimateStatus)
             }
             aria-label={t('status.change')}
           >
@@ -258,29 +258,29 @@ export default function InvoiceDetailPage() {
       </div>
 
       {/* PDF風プレビュー */}
-      <div className="invoice-preview">
-        <div className="invoice-preview-title">{t('doc.title')}</div>
+      <div className="estimate-preview">
+        <div className="estimate-preview-title">{t('doc.title')}</div>
 
-        <div className="invoice-meta">
+        <div className="estimate-meta">
           <table>
             <tbody>
               <tr>
                 <td>{t('doc.project')}</td>
-                <td>{invoice.title}</td>
+                <td>{estimate.title}</td>
               </tr>
               <tr>
                 <td>{t('doc.client')}</td>
-                <td>{invoice.client_name}</td>
+                <td>{estimate.client_name}</td>
               </tr>
               <tr>
                 <td>{t('doc.created')}</td>
-                <td>{formatDate(invoice.created_at)}</td>
+                <td>{formatDate(estimate.created_at)}</td>
               </tr>
               <tr>
                 <td>{t('doc.status')}</td>
                 <td>
-                  <span className={STATUS_BADGE_CLASS[invoice.status]}>
-                    {statusLabel(invoice.status)}
+                  <span className={STATUS_BADGE_CLASS[estimate.status]}>
+                    {statusLabel(estimate.status)}
                   </span>
                 </td>
               </tr>
@@ -299,7 +299,7 @@ export default function InvoiceDetailPage() {
             </tr>
           </thead>
           <tbody>
-            {invoice.items.map((item) => (
+            {estimate.items.map((item) => (
               <tr key={item.id}>
                 <td>{item.description}</td>
                 <td className="text-right">
@@ -316,23 +316,23 @@ export default function InvoiceDetailPage() {
         <div className="preview-summary">
           <div className="preview-summary-row">
             <span>{t('form.subtotal')}</span>
-            <span>{yen(invoice.subtotal)}</span>
+            <span>{yen(estimate.subtotal)}</span>
           </div>
           <div className="preview-summary-row">
-            <span>{t('form.tax', { rate: invoice.tax_rate })}</span>
-            <span>{yen(invoice.tax_amount)}</span>
+            <span>{t('form.tax', { rate: estimate.tax_rate })}</span>
+            <span>{yen(estimate.tax_amount)}</span>
           </div>
           <div className="preview-summary-row total">
             <span>{t('form.total')}</span>
-            <span>{yen(invoice.total_amount)}</span>
+            <span>{yen(estimate.total_amount)}</span>
           </div>
         </div>
 
         {/* 備考 */}
-        {invoice.notes && (
+        {estimate.notes && (
           <div>
             <div className="preview-notes-label">{t('doc.notes')}</div>
-            <div className="preview-notes">{invoice.notes}</div>
+            <div className="preview-notes">{estimate.notes}</div>
           </div>
         )}
       </div>

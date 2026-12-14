@@ -6,27 +6,27 @@ import { useRouter } from 'next/navigation'
 import { useI18n } from '@/components/LanguageProvider'
 import type { MessageKey } from '@/lib/i18n'
 
-type InvoiceStatus = 'draft' | 'sent' | 'won' | 'lost'
+type EstimateStatus = 'draft' | 'sent' | 'won' | 'lost'
 
-type Invoice = {
+type Estimate = {
   id: number
   title: string
   client_name: string
-  status: InvoiceStatus
+  status: EstimateStatus
   total_amount: number
   created_at: string
 }
 
-const STATUSES: InvoiceStatus[] = ['draft', 'sent', 'won', 'lost']
+const STATUSES: EstimateStatus[] = ['draft', 'sent', 'won', 'lost']
 
-const STATUS_BADGE_CLASS: Record<InvoiceStatus, string> = {
+const STATUS_BADGE_CLASS: Record<EstimateStatus, string> = {
   draft: 'badge badge-draft',
   sent: 'badge badge-sent',
   won: 'badge badge-won',
   lost: 'badge badge-lost',
 }
 
-type FilterStatus = '' | InvoiceStatus
+type FilterStatus = '' | EstimateStatus
 
 const FILTER_TABS: { label: MessageKey; value: FilterStatus }[] = [
   { label: 'status.all', value: '' },
@@ -39,7 +39,7 @@ const FILTER_TABS: { label: MessageKey; value: FilterStatus }[] = [
 export default function HomePage() {
   const router = useRouter()
   const { t, yen } = useI18n()
-  const [invoices, setInvoices] = useState<Invoice[]>([])
+  const [estimates, setEstimates] = useState<Estimate[]>([])
   const [loading, setLoading] = useState(true)
   const [filterStatus, setFilterStatus] = useState<FilterStatus>('')
   const [searchText, setSearchText] = useState('')
@@ -50,7 +50,7 @@ export default function HomePage() {
   const operation = useRef(false)
   const activeRequest = useRef<AbortController | null>(null)
 
-  const fetchInvoices = useCallback(async () => {
+  const fetchEstimates = useCallback(async () => {
     activeRequest.current?.abort()
     const controller = new AbortController()
     activeRequest.current = controller
@@ -60,11 +60,11 @@ export default function HomePage() {
       const params = new URLSearchParams()
       if (filterStatus) params.set('status', filterStatus)
       if (searchText.trim()) params.set('client_name', searchText.trim())
-      const url = `/api/invoices${params.toString() ? '?' + params.toString() : ''}`
+      const url = `/api/estimates${params.toString() ? '?' + params.toString() : ''}`
       const res = await fetch(url, { signal: controller.signal })
       if (!res.ok) throw new Error('fetch failed')
-      const data: Invoice[] = await res.json()
-      if (!controller.signal.aborted) setInvoices(data)
+      const data: Estimate[] = await res.json()
+      if (!controller.signal.aborted) setEstimates(data)
     } catch {
       if (!controller.signal.aborted)
         setError('list.fetchError')
@@ -73,31 +73,31 @@ export default function HomePage() {
     }
   }, [filterStatus, searchText])
 
-  const refresh = useRef(fetchInvoices)
-  refresh.current = fetchInvoices
+  const refresh = useRef(fetchEstimates)
+  refresh.current = fetchEstimates
 
   useEffect(() => {
-    void fetchInvoices()
+    void fetchEstimates()
     return () => activeRequest.current?.abort()
-  }, [fetchInvoices])
+  }, [fetchEstimates])
 
   const mutate = async (
-    invoice: Invoice,
+    estimate: Estimate,
     action: 'delete' | 'duplicate' | 'status',
-    status?: InvoiceStatus,
+    status?: EstimateStatus,
   ) => {
     if (operation.current) return
     if (
       action !== 'status' &&
       !window.confirm(
         t(action === 'delete' ? 'list.confirmDelete' : 'list.confirmDuplicate', {
-          title: invoice.title,
+          title: estimate.title,
         }),
       )
     )
       return
     operation.current = true
-    setBusyId(invoice.id)
+    setBusyId(estimate.id)
     setNotice('')
     setError('')
     try {
@@ -107,7 +107,7 @@ export default function HomePage() {
           : action === 'duplicate'
             ? '/duplicate'
             : '/status'
-      const response = await fetch(`/api/invoices/${invoice.id}${suffix}`, {
+      const response = await fetch(`/api/estimates/${estimate.id}${suffix}`, {
         method:
           action === 'delete'
             ? 'DELETE'
@@ -140,10 +140,21 @@ export default function HomePage() {
     <main className="page-container">
       <div className="page-header">
         <h1 className="page-title">{t('list.title')}</h1>
-        <Link href="/invoices/new" className="btn btn-primary">
+        <Link href="/estimates/new" className="btn btn-secondary">
           {t('list.new')}
         </Link>
       </div>
+
+      <section className="hero-card" aria-labelledby="hero-title">
+        <div>
+          <h2 id="hero-title" className="hero-title">{t('list.heroTitle')}</h2>
+          <p className="hero-body">{t('list.heroBody')}</p>
+          <p className="hero-steps">{t('list.heroSteps')}</p>
+        </div>
+        <Link href="/estimates/new" className="btn btn-primary hero-cta">
+          {t('list.heroCta')}
+        </Link>
+      </section>
 
       <div className="card">
         {notice && (
@@ -156,7 +167,7 @@ export default function HomePage() {
             {t(error as MessageKey)}{' '}
             <button
               className="btn btn-secondary"
-              onClick={() => void fetchInvoices()}
+              onClick={() => void fetchEstimates()}
             >
               {t('list.retry')}
             </button>
@@ -189,7 +200,7 @@ export default function HomePage() {
         {/* Table */}
         {loading ? (
           <div className="loading-text">{t('list.loading')}</div>
-        ) : error ? null : invoices.length === 0 ? (
+        ) : error ? null : estimates.length === 0 ? (
           <div className="empty-state">
             {filterStatus || searchText.trim()
               ? t('list.emptyFiltered')
@@ -209,7 +220,7 @@ export default function HomePage() {
                 </tr>
               </thead>
               <tbody>
-                {invoices.map((inv) => (
+                {estimates.map((inv) => (
                   <tr key={inv.id}>
                     <td>{inv.title}</td>
                     <td>{inv.client_name}</td>
@@ -225,7 +236,7 @@ export default function HomePage() {
                           void mutate(
                             inv,
                             'status',
-                            e.target.value as InvoiceStatus,
+                            e.target.value as EstimateStatus,
                           )
                         }
                         aria-label={t('status.change')}
@@ -248,14 +259,14 @@ export default function HomePage() {
                       <div className="td-actions">
                         <button
                           className="btn btn-outline btn-sm"
-                          onClick={() => router.push(`/invoices/${inv.id}`)}
+                          onClick={() => router.push(`/estimates/${inv.id}`)}
                         >
                           {t('action.preview')}
                         </button>
                         <button
                           className="btn btn-secondary btn-sm"
                           onClick={() =>
-                            router.push(`/invoices/${inv.id}/edit`)
+                            router.push(`/estimates/${inv.id}/edit`)
                           }
                         >
                           {t('action.edit')}

@@ -2,11 +2,15 @@
 
 日本語 | [English](README.md)
 
-[![CI](https://github.com/mct122/estimate-manager/actions/workflows/ci.yml/badge.svg)](https://github.com/mct122/estimate-manager/actions/workflows/ci.yml) ![Unit + integration tests](https://img.shields.io/badge/unit%20%2B%20integration%20tests-172%20passing-brightgreen) ![Coverage](https://img.shields.io/badge/line%20coverage-97.8%25-brightgreen) ![System tests](https://img.shields.io/badge/system%20tests-44%2F44%20Chrome%20%2B%20Edge-brightgreen) ![Accessibility](https://img.shields.io/badge/axe%20WCAG%202.1%20AA-0%20violations-brightgreen) [![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](LICENSE)
+[![CI](https://github.com/mct122/estimate-manager/actions/workflows/ci.yml/badge.svg)](https://github.com/mct122/estimate-manager/actions/workflows/ci.yml) ![Unit + integration tests](https://img.shields.io/badge/unit%20%2B%20integration%20tests-175%20passing-brightgreen) ![Coverage](https://img.shields.io/badge/line%20coverage-97.8%25-brightgreen) ![System tests](https://img.shields.io/badge/system%20tests-44%2F44%20Chrome%20%2B%20Edge%2C%20in%20CI-brightgreen) ![Accessibility](https://img.shields.io/badge/axe%20WCAG%202.1%20AA-0%20violations-brightgreen) [![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](LICENSE)
 
 案件の明細・税額・進捗をまとめて管理し、A4の見積書として印刷できる、個人事業主や小規模チーム向けのアプリです。顧客のメールを貼るとClaudeが見積の明細を下書きする **AI下書き機能** があります。
 
 **公開デモ: https://estimate-manager-demo.vercel.app**（架空のサンプルデータ入りのデモモード。データはときどきリセットされます）
+
+![顧客のメールを貼ると、単価つきの明細がフォームに入る様子](docs/screenshots/ai-draft.gif)
+
+*顧客のメールを貼ってボタンを押し、下書きされた明細と合計を確認してから保存します。人が「保存」を押すまで何も保存されません。*
 
 ## ケーススタディ：営業時代の課題を自分で解決する
 
@@ -22,7 +26,7 @@
 | 業務アプリの要件メモ（116字） | 7行 | 22欄 | 145字 | 78 ms |
 | 英語の依頼（173字） | 7行 | 23欄 | 157字 | 64 ms |
 
-3件とも下書きのまま通常のフォームから保存できました。顧客名が書かれていなかった1件だけ、顧客名を手入力しています。これはルールベースのデモモードの数値です。公開デモでは有料APIを呼ばない設計のため、Claude APIでの応答時間は測っていません。
+3件とも下書きのまま通常のフォームから保存できました。顧客名が書かれていなかった1件だけ、顧客名を手入力しています。これはルールベースのデモモードの数値なので、示しているのは作業の流れ（自動入力された欄と省けた入力）であり、Claudeの回答の質ではありません。ライブのClaudeの経路は偽のクライアントを使ったテスト（リクエストの形、スキーマ、拒否、エラー、レート制限）で確認していますが、出力の質は測っていません。公開デモでは有料APIを呼ばない設計です。
 
 **実ユーザーで次に測ること**：「メール受信から見積送付まで」の所要時間の前後比較と、保存前に担当者が修正した明細の数。
 
@@ -66,8 +70,18 @@
 - **設計判断**：SQLite・単一のNext.jsプロジェクト・印刷CSSという小さな構成を選び、理由を[判断記録](docs/adr/001-local-scope.md)に残す
 - **実装と修復**：絞り込みと更新の不整合、備考の型検証不足、長い明細の印刷はみ出し、保存ボタン連打による二重保存を再現して修正
 - **AI機能**：「AIが下書き、人が確認して保存」の流れ、Structured Outputsのスキーマ、入出力のガードレール、キー不要のデモモードを設計
-- **検証**：[テスト計画書](docs/test-plan.md)を作り、単体・結合テスト172件（API・ロジック・画面部品）と総合テスト44項目（Chrome・Edge、アクセシビリティ、セキュリティ、性能、再起動）を実施。見つかった不具合6件を修正し[テスト結果報告書](docs/test-report.md)にまとめる
-- **AIの使い方**：コード・文書・検証の作業にAIアシスタントを使い、要件と受け入れ条件の決定、完了の判断は自分で行う
+- **検証**：[テスト計画書](docs/test-plan.md)を作り、単体・結合テスト175件（API・ロジック・画面部品）と総合テスト44項目（Chrome・Edge、アクセシビリティ、セキュリティ、性能、再起動）を実施。見つかった不具合6件を修正し[テスト結果報告書](docs/test-report.md)にまとめる
+
+## AIとの作り方
+
+AIのコーディングアシスタント（Claude Code）を「速い後輩」として使っています。コード・テスト・資料の大部分はAIが書き、課題設定・判断・品質の基準は自分が持ちます。
+
+| 自分が決めたこと | AIがやったこと | 品質をどう担保したか |
+| --- | --- | --- |
+| 課題（営業時代の「メールから見積への打ち直し」）、「AIが下書きし人が保存する」ルール、対象外の範囲 | フォーム・API・SQLiteのスキーマ・AI下書き・デモモードの実装 | すべての変更はCI（型チェック、カバレッジ90%基準つきの175件のテスト、ブラウザでの実行）を通ってからマージ |
+| カナダの読み手に向けて英語を既定にし、ページ内で EN / 日本語 を切り替える | 辞書・切り替え・日本語の直書きを検出するテストを作成 | 両言語を画面ごとにブラウザのテストで確認 |
+| 合格基準つきのテスト計画書を書き、公開デモにもスモークテストをかける | 計画書・チェック・報告書を作成 | 公開デモのスモークテストで実際の不具合（英語メールのページ数の読み落とし）を見つけ、回帰テストつきで修正 |
+| 公開デモと評価で有料APIは使わない、本番への反映は自分のOK後のみ | ルールベースのデモモードとレート制限を実装 | 有料のライブ評価の提案は見送り、推測の数字は書かずに未測定と明記 |
 
 ## 技術構成
 
@@ -89,7 +103,7 @@ npm ci
 npm run dev -- --port 3107
 ```
 
-`http://127.0.0.1:3107` を開きます。初回のAPIアクセス時に `src/data/invoices.db` が作られます。`SEED_SAMPLE_DATA=1` で架空のサンプル見積を入れて起動できます。ライブのClaudeを使う場合は `ANTHROPIC_API_KEY` を `src/.env.local`（コミットしない）に設定してください。
+`http://127.0.0.1:3107` を開きます。初回のAPIアクセス時に `src/data/estimates.db` が作られます。`SEED_SAMPLE_DATA=1` で架空のサンプル見積を入れて起動できます。ライブのClaudeを使う場合は `ANTHROPIC_API_KEY` を `src/.env.local`（コミットしない）に設定してください。
 
 ```powershell
 # src 内で実行。サーバーの停止後にビルドしてください。
@@ -114,13 +128,13 @@ node ../docs/evidence/smoke-check.cjs   # 公開デモへの読み取り専用�
 
 | レベル | 内容 | 結果 |
 | --- | --- | --- |
-| 単体・結合 | API、検証、計算、AI下書き、レート制限、言語切り替え、画面部品（jsdom） | **172件**成功、行カバレッジ **97.8%**（分岐90.9%） |
-| 総合（画面） | 作成・編集・検索・印刷・言語切り替え・キーボード操作・再起動 | Chrome / Edge 各 **44項目**成功 |
+| 単体・結合 | API、検証、計算、AI下書き、レート制限、言語切り替え、画面部品（jsdom） | **175件**成功、行カバレッジ **97.8%**（分岐90.9%） |
+| 総合（画面） | 作成・編集・検索・印刷・言語切り替え・キーボード操作・再起動 | Chrome / Edge 各 **44項目**成功（Chrome はCIでも毎回実行） |
 | アクセシビリティ | axeでWCAG 2.1 A/AA、4画面×英語・日本語 | 違反 **0件** |
 | セキュリティ | XSS、SQLらしき入力、不正・巨大な入力、セキュリティヘッダー | すべて成功 |
 | 性能 | 見積300件で一覧取得p95、描画時間、同時保存50件 | 一覧p95 5ms、描画最大171ms、同時保存50件すべて正確 |
 
-修正した不具合は、表の見出しのコントラスト不足、明細入力欄のフォーカス表示なし、英語画面に日本語のサーバーエラーが出る件、AI下書きのレート制限なし、セキュリティヘッダーなし、公開デモで見つかった英語下書きの読み取り漏れの6件です。GitHub Actions でも、`main` へのプッシュとプルリクエストごとに型チェック・カバレッジしきい値つきのテスト・本番ビルドを実行しています。総合テストはローカルで実施しています。[完成基準と最終レビュー](docs/final-review.md)、[テスト記録](docs/testing.md)も参照してください。
+修正した不具合は、表の見出しのコントラスト不足、明細入力欄のフォーカス表示なし、英語画面に日本語のサーバーエラーが出る件、AI下書きのレート制限なし、セキュリティヘッダーなし、公開デモで見つかった英語下書きの読み取り漏れの6件です。GitHub Actions でも、`main` へのプッシュとプルリクエストごとに型チェック・カバレッジしきい値つきのテスト・本番ビルド、Chromeでの総合テストを実行しています（Edgeはローカルで実施）。[完成基準と最終レビュー](docs/final-review.md)、[テスト記録](docs/testing.md)も参照してください。
 
 ## 制約と出典
 

@@ -39,7 +39,8 @@ a:hover {
 }
 
 .page-container {
-  max-width: 1100px;
+  /* 1200px fits the list's six columns, actions included, without scrolling at 1280px. */
+  max-width: 1200px;
   margin: 32px auto;
   padding: 0 16px;
 }
@@ -385,7 +386,7 @@ tr:hover td {
   margin-bottom: 24px;
 }
 
-.invoice-preview {
+.estimate-preview {
   background: #fff;
   border: 1px solid #d1d5db;
   border-radius: 8px;
@@ -393,7 +394,7 @@ tr:hover td {
   max-width: 800px;
   margin: 0 auto;
 }
-.invoice-preview-title {
+.estimate-preview-title {
   text-align: center;
   font-size: 28px;
   font-weight: 700;
@@ -401,19 +402,19 @@ tr:hover td {
   margin-bottom: 32px;
   color: #111;
 }
-.invoice-meta {
+.estimate-meta {
   margin-bottom: 28px;
 }
-.invoice-meta table {
+.estimate-meta table {
   border: none;
 }
-.invoice-meta td {
+.estimate-meta td {
   border: none;
   padding: 3px 8px 3px 0;
   font-size: 14px;
   white-space: normal;
 }
-.invoice-meta td:first-child {
+.estimate-meta td:first-child {
   font-weight: 600;
   color: #6b7280;
   width: 100px;
@@ -514,7 +515,7 @@ tr:hover td {
     max-width: 100%;
   }
 
-  .invoice-preview {
+  .estimate-preview {
     border: none;
     padding: 0;
     box-shadow: none;
@@ -554,14 +555,14 @@ select:focus-visible {
 .preview-actions {
   flex-wrap: wrap;
 }
-.invoice-preview {
+.estimate-preview {
   min-width: 0;
 }
-.invoice-meta table,
+.estimate-meta table,
 .preview-items {
   table-layout: fixed;
 }
-.invoice-meta td,
+.estimate-meta td,
 .preview-items th,
 .preview-items td,
 .preview-notes {
@@ -639,7 +640,7 @@ select:focus-visible {
   .amount-display {
     text-align: left;
   }
-  .invoice-preview {
+  .estimate-preview {
     padding: 20px 12px;
   }
   .preview-items th,
@@ -647,7 +648,7 @@ select:focus-visible {
     font-size: 11px;
     padding: 6px 3px;
   }
-  .invoice-meta td:first-child {
+  .estimate-meta td:first-child {
     width: 65px;
   }
   .loading-text,
@@ -665,7 +666,7 @@ select:focus-visible {
   .preview-summary {
     break-inside: avoid;
   }
-  .invoice-preview-title {
+  .estimate-preview-title {
     break-after: avoid;
   }
 }
@@ -758,4 +759,42 @@ select:focus-visible {
 .lang-option:focus-visible {
   outline: 2px solid #fbbf24;
   outline-offset: -2px;
+}
+
+/* List page hero: the AI draft is the main way to start an estimate. */
+.hero-card {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 24px;
+  background: #eff6ff;
+  border: 1px solid #bfdbfe;
+  border-left: 4px solid #2563eb;
+  border-radius: 8px;
+  padding: 20px 24px;
+  margin-bottom: 20px;
+}
+.hero-title {
+  font-size: 18px;
+  color: #1e3a8a;
+  margin-bottom: 6px;
+}
+.hero-body {
+  color: #374151;
+  font-size: 14px;
+  margin-bottom: 6px;
+}
+.hero-steps {
+  color: #4b5563;
+  font-size: 13px;
+}
+.hero-cta {
+  white-space: nowrap;
+  padding: 12px 20px;
+}
+@media (max-width: 640px) {
+  .hero-card { flex-direction: column; align-items: flex-start; }
+}
+@media print {
+  .hero-card { display: none !important; }
 }
