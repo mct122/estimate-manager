@@ -1,5 +1,5 @@
 {
-  "date": "2026-12-14T02:05:31.245Z",
+  "date": "2026-12-14T09:23:33.230Z",
   "results": [
     {
       "name": "first visit shows English by default",
@@ -22,7 +22,15 @@
       "pass": true
     },
     {
+      "name": "a CAD estimate with BC PST is saved, filtered, listed and previewed in CAD",
+      "pass": true
+    },
+    {
       "name": "validation messages follow the language",
+      "pass": true
+    },
+    {
+      "name": "server errors are shown in the page language (real 404 on save)",
       "pass": true
     },
     {

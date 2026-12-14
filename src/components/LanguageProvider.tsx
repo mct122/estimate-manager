@@ -97,7 +97,10 @@ export function AppHeader() {
   const { t } = useI18n()
   return (
     <header className="app-header no-print">
-      <Link href="/">{t('app.title')}</Link>
+      <Link href="/" className="brand">
+        <span className="brand-mark" aria-hidden="true" />
+        {t('app.title')}
+      </Link>
       <LanguageToggle />
     </header>
   )

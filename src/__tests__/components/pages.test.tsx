@@ -291,16 +291,16 @@ describe('AI draft panel', () => {
   afterEach(cleanup);
   const draft: EstimateDraft = { title: 'T', client_name: 'C', items: [{ description: 'A', quantity: 1, unit_price: 1 }], assumptions: ['Check the deadline'] };
 
-  it('is open by default with the mode badge, and can be collapsed', async () => {
+  it('is always shown as the page hero with its heading, steps and mode badge', async () => {
     fakeFetch(() => json({ mode: 'demo' }));
     render(wrap(<AiDraftPanel onApply={() => {}} />));
     await settle();
-    const toggle = screen.getByRole('button', { name: /Draft line items from an email/ });
-    assert.equal(toggle.getAttribute('aria-expanded'), 'true');
+    assert.ok(screen.getByRole('heading', { level: 2, name: 'Paste a client email → draft line items' }));
+    assert.ok(screen.getByRole('region', { name: 'Paste a client email → draft line items' }));
     assert.ok(screen.getByText('Demo mode (rule-based, no API key)'));
-    fireEvent.click(toggle);
-    assert.equal(toggle.getAttribute('aria-expanded'), 'false');
-    assert.equal(screen.queryByLabelText('Project description or email'), null);
+    assert.ok(screen.getByLabelText('Project description or email'));
+    assert.equal(screen.getAllByRole('listitem').length, 3);
+    assert.equal(screen.queryByRole('button', { expanded: false }), null);
   });
 
   it('labels the live Claude mode', async () => {

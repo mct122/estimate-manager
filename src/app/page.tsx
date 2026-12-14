@@ -240,7 +240,7 @@ export default function HomePage() {
           <p className="hero-body">{t('list.heroBody')}</p>
           <p className="hero-steps">{t('list.heroSteps')}</p>
         </div>
-        <Link href="/estimates/new" className="btn btn-primary hero-cta">
+        <Link href="/estimates/new" className="btn btn-accent btn-lg hero-cta">
           {t('list.heroCta')}
         </Link>
       </section>

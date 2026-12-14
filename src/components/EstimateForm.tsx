@@ -276,6 +276,9 @@ export default function EstimateForm({
         </h1>
       </div>
 
+      {/* The AI draft is the main way to start a new estimate, so it leads the page. */}
+      {!estimateId && <AiDraftPanel onApply={applyDraft} currency={currency} />}
+
       <form
         className="card"
         noValidate
@@ -290,7 +293,6 @@ export default function EstimateForm({
               {submitError}
             </div>
           )}
-          {!estimateId && <AiDraftPanel onApply={applyDraft} currency={currency} />}
           {/* Header fields */}
           <div className="section-title">{t('form.basics')}</div>
 

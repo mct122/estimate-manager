@@ -2,7 +2,7 @@
 
 [日本語](README.ja.md) | English
 
-[![CI](https://github.com/mct122/estimate-manager/actions/workflows/ci.yml/badge.svg)](https://github.com/mct122/estimate-manager/actions/workflows/ci.yml) ![Unit + integration tests](https://img.shields.io/badge/unit%20%2B%20integration%20tests-241%20passing-brightgreen) ![Coverage](https://img.shields.io/badge/line%20coverage-98.3%25-brightgreen) ![System tests](https://img.shields.io/badge/system%20tests-48%2F48%20in%20Chrome%20%2B%20Edge%20CI-brightgreen) ![Accessibility](https://img.shields.io/badge/axe%20WCAG%202.1%20AA-0%20violations-brightgreen) [![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](LICENSE)
+[![CI](https://github.com/mct122/estimate-manager/actions/workflows/ci.yml/badge.svg)](https://github.com/mct122/estimate-manager/actions/workflows/ci.yml) ![Unit + integration tests](https://img.shields.io/badge/unit%20%2B%20integration%20tests-243%20passing-brightgreen) ![Coverage](https://img.shields.io/badge/line%20coverage-98.3%25-brightgreen) ![System tests](https://img.shields.io/badge/system%20tests-49%2F49%20in%20Chrome%20%2B%20Edge%20CI-brightgreen) ![Accessibility](https://img.shields.io/badge/axe%20WCAG%202.1%20AA-0%20violations-brightgreen) [![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](LICENSE)
 
 An estimate (見積書) tool for freelancers and small teams: line items, tax, order status and A4 printing in one place, plus an **AI draft** that turns a client email into estimate line items with Claude.
 
@@ -39,6 +39,10 @@ In all three, the drafted estimate saved through the normal form; in the one req
 - **Guardrails**: the email is passed to Claude as data inside `<request>` tags, not as instructions. Every draft (from Claude or demo mode) is clamped to what the form accepts: whole-number quantities ≥ 1, prices ≥ 0, text within column limits, at most 30 rows. API errors, refusals and unparseable replies return clear messages (502/422) instead of a broken form.
 - Code: [`src/lib/ai-estimate.ts`](src/lib/ai-estimate.ts), [`src/lib/demo-drafter.ts`](src/lib/demo-drafter.ts), [`src/app/api/estimates/draft/route.ts`](src/app/api/estimates/draft/route.ts). Tests use a fake SDK client, so CI needs no key.
 
+## Design: Ink & Terracotta
+
+The look is its own, not stock framework blue: deep navy **ink** for structure (header, primary buttons, the AI panel), one warm **terracotta** accent kept for the main action and focus rings, and cool gray surfaces with white cards. Colors, radii, shadows and spacing are CSS variables at the top of [`src/app/globals.css`](src/app/globals.css); components use only the variables. Money uses tabular figures so columns line up. On the new-estimate screen the AI draft is the hero, always open at the top (paste the email on the left, "How it works" on the right, which turns into the points to confirm once a draft lands); the list page leads with the same call to action. Every text color meets WCAG AA, and axe reports 0 violations on every screen in both languages.
+
 ## Currencies: CAD and JPY
 
 Each estimate has its own currency. A new estimate in the English UI starts in **Canadian dollars with 5% GST**; in the Japanese UI it starts in **yen with 10% consumption tax**. The currency select changes the unit labels, every total on screen and on the printed estimate (`CA$1,234` / `¥1,234`), and the usual tax rate unless you typed your own. The AI draft prices rows in the chosen currency: Claude is told the currency and Canadian or Japanese market rates, and demo mode uses round sample rates (CA$800 a day instead of ¥80,000). Amounts are whole dollars or yen; there is no exchange-rate conversion. CAD estimates can add **BC PST (7%)** as its own line next to GST; the form notes that PST applies to goods and prewritten software, while most services (custom development included) are exempt, so it stays 0 unless you set it. The list has a currency filter (All / CAD / JPY) so totals in different currencies are never compared by eye. Older databases get the new columns automatically, with existing estimates kept as JPY without PST.
@@ -56,6 +60,8 @@ API: `GET /api/estimates?sort=created|title|client|total&order=asc|desc&page=2&p
 ## API errors
 
 Every error response is `{ "error": "<English message>", "code": "<stable code>" }`, for example `{ "error": "title is required (1-200 characters).", "code": "title_required" }`. The screens never show `error`: they look up `code` in the EN / 日本語 dictionary, so the English page never shows Japanese text and the Japanese page never shows English. All 22 codes are listed in [`src/lib/api-errors.ts`](src/lib/api-errors.ts); tests check that each has both translations, that every API route answers in this shape, and that no Japanese text is left in the API code. The AI draft endpoint also sends a `code`, and its message already follows the `lang` in the request.
+
+Older integrations that still call `/api/invoices` (the app's first name for estimates) keep working: `/api/invoices` and `/api/invoices/...` are aliases of the same handlers for every method, answered with `Deprecation: true` and a `Link` to the new path. Old `/invoices/...` pages redirect to `/estimates/...`, and a database file or tables from the old naming are renamed on first start with the data kept.
 
 ## English / Japanese
 
@@ -88,7 +94,7 @@ This is a personal project, so I handled everything from planning to verificatio
 - **Design decisions**: Chose a small setup (SQLite, a single Next.js project, print CSS) and recorded the reasons in a [decision record](docs/adr/001-local-scope.md)
 - **Implementation and repair**: Reproduced and fixed the filter/update mismatch, missing note validation, print overflow for long line items, and duplicate saves from repeated clicks on the save button
 - **AI feature**: Designed the draft-then-review flow, the structured-output schema, the input/output guardrails and the key-free demo mode
-- **Verification**: Wrote the [test plan](docs/test-plan.md) and ran it: 241 unit and integration tests (backend and React components), 48 system tests in Chrome and Edge including accessibility, security and performance, and a read-only check of the deployed demo ([test report](docs/test-report.md))
+- **Verification**: Wrote the [test plan](docs/test-plan.md) and ran it: 243 unit and integration tests (backend and React components), 49 system tests in Chrome and Edge including accessibility, security and performance, and a read-only check of the deployed demo ([test report](docs/test-report.md))
 
 ## Key Decisions
 
@@ -98,7 +104,7 @@ This is a personal project, so I handled everything from planning to verificatio
 | English first, with an in-page EN / 日本語 switch and CAD / JPY | The audience is in Canada; the original users were in Japan | Dictionary parity tests, a scan for hard-coded Japanese, browser checks in both languages and both currencies |
 | A written test plan with exit criteria, plus a smoke check of the live demo | Green unit tests alone missed a real bug | The live smoke check caught English emails losing their page count; fixed with a regression test |
 | No paid API calls for the public demo or for evaluation | Keep the demo free to run and safe to share | Rule-based demo mode, a rate limit on live mode, and an honest "not measured yet" for Claude's output quality |
-| Every change passes CI before it merges | Small, safe releases | Type check, 241 tests with a 90% coverage gate, the build, and the system tests in Chrome and Edge |
+| Every change passes CI before it merges | Small, safe releases | Type check, 243 tests with a 90% coverage gate, the build, and the system tests in Chrome and Edge |
 
 ## Tech Stack
 
@@ -145,11 +151,11 @@ Testing follows a written **[test plan](docs/test-plan.md)** (unit, integration,
 
 | Level | Result |
 | --- | --- |
-| Unit + integration | **241 / 241** passed: API routes with SQLite, libraries, and React components (jsdom + Testing Library); line coverage **98.3%** (branch 91.7%) |
-| System (Playwright) | **48 / 48** in **Chrome and Edge**: 17 UI flows, 11 English/Japanese and currency checks, 19 quality checks, 1 restart check. Both browsers run in CI on every pull request |
+| Unit + integration | **243 / 243** passed: API routes with SQLite, libraries, and React components (jsdom + Testing Library); line coverage **98.3%** (branch 91.7%) |
+| System (Playwright) | **49 / 49** in **Chrome and Edge**: 18 UI flows, 11 English/Japanese and currency checks, 19 quality checks, 1 restart check. Both browsers run in CI on every pull request |
 | Accessibility | axe-core, WCAG 2.1 A/AA: **0 violations** on every screen in both languages; keyboard-only flow and visible focus checked |
 | Security | security headers, HTML/script in data never runs, SQL-like search text is plain text, oversized input rejected, AI rate limit (429) |
-| Performance | with 300 estimates: list API p95 5 ms, list page shown in under 0.2 s; 50 simultaneous saves all correct |
+| Performance | with 310 estimates: list API p95 14 ms (Chrome run) / 6 ms (Edge run), list page shown in under 0.15 s; 50 simultaneous saves all correct |
 
 Testing found and fixed two accessibility defects (low-contrast table headers, missing focus ring on line-item inputs); see the report. `npm audit` reported 0 vulnerabilities. GitHub Actions runs the type check, the unit and integration tests with a 90% coverage gate, the production build, and the system tests in Chrome and in Edge (two parallel jobs) on every push to `main` and every pull request. Earlier records: [completion criteria and final review](docs/final-review.md), [test record (Japanese)](docs/testing.md).
 
