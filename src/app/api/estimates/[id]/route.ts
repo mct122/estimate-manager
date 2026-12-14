@@ -108,6 +108,8 @@ export async function PUT(request: NextRequest, context: RouteContext) {
       db.prepare('SELECT pst_rate FROM estimates WHERE id = ?').get(id) as { pst_rate: number } | undefined
     )?.pst_rate ?? 0
     const { total_amount } = taxLines(subtotal, tax_rate, pstGiven ? pst_rate : savedPst)
+    // valid_days / payment_terms left out of the body keep their saved values (NULL -> COALESCE).
+    const { valid_days, payment_terms } = validated.data
     const now = new Date().toISOString().replace(/\.\d{3}Z$/, 'Z')
 
     // One transaction: delete the old line items, insert the new ones, update the estimate
@@ -132,8 +134,8 @@ export async function PUT(request: NextRequest, context: RouteContext) {
 
       // Update the estimate; status is left alone (use PATCH /status for that)
       db.prepare(
-        'UPDATE estimates SET title = ?, client_name = ?, currency = COALESCE(?, currency), tax_rate = ?, pst_rate = ?, notes = ?, total_amount = ?, updated_at = ? WHERE id = ?',
-      ).run(title, client_name, currencyGiven ? currency : null, tax_rate, pstGiven ? pst_rate : savedPst, notes ?? null, total_amount, now, id)
+        'UPDATE estimates SET title = ?, client_name = ?, currency = COALESCE(?, currency), tax_rate = ?, pst_rate = ?, notes = ?, valid_days = COALESCE(?, valid_days), payment_terms = COALESCE(?, payment_terms), total_amount = ?, updated_at = ? WHERE id = ?',
+      ).run(title, client_name, currencyGiven ? currency : null, tax_rate, pstGiven ? pst_rate : savedPst, notes ?? null, valid_days ?? null, payment_terms ?? null, total_amount, now, id)
 
       db.exec('COMMIT')
 

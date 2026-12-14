@@ -5,6 +5,7 @@ import { useParams, useRouter } from 'next/navigation'
 import { useI18n } from '@/components/LanguageProvider'
 import type { MessageKey } from '@/lib/i18n'
 import type { Currency } from '@/lib/currency'
+import type { PaymentTerms } from '@/lib/estimate-terms'
 
 type EstimateStatus = 'draft' | 'sent' | 'won' | 'lost'
 
@@ -29,6 +30,9 @@ type Estimate = {
   subtotal: number
   tax_amount: number
   pst_amount: number
+  valid_days: number
+  valid_until: string
+  payment_terms: PaymentTerms
   created_at: string
   items: ItemRow[]
 }
@@ -256,7 +260,15 @@ export default function EstimateDetailPage() {
       {/* Print-style preview: ink for structure, one terracotta rule, readable in grayscale. */}
       <div className="estimate-preview">
         <header className="doc-head">
-          <div className="estimate-preview-title">{t('doc.title')}</div>
+          <div className="doc-head-main">
+            <div className="estimate-preview-title">{t('doc.title')}</div>
+            {/* Issuer: a fictional demo company, never real contact details. */}
+            <address className="doc-issuer">
+              <strong>{t('issuer.name')}</strong>
+              <span>{t('issuer.address')}</span>
+              <span>{t('issuer.email')}</span>
+            </address>
+          </div>
           <dl className="doc-ref">
             <div>
               <dt>{t('doc.number')}</dt>
@@ -265,6 +277,10 @@ export default function EstimateDetailPage() {
             <div>
               <dt>{t('doc.created')}</dt>
               <dd>{formatDate(estimate.created_at)}</dd>
+            </div>
+            <div>
+              <dt>{t('doc.validUntil')}</dt>
+              <dd data-testid="valid-until">{estimate.valid_until}</dd>
             </div>
           </dl>
         </header>
@@ -280,6 +296,10 @@ export default function EstimateDetailPage() {
                 <tr>
                   <td>{t('doc.project')}</td>
                   <td>{estimate.title}</td>
+                </tr>
+                <tr>
+                  <td>{t('doc.paymentTerms')}</td>
+                  <td data-testid="payment-terms">{t(`terms.${estimate.payment_terms}`)}</td>
                 </tr>
               </tbody>
             </table>

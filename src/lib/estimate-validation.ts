@@ -1,5 +1,6 @@
 import type { ApiErrorCode } from './api-errors'
 import { isCurrency, taxLines, type Currency } from './currency'
+import { isPaymentTerms, isValidDays, type PaymentTerms } from './estimate-terms'
 
 type ItemInput = {
   description: string
@@ -14,6 +15,9 @@ type EstimateBody = {
   tax_rate: number
   pst_rate: number
   notes?: string
+  /** Undefined when not sent: a new estimate uses the default, an update keeps the saved value. */
+  valid_days?: number
+  payment_terms?: PaymentTerms
   items: ItemInput[]
 }
 
@@ -70,6 +74,12 @@ export function validateBody(
   ) {
     return { error: 'notes_invalid' }
   }
+  if (b.valid_days !== undefined && !isValidDays(b.valid_days)) {
+    return { error: 'valid_days_invalid' }
+  }
+  if (b.payment_terms !== undefined && !isPaymentTerms(b.payment_terms)) {
+    return { error: 'payment_terms_invalid' }
+  }
   if (
     !b.items ||
     !Array.isArray(b.items) ||
@@ -123,6 +133,8 @@ export function validateBody(
         b.notes !== undefined && b.notes !== null
           ? (b.notes as string)
           : undefined,
+      valid_days: b.valid_days as number | undefined,
+      payment_terms: b.payment_terms as PaymentTerms | undefined,
       items: (b.items as Record<string, unknown>[]).map((it) => ({
         description: (it.description as string).trim(),
         quantity: it.quantity as number,

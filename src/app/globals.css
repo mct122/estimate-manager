@@ -554,6 +554,25 @@ tr:hover td {
   border-bottom: 2px solid var(--accent);
   margin-bottom: 26px;
 }
+.doc-head-main {
+  display: grid;
+  gap: 10px;
+  min-width: 0;
+}
+/* Issuer block: small, ink only, so the client and total stay the focus. */
+.doc-issuer {
+  display: grid;
+  gap: 1px;
+  font-style: normal;
+  font-size: 12px;
+  line-height: 1.45;
+  color: var(--text-muted);
+}
+.doc-issuer strong {
+  font-size: 13px;
+  font-weight: 700;
+  color: var(--ink-900);
+}
 .estimate-preview-title {
   font-size: 28px;
   font-weight: 750;

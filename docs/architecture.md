@@ -1,15 +1,17 @@
-# 構成
+# Architecture
+
+[日本語](architecture.ja.md) | English
 
 ```mermaid
 flowchart LR
-    UI[React画面・共通EstimateForm] --> API[Next.js Route Handlers]
-    API --> Validation[入力検証]
+    UI[React screens and shared EstimateForm] --> API[Next.js Route Handlers]
+    API --> Validation[Input validation]
     API --> DB[(SQLite: data/estimates.db)]
-    UI --> Print[印刷CSS・ブラウザー印刷]
+    UI --> Print[Print CSS and browser printing]
 ```
 
-- 実行ルートは `src/`。`app/` は画面とAPI、`components/EstimateForm.tsx` は作成・編集共通フォーム、`lib/estimate-validation.ts` はサーバーと保存前チェック、`lib/db.ts` は遅延DB初期化。
-- DBは `process.cwd()/data/estimates.db`。ビルド時のモジュール読込では開かない。WAL・外部キー・busy_timeout=5000msを有効化し、初期化完了後に接続をキャッシュする。
-- estimates 1対多 estimate_items。削除は外部キーCASCADE。作成・更新・複製はBEGIN/COMMIT、失敗時ROLLBACK。
-- ローカルファイルのため永続ボリュームなしのサーバーレス環境へそのまま配置する前提ではない。
-- 認証・外部API・メール・決済はない。単一ユーザーのローカル用である。
+- The app root is `src/`. `app/` holds the screens and the API, `components/EstimateForm.tsx` is the form shared by create and edit, `lib/estimate-validation.ts` holds the checks used by the server and before saving, and `lib/db.ts` initializes the database lazily.
+- The database is `process.cwd()/data/estimates.db`. It is not opened when modules load during the build. WAL, foreign keys and busy_timeout=5000 ms are enabled, and the connection is cached once initialization has finished.
+- estimates has a one-to-many relation to estimate_items. Deletes cascade through the foreign key. Create, update and duplicate run inside BEGIN/COMMIT and ROLLBACK on failure.
+- Because the data is a local file, the app is not meant to be deployed as-is to a serverless host without a persistent volume.
+- There is no authentication, external API, email or payment. It is a local, single-user tool.

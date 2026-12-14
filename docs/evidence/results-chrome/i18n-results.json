@@ -1,5 +1,5 @@
 {
-  "date": "2026-12-14T10:51:18.641Z",
+  "date": "2026-12-14T11:17:20.663Z",
   "results": [
     {
       "name": "first visit shows English by default",
@@ -23,6 +23,14 @@
     },
     {
       "name": "a CAD estimate with BC PST is saved, filtered, listed and previewed in CAD",
+      "pass": true
+    },
+    {
+      "name": "printed CAD estimate: issuer, valid until, Net 30 and GST 5% in English and Japanese",
+      "pass": true
+    },
+    {
+      "name": "printed JPY estimate: consumption tax 10%, custom validity and terms in Japanese and English",
       "pass": true
     },
     {

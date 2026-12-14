@@ -1,5 +1,5 @@
 {
-  "date": "2026-12-14T10:52:22.046Z",
+  "date": "2026-12-14T11:18:50.662Z",
   "browser": "159.0.4402.55",
   "results": [
     {
@@ -92,23 +92,23 @@
     }
   ],
   "metrics": {
-    "estimates": 310,
+    "estimates": 312,
     "listApiMs": {
       "p50": 4,
-      "p95": 5,
-      "max": 5
+      "p95": 7,
+      "max": 7
     },
     "searchApiMs": {
       "p50": 4,
-      "p95": 4
+      "p95": 7
     },
     "listPageRenderMs": {
-      "p50": 90,
-      "max": 96
+      "p50": 120,
+      "max": 169
     },
-    "pageChangeMs": 70,
-    "sortMs": 79,
-    "burst50Ms": 282,
+    "pageChangeMs": 93,
+    "sortMs": 194,
+    "burst50Ms": 413,
     "draftMotion": {
       "rows": 7,
       "timing": [

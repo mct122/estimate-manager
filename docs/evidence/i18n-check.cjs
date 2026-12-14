@@ -151,6 +151,68 @@ const chromeText = (page) =>
     await toggle('EN').click()
   })
 
+  const addDays = (iso, days) =>
+    new Date(Date.parse(iso.slice(0, 10) + 'T00:00:00Z') + days * 86400000).toISOString().slice(0, 10)
+
+  await test('printed CAD estimate: issuer, valid until, Net 30 and GST 5% in English and Japanese', async () => {
+    // Terms are set on the form; the totals come from the server.
+    await page.goto(base + '/estimates/new')
+    await page.getByLabel('Project name').fill('E-commerce site with Stripe checkout')
+    await page.getByLabel(/^Client/).fill('Northwind Trading Inc.')
+    assert.equal(await page.getByLabel(/^Valid for/).inputValue(), '30')
+    assert.equal(await page.getByLabel(/^Payment terms/).inputValue(), 'net30')
+    await page.getByLabel('Line 1 item').fill('Payment integration (person-days)')
+    await page.getByLabel('Line 1 quantity').fill('5')
+    await page.getByLabel('Line 1 unit price').fill('850')
+    await page.getByRole('button', { name: 'Save (draft)' }).click()
+    await page.waitForURL(base + '/')
+    const rows = await (await page.request.get(base + '/api/estimates?currency=CAD')).json()
+    const saved = rows.find((r) => r.title === 'E-commerce site with Stripe checkout')
+    await page.goto(base + '/estimates/' + saved.id)
+    const doc = page.locator('.estimate-preview')
+    await doc.getByText('Northshore Web Studio (demo)').waitFor()
+    await doc.getByText('hello@example.com').waitFor()
+    await doc.getByText('Valid until').waitFor()
+    assert.equal(await doc.getByTestId('valid-until').innerText(), addDays(saved.created_at, 30))
+    assert.equal(await doc.getByTestId('payment-terms').innerText(), 'Net 30')
+    // 4,250 + GST 212.5 -> 213 = 4,463
+    await doc.getByText('GST (5%)').waitFor()
+    await doc.getByText('CA$213', { exact: true }).waitFor()
+    await doc.getByText('CA$4,463').first().waitFor()
+    assert.doesNotMatch(await doc.innerText(), CJK)
+    await page.emulateMedia({ media: 'print' })
+    await page.screenshot({ path: path.join(out, 'print-cad-en.png'), fullPage: true })
+    await page.emulateMedia({ media: 'screen' })
+    await toggle('日本語').click()
+    await doc.getByText('有効期限').waitFor()
+    assert.equal(await doc.getByTestId('payment-terms').innerText(), '請求書発行から30日以内')
+    await doc.getByText('GST（5%）').waitFor()
+    await doc.getByText('4,463 カナダドル').first().waitFor()
+    await toggle('EN').click()
+  })
+
+  await test('printed JPY estimate: consumption tax 10%, custom validity and terms in Japanese and English', async () => {
+    const created = await (
+      await page.request.post(base + '/api/estimates', {
+        data: { title: 'Inventory dashboard upgrade', client_name: 'Sakura Foods Co.', currency: 'JPY', tax_rate: 10, valid_days: 14, payment_terms: 'month_end_next', items: [{ description: 'CSV import (person-days)', quantity: 3, unit_price: 70000 }] },
+      })
+    ).json()
+    await page.goto(base + '/estimates/' + created.id)
+    const doc = page.locator('.estimate-preview')
+    assert.equal(await doc.getByTestId('valid-until').innerText(), addDays(created.created_at, 14))
+    assert.equal(await doc.getByTestId('payment-terms').innerText(), 'End of the following month')
+    await doc.getByText('Tax (10%)').waitFor()
+    await doc.getByText('¥231,000').first().waitFor()
+    await toggle('日本語').click()
+    await doc.getByText('Northshore Web Studio（デモ）').waitFor()
+    assert.equal(await doc.getByTestId('payment-terms').innerText(), '月末締め翌月末払い')
+    await doc.getByText('消費税（10%）').waitFor()
+    await doc.getByText('21,000 円').waitFor()
+    await doc.getByText('231,000 円').first().waitFor()
+    assert.doesNotMatch(await doc.innerText(), /GST/)
+    await toggle('EN').click()
+  })
+
   await test('validation messages follow the language', async () => {
     await page.goto(base + '/estimates/new')
     await page.getByRole('button', { name: 'Save (draft)' }).click()

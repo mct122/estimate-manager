@@ -16,6 +16,8 @@ export const API_ERRORS = {
   tax_rate_invalid: 'tax_rate must be a number from 0 to 100.',
   pst_rate_invalid: 'pst_rate must be a number from 0 to 100.',
   notes_invalid: 'notes must be a string.',
+  valid_days_invalid: 'valid_days must be a whole number from 1 to 365.',
+  payment_terms_invalid: 'payment_terms must be due_on_receipt, net15, net30, net45, net60 or month_end_next.',
   items_required: 'At least one line item is required.',
   item_invalid: 'Each line item must be an object.',
   description_required: 'description is required (1-500 characters).',
