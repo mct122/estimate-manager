@@ -108,7 +108,7 @@ describe('EstimateForm', () => {
     assert.equal(posts.length, 1, 'double click saves once');
     assert.equal(posts[0].url, '/api/estimates');
     assert.deepEqual(JSON.parse(String(posts[0].init!.body)), {
-      title: 'Shop site', client_name: 'Example Co.', currency: 'CAD', tax_rate: 5,
+      title: 'Shop site', client_name: 'Example Co.', currency: 'CAD', tax_rate: 5, pst_rate: 0,
       items: [{ description: 'Design', quantity: 3, unit_price: 20000 }],
     });
   });
@@ -185,6 +185,33 @@ describe('EstimateForm', () => {
     fireEvent.change(input(/^Currency/), { target: { value: 'JPY' } });
     assert.equal(input(/^Tax rate/).value, '13', 'a typed tax rate is never overwritten');
     assert.ok(screen.getByRole('columnheader', { name: 'Amount (JPY)' }));
+  });
+
+  it('offers a PST line for CAD only and shows it as its own total row', () => {
+    render(ui());
+    fillValid(); // 3 x 20,000 = 60,000
+    assert.equal(input(/^PST rate/).value, '0');
+    assert.ok(!text().includes('PST (')); // no empty PST row
+    type(/^PST rate/, '7');
+    assert.ok(text().includes('GST (5%)'), text());
+    assert.ok(text().includes('PST (7%)'));
+    assert.ok(text().includes('CA$3,000') && text().includes('CA$4,200') && text().includes('CA$67,200'));
+    type(/^PST rate/, '-1');
+    assert.ok(text().includes('CA$—'));
+    fireEvent.change(input(/^Currency/), { target: { value: 'JPY' } });
+    assert.equal(screen.queryByLabelText(/^PST rate/), null, 'JPY has no PST');
+    assert.ok(text().includes('Tax (10%)'));
+    assert.ok(text().includes('¥66,000'));
+  });
+
+  it('blocks saving with an invalid PST rate', () => {
+    const calls = fakeFetch(() => json({}));
+    render(ui());
+    fillValid();
+    type(/^PST rate/, '150');
+    fireEvent.click(screen.getByRole('button', { name: 'Save (draft)' }));
+    assert.ok(text().includes('Enter a PST rate from 0 to 100'));
+    assert.equal(calls.filter((c) => c.init?.method === 'POST').length, 0);
   });
 
   it('sends the chosen currency with the AI draft request', async () => {

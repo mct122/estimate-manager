@@ -5,7 +5,7 @@ import Link from 'next/link'
 import { useRouter } from 'next/navigation'
 import { useI18n } from '@/components/LanguageProvider'
 import type { MessageKey } from '@/lib/i18n'
-import type { Currency } from '@/lib/currency'
+import { CURRENCIES, type Currency } from '@/lib/currency'
 
 type EstimateStatus = 'draft' | 'sent' | 'won' | 'lost'
 
@@ -21,12 +21,6 @@ type Estimate = {
 
 const STATUSES: EstimateStatus[] = ['draft', 'sent', 'won', 'lost']
 
-const STATUS_BADGE_CLASS: Record<EstimateStatus, string> = {
-  draft: 'badge badge-draft',
-  sent: 'badge badge-sent',
-  won: 'badge badge-won',
-  lost: 'badge badge-lost',
-}
 
 type FilterStatus = '' | EstimateStatus
 
@@ -45,6 +39,7 @@ export default function HomePage() {
   const [loading, setLoading] = useState(true)
   const [filterStatus, setFilterStatus] = useState<FilterStatus>('')
   const [searchText, setSearchText] = useState('')
+  const [filterCurrency, setFilterCurrency] = useState<'' | Currency>('')
 
   const [error, setError] = useState('')
   const [notice, setNotice] = useState('')
@@ -61,6 +56,7 @@ export default function HomePage() {
     try {
       const params = new URLSearchParams()
       if (filterStatus) params.set('status', filterStatus)
+      if (filterCurrency) params.set('currency', filterCurrency)
       if (searchText.trim()) params.set('client_name', searchText.trim())
       const url = `/api/estimates${params.toString() ? '?' + params.toString() : ''}`
       const res = await fetch(url, { signal: controller.signal })
@@ -73,7 +69,7 @@ export default function HomePage() {
     } finally {
       if (!controller.signal.aborted) setLoading(false)
     }
-  }, [filterStatus, searchText])
+  }, [filterStatus, filterCurrency, searchText])
 
   const refresh = useRef(fetchEstimates)
   refresh.current = fetchEstimates
@@ -189,6 +185,19 @@ export default function HomePage() {
               </button>
             ))}
           </div>
+          <select
+            className="currency-filter"
+            aria-label={t('list.currency')}
+            value={filterCurrency}
+            onChange={(e) => setFilterCurrency(e.target.value as '' | Currency)}
+          >
+            <option value="">{t('list.currencyAll')}</option>
+            {CURRENCIES.map((c) => (
+              <option key={c} value={c}>
+                {t(`currency.${c}`)}
+              </option>
+            ))}
+          </select>
           <input
             type="text"
             className="search-input"
@@ -204,7 +213,7 @@ export default function HomePage() {
           <div className="loading-text">{t('list.loading')}</div>
         ) : error ? null : estimates.length === 0 ? (
           <div className="empty-state">
-            {filterStatus || searchText.trim()
+            {filterStatus || filterCurrency || searchText.trim()
               ? t('list.emptyFiltered')
               : t('list.empty')}
           </div>
@@ -236,7 +245,7 @@ export default function HomePage() {
                     </td>
                     <td>
                       <select
-                        className="status-select"
+                        className={`status-select status-${inv.status}`}
                         disabled={busyId !== null}
                         value={inv.status}
                         onChange={(e) =>
@@ -254,12 +263,6 @@ export default function HomePage() {
                           </option>
                         ))}
                       </select>
-                      <span
-                        className={STATUS_BADGE_CLASS[inv.status]}
-                        style={{ marginLeft: 6 }}
-                      >
-                        {t(`status.${inv.status}`)}
-                      </span>
                     </td>
                     <td>{formatDate(inv.created_at)}</td>
                     <td>

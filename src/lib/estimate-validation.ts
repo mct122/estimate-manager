@@ -1,4 +1,4 @@
-import { isCurrency, type Currency } from './currency'
+import { isCurrency, taxLines, type Currency } from './currency'
 
 type ItemInput = {
   description: string
@@ -11,6 +11,7 @@ type EstimateBody = {
   client_name: string
   currency: Currency
   tax_rate: number
+  pst_rate: number
   notes?: string
   items: ItemInput[]
 }
@@ -53,6 +54,15 @@ export function validateBody(
     return { error: 'tax_rateは0〜100の数値を指定してください' }
   }
   if (
+    b.pst_rate !== undefined &&
+    (typeof b.pst_rate !== 'number' ||
+      !Number.isFinite(b.pst_rate) ||
+      b.pst_rate < 0 ||
+      b.pst_rate > 100)
+  ) {
+    return { error: 'pst_rateは0〜100の数値を指定してください' }
+  }
+  if (
     b.notes !== undefined &&
     b.notes !== null &&
     typeof b.notes !== 'string'
@@ -92,7 +102,7 @@ export function validateBody(
     (item) => item.quantity * item.unit_price,
   )
   const subtotal = amounts.reduce((sum, amount) => sum + amount, 0)
-  const total = subtotal + Math.round((subtotal * (b.tax_rate as number)) / 100)
+  const total = taxLines(subtotal, b.tax_rate as number, (b.pst_rate as number | undefined) ?? 0).total_amount
   if (
     amounts.some((amount) => !Number.isSafeInteger(amount)) ||
     !Number.isSafeInteger(subtotal) ||
@@ -107,6 +117,7 @@ export function validateBody(
       client_name: (b.client_name as string).trim(),
       currency: (b.currency as Currency | undefined) ?? 'JPY',
       tax_rate: b.tax_rate as number,
+      pst_rate: (b.pst_rate as number | undefined) ?? 0,
       notes:
         b.notes !== undefined && b.notes !== null
           ? (b.notes as string)

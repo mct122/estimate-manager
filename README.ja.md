@@ -2,7 +2,7 @@
 
 日本語 | [English](README.md)
 
-[![CI](https://github.com/mct122/estimate-manager/actions/workflows/ci.yml/badge.svg)](https://github.com/mct122/estimate-manager/actions/workflows/ci.yml) ![Unit + integration tests](https://img.shields.io/badge/unit%20%2B%20integration%20tests-190%20passing-brightgreen) ![Coverage](https://img.shields.io/badge/line%20coverage-97.7%25-brightgreen) ![System tests](https://img.shields.io/badge/system%20tests-45%2F45%20in%20Chrome%20%2B%20Edge%20CI-brightgreen) ![Accessibility](https://img.shields.io/badge/axe%20WCAG%202.1%20AA-0%20violations-brightgreen) [![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](LICENSE)
+[![CI](https://github.com/mct122/estimate-manager/actions/workflows/ci.yml/badge.svg)](https://github.com/mct122/estimate-manager/actions/workflows/ci.yml) ![Unit + integration tests](https://img.shields.io/badge/unit%20%2B%20integration%20tests-200%20passing-brightgreen) ![Coverage](https://img.shields.io/badge/line%20coverage-97.7%25-brightgreen) ![System tests](https://img.shields.io/badge/system%20tests-45%2F45%20in%20Chrome%20%2B%20Edge%20CI-brightgreen) ![Accessibility](https://img.shields.io/badge/axe%20WCAG%202.1%20AA-0%20violations-brightgreen) [![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](LICENSE)
 
 案件の明細・税額・進捗をまとめて管理し、A4の見積書として印刷できる、個人事業主や小規模チーム向けのアプリです。顧客のメールを貼るとClaudeが見積の明細を下書きする **AI下書き機能** があります。
 
@@ -41,7 +41,7 @@
 
 ## 通貨：カナダドルと円
 
-見積書ごとに通貨を持ちます。英語画面の新規見積は**カナダドル・GST 5%**、日本語画面では**円・消費税10%**から始まります。通貨を切り替えると、単価・金額の見出し、画面と印刷用見積書のすべての金額（`CA$1,234` / `¥1,234`）、そして自分で入力していなければ税率も標準値に変わります。AI下書きも選んだ通貨で単価を出します（Claudeには通貨とカナダ・日本の相場を指定。デモモードは¥80,000の代わりにCA$800/日のような区切りのよい見本単価）。金額はドル・円の整数で、為替換算はしません。既存のデータベースには自動で列が追加され、既存の見積は円のまま残ります。
+見積書ごとに通貨を持ちます。英語画面の新規見積は**カナダドル・GST 5%**、日本語画面では**円・消費税10%**から始まります。通貨を切り替えると、単価・金額の見出し、画面と印刷用見積書のすべての金額（`CA$1,234` / `¥1,234`）、そして自分で入力していなければ税率も標準値に変わります。AI下書きも選んだ通貨で単価を出します（Claudeには通貨とカナダ・日本の相場を指定。デモモードは¥80,000の代わりにCA$800/日のような区切りのよい見本単価）。金額はドル・円の整数で、為替換算はしません。カナダドルの見積には **BC州のPST（7%）** をGSTとは別の行で追加できます。PSTは物品と既製ソフトウェアにかかり、受託開発を含む多くのサービスは対象外のため、フォームに注記を出し、設定しない限り0のままです。一覧には通貨の絞り込み（すべて／CAD／円）を付け、異なる通貨の金額を見比べずに済むようにしました。既存のデータベースには自動で列が追加され、既存の見積は円・PSTなしのまま残ります。
 
 ## 英語／日本語の切り替え
 
@@ -56,7 +56,7 @@
 
 ## 画面と主な流れ
 
-新規作成（またはメールからAI下書き） → 明細の調整と金額確認 → 保存 → 検索・編集 → ステータス変更／下書きへの複製 → 案件名を開いてプレビューと印刷。一覧の各行はステータスの操作1つと控えめな文字ボタン3つ（編集・複製・削除）だけにしました。削除はマウスを乗せたときやフォーカス時だけ赤くなり、必ず確認してから実行します。
+新規作成（またはメールからAI下書き） → 明細の調整と金額確認 → 保存 → 検索・編集 → ステータス変更／下書きへの複製 → 案件名を開いてプレビューと印刷。一覧の各行はステータスの操作1つ（色つきの選択欄。同じ内容のバッジは出しません）と控えめな文字ボタン3つ（編集・複製・削除）だけにしました。削除はマウスを乗せたときやフォーカス時だけ赤くなり、必ず確認してから実行します。
 
 ![架空データの見積書一覧](docs/screenshots/desktop-list.png)
 ![金額とステータスを確認するプレビュー](docs/screenshots/desktop-preview.png)
@@ -74,7 +74,7 @@
 - **設計判断**：SQLite・単一のNext.jsプロジェクト・印刷CSSという小さな構成を選び、理由を[判断記録](docs/adr/001-local-scope.md)に残す
 - **実装と修復**：絞り込みと更新の不整合、備考の型検証不足、長い明細の印刷はみ出し、保存ボタン連打による二重保存を再現して修正
 - **AI機能**：「AIが下書き、人が確認して保存」の流れ、Structured Outputsのスキーマ、入出力のガードレール、キー不要のデモモードを設計
-- **検証**：[テスト計画書](docs/test-plan.md)を作り、単体・結合テスト190件（API・ロジック・画面部品）と総合テスト45項目（Chrome・Edge、アクセシビリティ、セキュリティ、性能、再起動）を実施。見つかった不具合6件を修正し[テスト結果報告書](docs/test-report.md)にまとめる
+- **検証**：[テスト計画書](docs/test-plan.md)を作り、単体・結合テスト200件（API・ロジック・画面部品）と総合テスト45項目（Chrome・Edge、アクセシビリティ、セキュリティ、性能、再起動）を実施。見つかった不具合6件を修正し[テスト結果報告書](docs/test-report.md)にまとめる
 
 ## 主な判断
 
@@ -84,7 +84,7 @@
 | 英語を既定にし、ページ内で EN / 日本語、通貨はカナダドル / 円 | 読み手はカナダ、元の利用者は日本 | 辞書の一致テスト、日本語の直書き検出、両言語・両通貨のブラウザ確認 |
 | 合格基準つきのテスト計画書と、公開デモのスモークチェック | 単体テストが通っていても実際の不具合を見逃した | 公開デモのスモークチェックで英語メールのページ数の読み落としを見つけ、回帰テストつきで修正 |
 | 公開デモと評価で有料APIを使わない | デモを無料で動かし、安心して共有するため | ルールベースのデモモード、ライブモードのレート制限、Claudeの出力品質は「未測定」と明記 |
-| すべての変更はCIを通ってからマージ | 小さく安全にリリースするため | 型チェック、カバレッジ90%基準つきの190件のテスト、ビルド、Chrome・Edgeでの総合テスト |
+| すべての変更はCIを通ってからマージ | 小さく安全にリリースするため | 型チェック、カバレッジ90%基準つきの200件のテスト、ビルド、Chrome・Edgeでの総合テスト |
 
 ## 技術構成
 
@@ -131,7 +131,7 @@ node ../docs/evidence/smoke-check.cjs   # 公開デモへの読み取り専用�
 
 | レベル | 内容 | 結果 |
 | --- | --- | --- |
-| 単体・結合 | API、検証、計算、通貨、AI下書き、レート制限、言語切り替え、画面部品（jsdom） | **190件**成功、行カバレッジ **97.7%**（分岐91.2%） |
+| 単体・結合 | API、検証、計算、通貨、AI下書き、レート制限、言語切り替え、画面部品（jsdom） | **200件**成功、行カバレッジ **97.7%**（分岐91.4%） |
 | 総合（画面） | 作成・編集・検索・印刷・言語と通貨の切り替え・キーボード操作・再起動 | Chrome / Edge 各 **45項目**成功（両方ともCIで毎回実行） |
 | アクセシビリティ | axeでWCAG 2.1 A/AA、4画面×英語・日本語 | 違反 **0件** |
 | セキュリティ | XSS、SQLらしき入力、不正・巨大な入力、セキュリティヘッダー | すべて成功 |

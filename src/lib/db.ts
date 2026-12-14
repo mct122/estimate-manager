@@ -10,7 +10,7 @@ import { seedSampleData } from './sample-data'
 
 export type EstimateStatus = 'draft' | 'sent' | 'won' | 'lost'
 
-import type { Currency } from './currency'
+import { taxLines, type Currency } from './currency'
 export type { Currency } from './currency'
 
 export type EstimateRow = {
@@ -20,6 +20,8 @@ export type EstimateRow = {
   status: EstimateStatus
   currency: Currency
   tax_rate: number
+  /** Provincial sales tax (BC PST), 0 when not charged. */
+  pst_rate: number
   notes: string | null
   total_amount: number
   created_at: string
@@ -38,6 +40,7 @@ export type ItemRow = {
 export type EstimateWithItems = EstimateRow & {
   subtotal: number
   tax_amount: number
+  pst_amount: number
   items: ItemRow[]
 }
 
@@ -94,6 +97,15 @@ export function addCurrencyColumn(db: DatabaseSync): void {
   )
 }
 
+/** Adds the PST column (second tax line) to databases created before it existed. */
+export function addPstColumn(db: DatabaseSync): void {
+  const columns = db.prepare('PRAGMA table_info(estimates)').all() as { name: string }[]
+  if (columns.length === 0 || columns.some((c) => c.name === 'pst_rate')) return
+  db.exec(
+    'ALTER TABLE estimates ADD COLUMN pst_rate REAL NOT NULL DEFAULT 0 CHECK(pst_rate >= 0 AND pst_rate <= 100)',
+  )
+}
+
 /**
  * Returns the singleton DatabaseSync instance.
  * Initialises the DB (DDL + PRAGMA) on first call.
@@ -140,6 +152,8 @@ export default function getDb(): DatabaseSync {
                             CHECK(currency IN ('JPY', 'CAD')),
       tax_rate     REAL     NOT NULL DEFAULT 10
                             CHECK(tax_rate >= 0 AND tax_rate <= 100),
+      pst_rate     REAL     NOT NULL DEFAULT 0
+                            CHECK(pst_rate >= 0 AND pst_rate <= 100),
       notes        TEXT,
       total_amount INTEGER  NOT NULL DEFAULT 0
                             CHECK(total_amount >= 0),
@@ -167,6 +181,7 @@ export default function getDb(): DatabaseSync {
       ON estimate_items(estimate_id);
   `)
     addCurrencyColumn(db)
+    addPstColumn(db)
 
     if (process.env.SEED_SAMPLE_DATA === '1' || process.env.VERCEL === '1') {
       seedSampleData(db)
@@ -199,7 +214,7 @@ export function getEstimateWithItems(id: number): EstimateWithItems | null {
     .all(id) as unknown as ItemRow[]
 
   const subtotal = items.reduce((sum, item) => sum + item.amount, 0)
-  const tax_amount = Math.round((subtotal * estimate.tax_rate) / 100)
+  const { tax_amount, pst_amount } = taxLines(subtotal, estimate.tax_rate, estimate.pst_rate ?? 0)
 
-  return { ...estimate, subtotal, tax_amount, items }
+  return { ...estimate, subtotal, tax_amount, pst_amount, items }
 }

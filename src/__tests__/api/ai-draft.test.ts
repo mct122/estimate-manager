@@ -270,12 +270,14 @@ describe('demo database', () => {
     for (const sample of SAMPLES) assert.ok('data' in validateBody({ ...sample, tax_rate: 10, items: sample.items.map(([description, quantity, unit_price]) => ({ description, quantity, unit_price })) }), sample.title);
     for (const id of SAMPLES.map((_, i) => i + 1)) {
       const estimate = db.getEstimateWithItems(id)!;
-      assert.equal(estimate.total_amount, estimate.subtotal + estimate.tax_amount);
+      assert.equal(estimate.total_amount, estimate.subtotal + estimate.tax_amount + estimate.pst_amount);
+      assert.equal(estimate.pst_rate, SAMPLES[id - 1].pst ?? 0);
       // Canadian clients are priced in CAD with 5% GST, Japanese-style ones in JPY with 10%.
       assert.equal(estimate.currency, SAMPLES[id - 1].currency);
       assert.equal(estimate.tax_rate, estimate.currency === 'CAD' ? 5 : 10);
     }
     assert.deepEqual(new Set(SAMPLES.map((s) => s.currency)), new Set(['CAD', 'JPY']));
+    assert.ok(SAMPLES.some((s) => s.pst === 7), 'one sample shows BC PST');
   });
   it('saves a demo draft through the normal estimate API', async () => {
     const { POST } = await import('../../app/api/estimates/route');

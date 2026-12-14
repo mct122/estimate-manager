@@ -1,6 +1,7 @@
 import { validateBody, parseEstimateId } from '@/lib/estimate-validation'
 import { NextRequest, NextResponse } from 'next/server'
 import getDb, { getEstimateWithItems, EstimateStatus } from '@/lib/db'
+import { taxLines } from '@/lib/currency'
 
 type RouteContext = {
   params: Promise<{ id: string }>
@@ -87,9 +88,10 @@ export async function PUT(request: NextRequest, context: RouteContext) {
       return NextResponse.json({ error: validated.error }, { status: 400 })
     }
 
-    const { title, client_name, currency, tax_rate, notes, items } = validated.data
+    const { title, client_name, currency, tax_rate, pst_rate, notes, items } = validated.data
     // An update without a currency keeps the estimate's current one.
     const currencyGiven = (rawBody as Record<string, unknown>).currency !== undefined
+    const pstGiven = (rawBody as Record<string, unknown>).pst_rate !== undefined
 
     // 金額再計算
     const itemsWithAmounts = items.map((item) => ({
@@ -100,8 +102,11 @@ export async function PUT(request: NextRequest, context: RouteContext) {
       (sum, item) => sum + item.amount,
       0,
     )
-    const tax_amount = Math.round((subtotal * tax_rate) / 100)
-    const total_amount = subtotal + tax_amount
+    // Like currency, an update without pst_rate keeps the saved one.
+    const savedPst = (
+      db.prepare('SELECT pst_rate FROM estimates WHERE id = ?').get(id) as { pst_rate: number } | undefined
+    )?.pst_rate ?? 0
+    const { total_amount } = taxLines(subtotal, tax_rate, pstGiven ? pst_rate : savedPst)
     const now = new Date().toISOString().replace(/\.\d{3}Z$/, 'Z')
 
     // トランザクション: 既存明細を全削除 → 再挿入 → estimatesを更新
@@ -126,8 +131,8 @@ export async function PUT(request: NextRequest, context: RouteContext) {
 
       // estimates を更新（status は変更不可 — PATCH /status を使うこと）
       db.prepare(
-        'UPDATE estimates SET title = ?, client_name = ?, currency = COALESCE(?, currency), tax_rate = ?, notes = ?, total_amount = ?, updated_at = ? WHERE id = ?',
-      ).run(title, client_name, currencyGiven ? currency : null, tax_rate, notes ?? null, total_amount, now, id)
+        'UPDATE estimates SET title = ?, client_name = ?, currency = COALESCE(?, currency), tax_rate = ?, pst_rate = ?, notes = ?, total_amount = ?, updated_at = ? WHERE id = ?',
+      ).run(title, client_name, currencyGiven ? currency : null, tax_rate, pstGiven ? pst_rate : savedPst, notes ?? null, total_amount, now, id)
 
       db.exec('COMMIT')
 

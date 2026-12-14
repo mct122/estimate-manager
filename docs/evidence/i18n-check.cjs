@@ -119,7 +119,7 @@ const chromeText = (page) =>
     assert.equal(await page.getByLabel('Line 1 unit price').inputValue(), '20000')
   })
 
-  await test('a CAD estimate is saved, listed and previewed in CAD', async () => {
+  await test('a CAD estimate with BC PST is saved, filtered, listed and previewed in CAD', async () => {
     await page.goto(base + '/estimates/new')
     await page.getByLabel('Project name').fill('Vancouver bakery site')
     await page.getByLabel(/^Client/).fill('Harbor Lane Bakery')
@@ -130,15 +130,24 @@ const chromeText = (page) =>
     await page.getByLabel('Line 1 unit price').fill('750')
     await page.getByRole('columnheader', { name: 'Unit price (CAD)' }).waitFor()
     await page.getByText('CA$3,150').waitFor()
+    // 3,000 + GST 150 + PST 210
+    await page.getByLabel(/^PST rate/).fill('7')
+    await page.getByText('PST (7%)').waitFor()
+    await page.getByText('CA$3,360').waitFor()
     await page.getByRole('button', { name: 'Save (draft)' }).click()
     await page.waitForURL(base + '/')
-    await page.getByText('CA$3,150').first().waitFor()
+    await page.getByText('CA$3,360').first().waitFor()
+    await page.getByLabel('Currency').selectOption('JPY')
+    await page.getByRole('link', { name: 'Vancouver bakery site' }).waitFor({ state: 'detached' })
+    await page.getByLabel('Currency').selectOption('CAD')
     await page.getByRole('link', { name: 'Vancouver bakery site' }).click()
     await page.locator('.estimate-preview').waitFor()
     await page.getByRole('columnheader', { name: 'Unit price (CAD)' }).waitFor()
-    await page.getByText('CA$3,150').first().waitFor()
+    await page.getByText('GST (5%)').waitFor()
+    await page.getByText('PST (7%)').waitFor()
+    await page.getByText('CA$3,360').first().waitFor()
     await toggle('日本語').click()
-    await page.getByText('3,150 カナダドル').first().waitFor()
+    await page.getByText('3,360 カナダドル').first().waitFor()
     await toggle('EN').click()
   })
 

@@ -12,6 +12,7 @@ import {
   defaultCurrencyFor,
   defaultTaxRate,
   formatMoney,
+  taxLines,
   type Currency,
 } from '@/lib/currency'
 
@@ -26,6 +27,7 @@ type FormErrors = {
   title?: MessageKey
   client_name?: MessageKey
   tax_rate?: MessageKey
+  pst_rate?: MessageKey
   items?: MessageKey
   itemErrors?: {
     description?: MessageKey
@@ -59,6 +61,7 @@ export type EstimateFormData = {
   client_name: string
   currency?: Currency
   tax_rate: number
+  pst_rate?: number
   notes: string | null
   items: { description: string; quantity: number; unit_price: number }[]
 }
@@ -85,6 +88,9 @@ export default function EstimateForm({
     initial ? String(initial.tax_rate) : null,
   )
   const taxRate = taxRateInput ?? String(defaultTaxRate(currency))
+  // PST is a second, optional CAD tax line (BC). JPY estimates never carry it.
+  const [pstRate, setPstRate] = useState(String(initial?.pst_rate ?? 0))
+  const pstRateNum = currency === 'CAD' ? Number(pstRate) : 0
   const unit = t(`currency.unit.${currency}`)
   const [notes, setNotes] = useState(initial?.notes ?? '')
   const [items, setItems] = useState<ItemForm[]>(
@@ -119,9 +125,14 @@ export default function EstimateForm({
     Number.isFinite(taxRateNum) &&
     taxRateNum >= 0 &&
     taxRateNum <= 100 &&
+    (currency !== 'CAD' ||
+      (!!pstRate.trim() && Number.isFinite(pstRateNum) && pstRateNum >= 0 && pstRateNum <= 100)) &&
     amounts.every(Number.isSafeInteger)
-  const taxAmount = Math.round((subtotal * taxRateNum) / 100)
-  const total = subtotal + taxAmount
+  const { tax_amount: taxAmount, pst_amount: pstAmount, total_amount: total } = taxLines(
+    subtotal,
+    taxRateNum,
+    pstRateNum,
+  )
 
   const fmt = (n: number) =>
     totalsValid && Number.isSafeInteger(n)
@@ -171,6 +182,10 @@ export default function EstimateForm({
     if (!taxRate.trim() || !Number.isFinite(tr) || tr < 0 || tr > 100) {
       errs.tax_rate = 'form.err.taxRate'
     }
+    const pr = Number(pstRate)
+    if (currency === 'CAD' && (!pstRate.trim() || !Number.isFinite(pr) || pr < 0 || pr > 100)) {
+      errs.pst_rate = 'form.err.pstRate'
+    }
     if (items.length < 1) {
       errs.items = 'form.err.items'
     }
@@ -214,6 +229,7 @@ export default function EstimateForm({
         client_name: clientName.trim(),
         currency,
         tax_rate: Number(taxRate),
+        pst_rate: currency === 'CAD' ? Number(pstRate) : 0,
         notes: notes.trim() || undefined,
         items: items.map((item) => ({
           description: item.description.trim(),
@@ -350,7 +366,32 @@ export default function EstimateForm({
               <div className="form-error">{t(errors.tax_rate)}</div>
             )}
           </div>
+          {currency === 'CAD' && (
+            <div className="form-group" style={{ maxWidth: 200 }}>
+              <label className="form-label" htmlFor="pst_rate">
+                {t('form.pstRate')}
+              </label>
+              <input
+                type="number"
+                className={`form-input${errors.pst_rate ? ' error' : ''}`}
+                id="pst_rate"
+                value={pstRate}
+                min={0}
+                max={100}
+                aria-describedby="pst-hint"
+                onChange={(e) => setPstRate(e.target.value)}
+              />
+              {errors.pst_rate && (
+                <div className="form-error">{t(errors.pst_rate)}</div>
+              )}
+            </div>
+          )}
           </div>
+          {currency === 'CAD' && (
+            <p className="form-hint" id="pst-hint">
+              {t('form.pstHint')}
+            </p>
+          )}
           {!estimateId && (
             <p className="form-hint" id="currency-hint">
               {t('form.currencyHint')}
@@ -485,9 +526,15 @@ export default function EstimateForm({
               <span>{moneyOrDash(subtotal)}</span>
             </div>
             <div className="summary-row">
-              <span>{t('form.tax', { rate: taxRateNum })}</span>
+              <span>{t(currency === 'CAD' ? 'form.gst' : 'form.tax', { rate: taxRateNum })}</span>
               <span>{moneyOrDash(taxAmount)}</span>
             </div>
+            {currency === 'CAD' && pstRateNum > 0 && (
+              <div className="summary-row">
+                <span>{t('form.pst', { rate: pstRateNum })}</span>
+                <span>{moneyOrDash(pstAmount)}</span>
+              </div>
+            )}
             <div className="summary-row total">
               <span>{t('form.total')}</span>
               <span>{moneyOrDash(total)}</span>
