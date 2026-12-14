@@ -65,7 +65,8 @@ export default function HomePage() {
   const [busyId, setBusyId] = useState<number | null>(null)
   const operation = useRef(false)
   const activeRequest = useRef<AbortController | null>(null)
-  const [summary, setSummary] = useState<CurrencySummary[]>([])
+  // null until the first answer, so the summary's space can be reserved meanwhile.
+  const [summary, setSummary] = useState<CurrencySummary[] | null>(null)
   const summaryRequest = useRef<AbortController | null>(null)
 
   // The summary follows the currency filter only: status and search narrow

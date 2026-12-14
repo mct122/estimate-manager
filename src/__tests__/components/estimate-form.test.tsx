@@ -168,7 +168,72 @@ describe('EstimateForm', () => {
     assert.equal(input(/^Client/).value, 'Minato Bakery');
     assert.equal(input('Line 2 item').value, 'Page production (pages)');
     assert.ok(!text().includes('Project name is required'));
-    assert.ok(text().includes('CA$450,000'));
+    // The total counts up after a draft (300 ms), then shows the exact value.
+    await waitFor(() => assert.ok(text().includes('CA$450,000'), text()));
+  });
+
+  describe('motion when a draft lands', () => {
+    const draftResponse = (url: string, init?: RequestInit) => init?.method === 'POST'
+      ? json({ mode: 'demo', model: null, draft: { title: 'Site', client_name: '', items: [
+        { description: 'Design', quantity: 2, unit_price: 500 },
+        { description: 'Build', quantity: 4, unit_price: 1000 },
+        { description: 'Testing', quantity: 1, unit_price: 500 },
+      ], assumptions: [] } })
+      : json({ mode: 'demo' });
+    // Subtotal 5,500, GST 5% = 275, total 5,775.
+    const animated: { target: Element; keyframes: unknown; options: KeyframeAnimationOptions }[] = [];
+    const proto = (globalThis as unknown as { Element: { prototype: Record<string, unknown> } }).Element.prototype;
+    const win = window as unknown as Record<string, unknown>;
+    const reduce = (on: boolean) => {
+      win.matchMedia = (query: string) => ({ matches: on && query.includes('reduce'), media: query, addEventListener() {}, removeEventListener() {} });
+    };
+    beforeEach(() => {
+      animated.length = 0;
+      proto.animate = function (this: Element, keyframes: unknown, options: KeyframeAnimationOptions) {
+        animated.push({ target: this, keyframes, options });
+        return { finished: Promise.resolve(), cancel() {}, finish() {}, pause() {}, play() {}, commitStyles() {}, currentTime: 0, playbackRate: 1, playState: 'running', onfinish: null, effect: null };
+      };
+    });
+    afterEach(() => {
+      delete proto.animate;
+      delete win.matchMedia;
+    });
+    const draftNow = async () => {
+      fakeFetch(draftResponse);
+      render(ui());
+      await act(async () => { await new Promise((r) => setTimeout(r, 0)); });
+      type('Project description or email', 'A site');
+      await act(async () => { fireEvent.click(screen.getByRole('button', { name: 'Draft line items' })); });
+    };
+
+    it('fades the rows up in order and counts the totals up to the exact value', async () => {
+      reduce(false);
+      await draftNow();
+      const rows = Array.from(document.querySelectorAll('.items-table tbody tr'));
+      assert.equal(rows.length, 3);
+      // Motion starts one native animation per property (opacity, transform) and row.
+      const targets = [...new Set(animated.map((a) => a.target))];
+      assert.equal(targets.length, rows.length, 'every row animates');
+      assert.ok(targets.every((t, i) => t === rows[i]), 'rows start in order');
+      const delayOf = (row: Element) => Number(animated.find((a) => a.target === row)!.options.delay ?? 0);
+      const delays = rows.map(delayOf);
+      assert.ok(delays[0] < delays[1] && delays[1] < delays[2], `staggered: ${delays}`);
+      const props = new Set<string>();
+      for (const a of animated) {
+        assert.ok(Number(a.options.duration) + Number(a.options.delay ?? 0) <= 300, 'every row settles within 300 ms');
+        for (const key of Object.keys(a.keyframes as object)) if (!['offset', 'easing'].includes(key)) props.add(key);
+      }
+      assert.deepEqual([...props].sort(), ['opacity', 'transform'], 'only opacity and transform: no layout shift');
+      assert.ok(!text().includes('CA$5,775'), 'the total starts below its final value');
+      await waitFor(() => assert.ok(text().includes('CA$5,775') && text().includes('CA$5,500') && text().includes('CA$275'), text()));
+    });
+
+    it('with prefers-reduced-motion, shows the final rows and totals at once with no animation', async () => {
+      reduce(true);
+      await draftNow();
+      assert.equal(animated.length, 0);
+      assert.ok(text().includes('CA$5,775') && text().includes('CA$5,500') && text().includes('CA$275'), text());
+    });
   });
 
   it('follows the language until the user picks a currency, and the tax rate until the user types one', () => {

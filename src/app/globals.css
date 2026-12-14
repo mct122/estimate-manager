@@ -135,6 +135,10 @@ h3 {
 .page-container {
   /* 1200px fits the list's six columns, actions included, without scrolling at 1280px. */
   max-width: 1200px;
+  /* Keeps the footer below the fold while data loads, so it never jumps on screen.
+     The page is then always taller than the window, so the scrollbar is there from
+     the first paint and nothing moves sideways when the list loads (was the list's CLS). */
+  min-height: 100vh;
   margin: var(--space-6) auto;
   padding: 0 var(--space-4);
 }
@@ -530,36 +534,107 @@ tr:hover td {
 .estimate-preview {
   background: var(--surface);
   border: 1px solid var(--border);
-  border-top: 6px solid var(--ink-900);
+  border-top: 5px solid var(--ink-900);
   border-radius: var(--radius);
   box-shadow: var(--shadow);
-  padding: 44px 52px;
+  padding: 40px 52px 44px;
   max-width: 800px;
   min-width: 0;
   margin: 0 auto;
+  color: var(--text);
+}
+/* Title on the left, reference numbers on the right, one terracotta rule below. */
+.doc-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-end;
+  gap: var(--space-4);
+  flex-wrap: wrap;
+  padding-bottom: 14px;
+  border-bottom: 2px solid var(--accent);
+  margin-bottom: 26px;
 }
 .estimate-preview-title {
-  text-align: center;
   font-size: 28px;
-  font-weight: 700;
-  letter-spacing: 0.15em;
-  margin-bottom: var(--space-6);
+  font-weight: 750;
+  letter-spacing: 0.18em;
   color: var(--ink-900);
 }
-.estimate-meta {
+.doc-ref {
+  display: grid;
+  gap: 2px;
+  font-size: 12.5px;
+  font-variant-numeric: tabular-nums;
+}
+.doc-ref div {
+  display: flex;
+  gap: 10px;
+  justify-content: flex-end;
+}
+.doc-ref dt {
+  color: var(--text-muted);
+  font-weight: 600;
+}
+.doc-ref dd {
+  color: var(--ink-900);
+  min-width: 80px;
+  text-align: right;
+}
+.doc-parties {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: var(--space-5);
+  flex-wrap: wrap;
   margin-bottom: 28px;
+}
+.doc-parties .estimate-meta {
+  flex: 1 1 300px;
+  min-width: 0;
+}
+.doc-client {
+  font-size: 17px;
+  font-weight: 700;
+  color: var(--ink-900);
+}
+.doc-total {
+  flex: 0 1 260px;
+  display: grid;
+  gap: 2px;
+  padding: 12px 16px;
+  background: var(--ink-50);
+  border: 1px solid var(--ink-200);
+  border-left: 4px solid var(--ink-900);
+  border-radius: var(--radius-sm);
+}
+.doc-total-label {
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--text-muted);
+}
+.doc-total-value {
+  font-size: 22px;
+  font-weight: 750;
+  color: var(--ink-900);
+  font-variant-numeric: tabular-nums;
+}
+.estimate-meta {
+  margin-bottom: 0;
 }
 .estimate-meta table {
   border: none;
+  width: 100%;
 }
 .estimate-meta td {
   border: none;
   padding: 3px 8px 3px 0;
   font-size: 14px;
   white-space: normal;
+  vertical-align: baseline;
 }
 .estimate-meta td:first-child {
   font-weight: 600;
+  font-size: 12.5px;
   color: var(--text-muted);
   width: 100px;
 }
@@ -570,10 +645,19 @@ tr:hover td {
 }
 .preview-items th {
   background: var(--ink-50);
+  border-top: 1px solid var(--ink-200);
   border-bottom: 2px solid var(--ink-900);
   padding: 8px 10px;
   font-size: 12px;
+  letter-spacing: 0.03em;
   color: var(--ink-800);
+  text-align: left;
+}
+.preview-items td.text-right {
+  font-variant-numeric: tabular-nums;
+}
+.preview-items tbody tr:nth-child(even) td {
+  background: var(--surface-muted);
 }
 .preview-items td {
   padding: 8px 10px;
@@ -846,6 +930,108 @@ textarea:focus-visible {
   margin: 4px 0 0 18px;
 }
 
+/* Drafting state: same box as the result, so the panel keeps its size. */
+.ai-hero {
+  transition: box-shadow 0.25s ease-out;
+}
+.ai-hero.is-drafting {
+  box-shadow: var(--shadow), 0 0 0 2px var(--accent-light);
+}
+.ai-drafting {
+  background: var(--ink-900);
+  border-left: 4px solid var(--accent-light);
+  border-radius: var(--radius-sm);
+  padding: 14px 16px;
+  font-size: 13px;
+  line-height: 1.6;
+  color: var(--ink-100);
+}
+.ai-drafting-label {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  color: #fff;
+  font-size: 14px;
+}
+.ai-drafting-dot {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--accent-light);
+  animation: ai-pulse 0.9s ease-in-out infinite alternate;
+}
+.ai-drafting-hint {
+  margin-top: 4px;
+  color: var(--ink-200);
+}
+.ai-skeleton {
+  display: grid;
+  gap: 8px;
+  margin-top: 12px;
+}
+.ai-skeleton span {
+  display: block;
+  height: 10px;
+  border-radius: 999px;
+  background: linear-gradient(90deg, var(--ink-700) 0%, var(--ink-600) 50%, var(--ink-700) 100%);
+  background-size: 200% 100%;
+  animation: ai-shimmer 1.2s linear infinite;
+}
+.ai-skeleton span:nth-child(2) {
+  width: 82%;
+}
+.ai-skeleton span:nth-child(3) {
+  width: 64%;
+}
+@keyframes ai-pulse {
+  from {
+    opacity: 0.35;
+  }
+  to {
+    opacity: 1;
+  }
+}
+@keyframes ai-shimmer {
+  from {
+    background-position: 100% 0;
+  }
+  to {
+    background-position: -100% 0;
+  }
+}
+.ai-feedback {
+  margin-top: 14px;
+  font-size: 12.5px;
+}
+.ai-feedback a,
+.app-footer a {
+  text-decoration: underline;
+  text-underline-offset: 2px;
+}
+.ai-feedback a {
+  color: var(--accent-light);
+}
+.app-footer {
+  max-width: 1200px;
+  margin: 0 auto 32px;
+  padding: 0 var(--space-4);
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px 14px;
+  font-size: 12.5px;
+  color: var(--text-muted);
+}
+/* No looping or decorative motion for people who ask the OS for less. */
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+  }
+}
+
 /* ========== Language toggle ========== */
 .lang-toggle {
   display: inline-flex;
@@ -999,6 +1185,14 @@ textarea:focus-visible {
    One card per currency: won this month, awaiting reply, win rate. */
 .summary {
   margin-bottom: var(--space-5);
+}
+.summary-placeholder {
+  min-height: 167px;
+}
+@media screen and (max-width: 640px) {
+  .summary-placeholder {
+    min-height: 193px;
+  }
 }
 .summary-head {
   display: flex;
@@ -1232,6 +1426,7 @@ textarea:focus-visible {
     background: #fff;
   }
   .page-container {
+    min-height: 0;
     margin: 0;
     padding: 0;
     max-width: 100%;
@@ -1248,8 +1443,16 @@ textarea:focus-visible {
   .preview-items thead {
     display: table-header-group;
   }
-  .preview-summary {
+  .preview-summary,
+  .doc-parties,
+  .doc-head {
     break-inside: avoid;
+  }
+  .estimate-preview,
+  .estimate-preview * {
+    /* Keep the light header fills and rules when printing. */
+    -webkit-print-color-adjust: exact;
+    print-color-adjust: exact;
   }
   .estimate-preview-title {
     break-after: avoid;

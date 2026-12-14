@@ -1,5 +1,5 @@
 import type { Metadata } from 'next'
-import { AppHeader, LanguageProvider } from '@/components/LanguageProvider'
+import { AppFooter, AppHeader, LanguageProvider } from '@/components/LanguageProvider'
 import './globals.css'
 
 export const metadata: Metadata = {
@@ -18,6 +18,7 @@ export default function RootLayout({
         <LanguageProvider>
           <AppHeader />
           {children}
+          <AppFooter />
         </LanguageProvider>
       </body>
     </html>

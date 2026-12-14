@@ -6,10 +6,10 @@ Estimate Manager · run on 2026-12-14 (UTC) · plan: [test plan](test-plan.md)
 
 | Level | Result |
 | --- | --- |
-| Unit + integration (`npm run test:coverage`) | **172 / 172 passed** in 28 suites, 0 skipped. Line coverage **97.8%** (branch 90.9%, functions 96.9%) across `lib/`, API routes, components and the list page |
-| System, Chrome 158 (`npm run test:browser`) | **44 / 44 passed**: 16 UI flows, 9 English/Japanese, 18 quality, 1 restart |
-| System, Edge 159 (`BROWSER_CHANNEL=msedge`) | **44 / 44 passed** (same checks) |
-| Accessibility (axe-core 4.14, WCAG 2.1 A/AA) | **0 violations** on 4 screens × 2 languages, in both browsers (after the fixes in section 4) |
+| Unit + integration (`npm run test:coverage`) | **290 / 290 passed** in 50 suites, 0 skipped. Line coverage **98.4%** (branch 92.6%, functions 95.9%) across `lib/`, API routes, components and the list page (latest run, section 16) |
+| System, Chrome 158 (`npm run test:browser`) | **52 / 52 passed**: 18 UI flows, 11 English/Japanese and currency, 22 quality, 1 restart |
+| System, Edge 159 (`BROWSER_CHANNEL=msedge`) | **52 / 52 passed** (same checks) |
+| Accessibility (axe-core 4.14, WCAG 2.1 A/AA) | **0 violations** on 4 screens × 2 languages plus the AI panel's drafting state, in both browsers |
 | Type check, production build, `npm audit` | passed; 0 known vulnerabilities |
 | Deployed demo smoke test (read-only) | **8 / 8** after the final deploy (the first post-deploy run found defect 6, fixed; see section 6) |
 
@@ -142,3 +142,27 @@ Changes after an external portfolio review, re-verified the same way:
 - **Defect found by the system tests**: the first version of the header logo put the letter "E" in the link text, so the keyboard check read "EEstimate Manager". The letter is now drawn by CSS inside an `aria-hidden` element.
 - **Tests**: AI panel component test rewritten for the always-open hero; new tests for the alias rewrites and headers (`legacy-migration.test.ts`) and the sample data rules (`ai-draft.test.ts`); new browser check `legacy /api/invoices paths still work as aliases` (list and single estimate through the old path, Deprecation header, old page link redirects).
 - **Results** (local, Windows 11): 243 / 243 unit and integration tests, line coverage 98.3% (branch 91.7%); system tests 49 / 49 in Chrome 158 and 49 / 49 in Edge 159 (18 UI, 11 English/Japanese and currency, 19 quality, 1 restart); axe 0 violations on 4 screens × 2 languages in both browsers. With 310 estimates the list API p95 was 14 ms (Chrome run) and 6 ms (Edge run); the list page rendered in at most 142 ms. Raw results: [Chrome](evidence/results-chrome/) · [Edge](evidence/results-edge/).
+
+## 16. Review round 9 (2026-12-14): motion, local model, smarter demo, print design
+
+- **Motion** ([Motion](https://motion.dev) 15.0.2, MIT, checked on the npm registry on 2026-12-14: peer dependencies `react`/`react-dom` `^18 || ^19`, both optional; this app uses React 19.3.1 and Next.js 15.5.29). When a draft lands the rows fade up in order (180 ms each, at most 120 ms of stagger, so everything settles within 300 ms; opacity and transform only) and the totals count up over 300 ms. While drafting, the AI panel shows a "Drafting line items…" state in the box the result will use (`aria-busy`, `role="status"`). With `prefers-reduced-motion: reduce` nothing animates and the final rows and totals appear at once; CSS also stops the pulse/shimmer loops. Bundle (from `next build`): `/estimates/new` and `/estimates/[id]/edit` first-load JS **119 → 124 kB** (+5 kB); the list stays 117 kB.
+- **Layout shift fixed on the list page** (found by Lighthouse before the change: CLS **0.120**): the scrollbar appearing after the list loaded moved the whole page sideways, and the pipeline summary appearing pushed the list card down. Fixes: the page container is at least one window tall (so the scrollbar is present from the first paint and the footer stays below the fold), and a placeholder that reserves the summary's height while it loads. CLS is now **0** on the list.
+- **Local free model** (`AI_PROVIDER=ollama`, OpenAI-compatible, default `http://localhost:11434/v1`, `qwen2.5:7b-instruct`, 600 s timeout): same schema and `sanitizeDraft` as the Claude path; `AI_DEMO_MODE=1` still wins. Measured once on 5 fictional emails: see [local-model-eval.md](local-model-eval.md).
+- **Defect 7, found by that measurement**: with Node's built-in `fetch`, a CPU-only model that needs more than 300 s before its first token failed with `UND_ERR_HEADERS_TIMEOUT`, so the 600 s setting never applied (email 4 failed at 303.8 s in the first run). The provider now uses `node:http`, where only `OLLAMA_TIMEOUT_MS` ends the wait. Regression test: `waits past the first response byte instead of a fixed header timeout`.
+- **Smarter demo draft**: the title is derived from the email ("E-commerce site with Stripe checkout", "コーポレートサイトリニューアル（お知らせ更新付き）", "Website maintenance", "Landing page design") and the points to confirm list only the gaps the email leaves open (deadline, budget or its amount, page count, payment fees, hosting, text/photos, data format, users and roles, maintenance period), followed by the demo notice. A Japanese deadline is not quoted in English notes.
+- **Print design**: the A4 estimate has a title/reference header with one terracotta rule, the client and a "Total (tax included)" box side by side, ink table rules and zebra rows; colors are light fills and ink lines that stay readable in grayscale. README image `docs/screenshots/print-estimate.png` is rendered with print media at A4 width and 2×.
+- **Feedback path**: "Send feedback (GitHub)" in the footer and the AI panel opens `.github/ISSUE_TEMPLATE/demo-feedback.yml` (role, what was tried, rows edited, would use it, free text; a visible note not to include personal or client information). No email address or third-party form.
+- **Tests**: new `local-model.test.ts` (22: mode and config, request shape, sanitising, fenced JSON, HTTP/connection/timeout/invalid-JSON/schema errors, SSE parsing, a fake streaming HTTP server, closed port, late headers, timeout), new `demo-drafter.test.ts` (20: titles and points to confirm in EN and JA), `estimate-form.test.tsx` (18; +2: staggered row animation ≤ 300 ms with only opacity/transform and a count-up to the exact total; reduced motion shows the final state with no animation), `pages.test.tsx` (23; +3: local-model label, drafting state, feedback links). New system checks in `quality-check.cjs`: real-browser motion timing (Chrome: 7 rows, delays 0–120 ms, 180 ms each, total counted from CA$1,830 to CA$20,045, layout shift without input 0.0016), reduced motion (no animations, total final at once), and axe on the drafting state.
+- **Results** (local, Windows 11): **290 / 290** unit and integration tests in 50 suites, line coverage **98.4%** (branch 92.6%, functions 95.9%); system tests **52 / 52** in Chrome 158 and **52 / 52** in Edge 159 (18 UI, 11 English/Japanese and currency, 22 quality, 1 restart); axe 0 violations. Raw results: [Chrome](evidence/results-chrome/) · [Edge](evidence/results-edge/).
+
+### Lighthouse (13.8.0, desktop preset, local production build in demo mode)
+
+Paired run: the old build (`origin/main`) and this branch served side by side and measured alternately, 3 times each, with `npx lighthouse@13.8.0 <url> --preset=desktop` on a quiet PC (about 10–20% CPU). All three runs per cell gave the same scores.
+
+| Page | Performance before → after | CLS before → after | LCP before → after (median) | TBT | Accessibility |
+| --- | --- | --- | --- | --- | --- |
+| List `/` | 96 → **100** | 0.120 → **0** | 209 → 211 ms | 0 → 0 ms | 100 → 100 |
+| New estimate `/estimates/new` | 100 → **100** | 0.0015 → 0.0015 | 221 → 226 ms | 0 → 0 ms | 100 → 100 |
+| Estimate preview | 100 → **100** | 0.014 → 0.014 | 208 → 209 ms | 0 → 0 ms | 100 → 100 |
+
+An earlier paired run while the PC was busy (70–80% CPU from a local model server used by another process) gave lower, noisier scores for both builds (median before → after: list 85 → 96, new estimate 77 → 83, preview 97 → 95), with the drop coming from Total Blocking Time; it is kept here only as a reminder that Lighthouse numbers on a shared laptop need a paired comparison.

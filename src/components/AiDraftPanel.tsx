@@ -1,10 +1,10 @@
 'use client'
 
 import { useEffect, useState } from 'react'
-import type { DraftResult, EstimateDraft } from '@/lib/ai-estimate'
+import type { DraftMode, DraftResult, EstimateDraft } from '@/lib/ai-estimate'
 import { SAMPLE_REQUESTS } from '@/lib/sample-requests'
 import type { Currency } from '@/lib/currency'
-import { useI18n } from './LanguageProvider'
+import { FEEDBACK_URL, useI18n } from './LanguageProvider'
 
 export default function AiDraftPanel({
   onApply,
@@ -18,14 +18,14 @@ export default function AiDraftPanel({
   const [text, setText] = useState('')
   const [loading, setLoading] = useState(false)
   const [error, setError] = useState('')
-  const [mode, setMode] = useState<'claude' | 'demo' | null>(null)
+  const [mode, setMode] = useState<DraftMode | null>(null)
   const [applied, setApplied] = useState<DraftResult | null>(null)
 
   useEffect(() => {
     if (mode) return
     fetch('/api/estimates/draft')
       .then((res) => res.json())
-      .then((data) => setMode(data.mode === 'claude' ? 'claude' : 'demo'))
+      .then((data) => setMode(data.mode === 'claude' || data.mode === 'ollama' ? data.mode : 'demo'))
       .catch(() => setMode(null))
   }, [mode])
 
@@ -56,12 +56,17 @@ export default function AiDraftPanel({
   }
 
   return (
-    <section className="ai-hero no-print" aria-labelledby="ai-hero-title">
+    <section
+      className={`ai-hero no-print${loading ? ' is-drafting' : ''}`}
+      aria-labelledby="ai-hero-title"
+      aria-busy={loading}
+    >
       <div className="ai-hero-main">
         <p className="ai-eyebrow">
           {t('ai.eyebrow')}
           {mode === 'demo' && <span className="ai-badge">{t('ai.badgeDemo')}</span>}
           {mode === 'claude' && <span className="ai-badge ai-badge-live">{t('ai.badgeLive')}</span>}
+          {mode === 'ollama' && <span className="ai-badge ai-badge-live">{t('ai.badgeLocal')}</span>}
         </p>
         <h2 id="ai-hero-title" className="ai-hero-title">
           {t('ai.title')}
@@ -103,13 +108,31 @@ export default function AiDraftPanel({
         </button>
       </div>
       <aside className="ai-hero-side">
-        {applied ? (
+        {loading ? (
+          // Same box as the result, so nothing below moves when the draft lands.
+          <div className="ai-drafting" role="status">
+            <strong className="ai-drafting-label">
+              <span className="ai-drafting-dot" aria-hidden="true" />
+              {t('ai.drafting')}
+            </strong>
+            <p className="ai-drafting-hint">
+              {t(mode === 'ollama' ? 'ai.draftingHintLocal' : 'ai.draftingHint')}
+            </p>
+            <div className="ai-skeleton" aria-hidden="true">
+              <span />
+              <span />
+              <span />
+            </div>
+          </div>
+        ) : applied ? (
           <div className="ai-result" role="status">
             <strong>
               {t('ai.filled', { count: applied.draft.items.length })}
               {applied.mode === 'claude'
                 ? t('ai.byModel', { model: applied.model ?? '' })
-                : t('ai.byDemo')}
+                : applied.mode === 'ollama'
+                  ? t('ai.byLocal', { model: applied.model ?? '' })
+                  : t('ai.byDemo')}
             </strong>
             {applied.draft.assumptions.length > 0 && (
               <>
@@ -132,6 +155,11 @@ export default function AiDraftPanel({
             </ol>
           </>
         )}
+        <p className="ai-feedback">
+          <a href={FEEDBACK_URL} target="_blank" rel="noopener noreferrer">
+            {t('feedback.link')}
+          </a>
+        </p>
       </aside>
     </section>
   )

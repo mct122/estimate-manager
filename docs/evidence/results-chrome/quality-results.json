@@ -1,5 +1,5 @@
 {
-  "date": "2026-12-14T09:23:14.106Z",
+  "date": "2026-12-14T10:51:38.630Z",
   "browser": "158.0.8127.108",
   "results": [
     {
@@ -75,6 +75,18 @@
       "pass": true
     },
     {
+      "name": "AI draft motion: rows fade up in order, totals count up, all within 300 ms, no layout shift",
+      "pass": true
+    },
+    {
+      "name": "prefers-reduced-motion: drafted rows and final totals appear at once, no animation",
+      "pass": true
+    },
+    {
+      "name": "accessibility (axe, WCAG 2.1 AA): new form while drafting [en]",
+      "pass": true
+    },
+    {
       "name": "no uncaught browser errors",
       "pass": true
     }
@@ -82,21 +94,99 @@
   "metrics": {
     "estimates": 310,
     "listApiMs": {
-      "p50": 10,
-      "p95": 14,
-      "max": 18
+      "p50": 4,
+      "p95": 5,
+      "max": 5
     },
     "searchApiMs": {
-      "p50": 8,
-      "p95": 12
+      "p50": 4,
+      "p95": 4
     },
     "listPageRenderMs": {
-      "p50": 120,
-      "max": 142
+      "p50": 65,
+      "max": 81
     },
-    "pageChangeMs": 116,
-    "sortMs": 100,
-    "burst50Ms": 284
+    "pageChangeMs": 78,
+    "sortMs": 63,
+    "burst50Ms": 185,
+    "draftMotion": {
+      "rows": 7,
+      "timing": [
+        [
+          {
+            "delay": 0,
+            "duration": 180
+          },
+          {
+            "delay": 0,
+            "duration": 180
+          }
+        ],
+        [
+          {
+            "delay": 20,
+            "duration": 180
+          },
+          {
+            "delay": 20,
+            "duration": 180
+          }
+        ],
+        [
+          {
+            "delay": 40,
+            "duration": 180
+          },
+          {
+            "delay": 40,
+            "duration": 180
+          }
+        ],
+        [
+          {
+            "delay": 60,
+            "duration": 180
+          },
+          {
+            "delay": 60,
+            "duration": 180
+          }
+        ],
+        [
+          {
+            "delay": 80,
+            "duration": 180
+          },
+          {
+            "delay": 80,
+            "duration": 180
+          }
+        ],
+        [
+          {
+            "delay": 100,
+            "duration": 180
+          },
+          {
+            "delay": 100,
+            "duration": 180
+          }
+        ],
+        [
+          {
+            "delay": 120,
+            "duration": 180
+          },
+          {
+            "delay": 120,
+            "duration": 180
+          }
+        ]
+      ],
+      "early": "CA$0",
+      "final": "CA$20,045",
+      "shiftsWithoutInput": 0.0015675889756944445
+    }
   },
   "a11y": [
     {
@@ -137,6 +227,11 @@
     {
       "page": "edit form",
       "lang": "ja",
+      "violations": []
+    },
+    {
+      "page": "new form while drafting",
+      "lang": "en",
       "violations": []
     }
   ]

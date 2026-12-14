@@ -42,10 +42,21 @@ const pause = (ms) => new Promise((r) => setTimeout(r, ms))
   await still.locator('.estimate-preview').waitFor()
   await still.screenshot({ path: path.join(shots, 'desktop-preview.png'), fullPage: true })
 
+  // The printed quote: print media at A4 width (210 mm = 794 CSS px) and 2x, so the README
+  // shows what the paper looks like without a physical printer.
+  const paper = await browser.newPage({ viewport: { width: 794, height: 1123 }, deviceScaleFactor: 2 })
+  await paper.goto(base + '/estimates/' + first.id)
+  await paper.locator('.estimate-preview').waitFor()
+  await paper.emulateMedia({ media: 'print' })
+  await paper.addStyleTag({ content: 'body{padding:20mm !important;background:#fff}' }) // the @page margin
+  await paper.screenshot({ path: path.join(shots, 'print-estimate.png'), fullPage: true })
+  await paper.close()
+
   await still.goto(base + '/estimates/new')
   await still.getByRole('button', { name: 'Example: English request' }).click()
   await still.getByRole('button', { name: 'Draft line items', exact: true }).click()
   await still.locator('.ai-result').waitFor()
+  await pause(500) // let the rows' fade-in (300 ms) finish
   await still.screenshot({ path: path.join(shots, 'ai-draft.png'), fullPage: true })
   await still.close()
 
@@ -54,6 +65,7 @@ const pause = (ms) => new Promise((r) => setTimeout(r, ms))
   await mobile.getByRole('button', { name: 'Example: English request' }).click()
   await mobile.getByRole('button', { name: 'Draft line items', exact: true }).click()
   await mobile.locator('.ai-result').waitFor()
+  await pause(500)
   await mobile.locator('.items-table, table').first().scrollIntoViewIfNeeded()
   await mobile.screenshot({ path: path.join(shots, 'mobile-form.png') })
   await mobile.close()

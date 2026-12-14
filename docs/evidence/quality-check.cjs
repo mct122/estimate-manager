@@ -280,6 +280,92 @@ const percentile = (values, p) => {
     }
   })
 
+  // Motion when an AI draft lands (rows fade up, totals count up), and its reduced-motion opposite.
+  const draftInContext = async (reducedMotion, delayDraftMs = 0) => {
+    const ctx = await browser.newContext({ viewport: { width: 1280, height: 900 }, reducedMotion })
+    const p = await ctx.newPage()
+    p.on('pageerror', (e) => pageErrors.push(e.message))
+    if (delayDraftMs) {
+      await p.route('**/api/estimates/draft', async (route) => {
+        if (route.request().method() === 'POST') await new Promise((r) => setTimeout(r, delayDraftMs))
+        await route.continue()
+      })
+    }
+    await p.addInitScript(() => {
+      window.__shifts = []
+      new PerformanceObserver((list) => {
+        for (const e of list.getEntries()) window.__shifts.push({ value: e.value, input: e.hadRecentInput })
+      }).observe({ type: 'layout-shift', buffered: true })
+    })
+    await p.goto(base + '/estimates/new')
+    await p.locator('.ai-badge').waitFor()
+    await p.getByRole('button', { name: 'Example: English request' }).click()
+    return { ctx, p }
+  }
+  const totalText = (p) => p.locator('.summary-row.total span').last().textContent()
+
+  await test('AI draft motion: rows fade up in order, totals count up, all within 300 ms, no layout shift', async () => {
+    const { ctx, p } = await draftInContext('no-preference')
+    await p.getByRole('button', { name: 'Draft line items', exact: true }).click()
+    await p.locator('.ai-result').waitFor()
+    const timing = await p.evaluate(() =>
+      [...document.querySelectorAll('.items-table tbody tr')].map((row) =>
+        row.getAnimations().map((a) => {
+          const t = a.effect.getTiming()
+          return { delay: Number(t.delay), duration: Number(t.duration) }
+        }),
+      ),
+    )
+    const early = await totalText(p)
+    await p.waitForTimeout(600)
+    const final = await totalText(p)
+    const after = await p.evaluate(() => ({
+      running: [...document.querySelectorAll('.items-table tbody tr')].flatMap((r) => r.getAnimations()).filter((a) => a.playState === 'running').length,
+      opacity: [...document.querySelectorAll('.items-table tbody tr')].map((r) => getComputedStyle(r).opacity),
+      shifts: window.__shifts.filter((s) => !s.input).reduce((sum, s) => sum + s.value, 0),
+    }))
+    metrics.draftMotion = { rows: timing.length, timing, early, final, shiftsWithoutInput: after.shifts }
+    assert.ok(timing.length >= 5, `rows: ${timing.length}`)
+    assert.ok(timing.every((list) => list.length >= 1), 'every drafted row animates')
+    const delays = timing.map((list) => list[0].delay)
+    for (let i = 1; i < delays.length; i++) assert.ok(delays[i] > delays[i - 1], `staggered: ${delays}`)
+    for (const list of timing) for (const t of list) assert.ok(t.delay + t.duration <= 300, JSON.stringify(t))
+    assert.notEqual(early, final, 'the total was still counting right after the draft')
+    assert.equal(after.running, 0)
+    assert.ok(after.opacity.every((o) => o === '1'), after.opacity.join())
+    assert.ok(after.shifts < 0.01, `layout shift without input: ${after.shifts}`)
+    await ctx.close()
+  })
+
+  await test('prefers-reduced-motion: drafted rows and final totals appear at once, no animation', async () => {
+    const { ctx, p } = await draftInContext('reduce')
+    await p.getByRole('button', { name: 'Draft line items', exact: true }).click()
+    await p.locator('.ai-result').waitFor()
+    const now = await p.evaluate(() => ({
+      animations: [...document.querySelectorAll('.items-table tbody tr')].flatMap((r) => r.getAnimations()).length,
+      opacity: [...document.querySelectorAll('.items-table tbody tr')].map((r) => getComputedStyle(r).opacity),
+    }))
+    const first = await totalText(p)
+    await p.waitForTimeout(400)
+    assert.equal(now.animations, 0)
+    assert.ok(now.opacity.every((o) => o === '1'))
+    assert.equal(await totalText(p), first, 'the total did not change after the first frame')
+    assert.match(first, /CA\$[1-9]/)
+    await ctx.close()
+  })
+
+  await test('accessibility (axe, WCAG 2.1 AA): new form while drafting [en]', async () => {
+    const { ctx, p } = await draftInContext('no-preference', 3000)
+    await p.getByRole('button', { name: 'Draft line items', exact: true }).click()
+    await p.locator('.ai-drafting').waitFor()
+    assert.equal(await p.locator('.ai-hero').getAttribute('aria-busy'), 'true')
+    const { violations } = await new AxeBuilder({ page: p }).withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa']).analyze()
+    a11y.push({ page: 'new form while drafting', lang: 'en', violations: violations.map((v) => ({ id: v.id, impact: v.impact, help: v.help })) })
+    assert.deepEqual(violations.map((v) => `${v.id} (${v.impact}): ${v.help}`), [])
+    await p.locator('.ai-result').waitFor()
+    await ctx.close()
+  })
+
   await test('no uncaught browser errors', async () => {
     assert.deepEqual(pageErrors, [])
   })

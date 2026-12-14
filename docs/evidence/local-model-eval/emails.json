@@ -1,0 +1,74 @@
+{
+  "about": "Five fictional client emails with hand-written expected line items. Rules: docs/local-model-eval.md. Every name, company and project here is invented.",
+  "emails": [
+    {
+      "id": "1-website",
+      "kind": "web site",
+      "lang": "en",
+      "currency": "CAD",
+      "text": "Hi,\n\nI run Northwind Pottery, a small studio in Victoria. We'd like a new website with 6 pages: home, about, classes, gallery, blog and contact. It must look good on phones, and the contact page needs a simple contact form. We will write the text and supply the photos ourselves. We'd like to launch by the end of March.\n\nCould you send an estimate?\n\nThanks,\nAlex Rivera",
+      "expected": [
+        { "name": "Design", "keywords": ["design"], "qty": { "min": 1, "max": 15 }, "price": { "min": 100, "max": 1500 } },
+        { "name": "Page build (6 pages)", "keywords": ["page", "coding", "front", "development", "build", "implementation"], "qty": { "pages": 6, "min": 2, "max": 20 }, "price": { "min": 100, "max": 1500 } },
+        { "name": "Contact form", "keywords": ["form"], "qty": { "min": 1, "max": 5 }, "price": { "min": 100, "max": 1500 } },
+        { "name": "Testing / QA", "keywords": ["test", "qa", "quality"], "qty": { "min": 1, "max": 5 }, "price": { "min": 100, "max": 1500 } },
+        { "name": "Project management", "keywords": ["management", "pm", "coordination", "direction"], "qty": { "min": 1, "max": 6 }, "price": { "min": 100, "max": 1500 } }
+      ]
+    },
+    {
+      "id": "2-app-feature",
+      "kind": "app feature",
+      "lang": "en",
+      "currency": "CAD",
+      "text": "Hello,\n\nWe already have a React Native app (iOS and Android) for our hair salon chain, Maple & Comb. We want to add online booking: customers pick a stylist and a time slot, staff confirm or decline bookings from an admin screen, and customers get a push notification reminder 24 hours before. Our backend is Firebase.\n\nWhat would this cost?\n\nJordan Lee",
+      "expected": [
+        { "name": "Booking screens in the app", "keywords": ["booking", "reservation", "slot", "customer", "mobile", "app", "front"], "qty": { "min": 3, "max": 25 }, "price": { "min": 400, "max": 1500 } },
+        { "name": "Staff admin screen", "keywords": ["admin", "staff", "dashboard"], "qty": { "min": 2, "max": 15 }, "price": { "min": 400, "max": 1500 } },
+        { "name": "Push notification reminders", "keywords": ["push", "notification", "reminder"], "qty": { "min": 1, "max": 10 }, "price": { "min": 400, "max": 1500 } },
+        { "name": "Backend (Firebase)", "keywords": ["backend", "firebase", "api", "server", "database"], "qty": { "min": 2, "max": 15 }, "price": { "min": 400, "max": 1500 } },
+        { "name": "Testing / QA", "keywords": ["test", "qa", "quality"], "qty": { "min": 1, "max": 10 }, "price": { "min": 400, "max": 1500 } },
+        { "name": "Project management", "keywords": ["management", "pm", "coordination"], "qty": { "min": 1, "max": 8 }, "price": { "min": 400, "max": 1500 } }
+      ]
+    },
+    {
+      "id": "3-maintenance",
+      "kind": "maintenance",
+      "lang": "ja",
+      "currency": "JPY",
+      "text": "お世話になっております。架空商事の佐藤です。\n\n弊社のWordPressサイト（約20ページ）の保守を、来月から12ヶ月お願いしたいと考えています。\n内容は、月1回のWordPress本体・プラグインの更新とバックアップ、月2時間程度の軽微な文言・画像の修正、障害が起きたときの対応です。\n現在の制作会社からの引き継ぎになります。\n\nお見積りをいただけますでしょうか。",
+      "expected": [
+        { "name": "保守・運用（月額 × 12）", "keywords": ["保守", "運用", "更新", "バックアップ", "maintenance"], "qty": { "exact": [12] }, "price": { "min": 5000, "max": 150000 } },
+        { "name": "軽微な修正（12ヶ月 または 24時間）", "keywords": ["修正", "改修", "変更"], "qty": { "exact": [12, 24] }, "price": { "min": 3000, "max": 100000 } },
+        { "name": "引き継ぎ・現状調査（初期）", "keywords": ["引き継ぎ", "引継ぎ", "調査", "初期", "移行"], "qty": { "min": 1, "max": 5 }, "price": { "min": 30000, "max": 120000 } }
+      ]
+    },
+    {
+      "id": "4-design",
+      "kind": "design",
+      "lang": "ja",
+      "currency": "JPY",
+      "text": "はじめまして。架空食品株式会社の田中と申します。\n\n新商品「ゆずはちみつドリンク」のランディングページ（1ページ）のデザインだけをお願いしたいです。コーディングは社内で行います。\nあわせて、SNS広告用のバナーを3点（サイズ違い）作っていただきたいです。ロゴは既存のものを使います。\n\n来月中旬に公開予定です。ご検討よろしくお願いいたします。",
+      "expected": [
+        { "name": "LPデザイン（1ページ）", "keywords": ["lp", "ランディング", "ページデザイン", "デザイン"], "qty": { "pages": 1, "min": 1, "max": 8 }, "price": { "min": 30000, "max": 400000 } },
+        { "name": "SNSバナー（3点）", "keywords": ["バナー", "banner"], "qty": { "exact": [3] }, "price": { "min": 5000, "max": 80000 } },
+        { "name": "ディレクション・進行管理", "keywords": ["ディレクション", "進行", "管理", "pm"], "qty": { "min": 1, "max": 5 }, "price": { "min": 30000, "max": 120000 } }
+      ],
+      "notExpected": { "name": "コーディング（社内で行うため不要）", "keywords": ["コーディング", "実装", "開発", "coding"] }
+    },
+    {
+      "id": "5-vague",
+      "kind": "vague",
+      "lang": "en",
+      "currency": "CAD",
+      "text": "Hi there,\n\nWe're a small team and we keep losing track of customer orders in spreadsheets. We're thinking about something to help, maybe an app or a website? Our budget is tight. Can you give us a rough number?\n\nCheers,\nSam",
+      "expected": [
+        { "name": "Requirements / discovery", "keywords": ["requirement", "discovery", "analysis", "consult", "planning", "scoping"], "qty": { "min": 1, "max": 10 }, "price": { "min": 400, "max": 1500 } },
+        { "name": "UI design", "keywords": ["design", "ui", "ux"], "qty": { "min": 1, "max": 15 }, "price": { "min": 400, "max": 1500 } },
+        { "name": "Development (order tracking app)", "keywords": ["develop", "frontend", "backend", "build", "implementation", "order", "app", "database", "api"], "qty": { "min": 5, "max": 60 }, "price": { "min": 400, "max": 1500 } },
+        { "name": "Testing / QA", "keywords": ["test", "qa", "quality"], "qty": { "min": 1, "max": 10 }, "price": { "min": 400, "max": 1500 } },
+        { "name": "Project management", "keywords": ["management", "pm", "coordination"], "qty": { "min": 1, "max": 8 }, "price": { "min": 400, "max": 1500 } }
+      ],
+      "minAssumptions": 3
+    }
+  ]
+}

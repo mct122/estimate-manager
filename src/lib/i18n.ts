@@ -113,6 +113,8 @@ const en = {
   'doc.created': 'Date',
   'doc.status': 'Status',
   'doc.notes': 'Notes',
+  'doc.number': 'Estimate no.',
+  'doc.totalDue': 'Total (tax included)',
 
   'form.newTitle': 'New estimate',
   'form.editTitle': 'Edit estimate',
@@ -188,6 +190,13 @@ const en = {
   'ai.byDemo': ' (demo mode).',
   'ai.byModel': ' ({model}).',
   'ai.confirm': 'Points to confirm with the client:',
+  'ai.badgeLocal': 'Local model (free, runs on this server)',
+  'ai.byLocal': ' (local model {model}).',
+  'ai.drafting': 'Drafting line items…',
+  'ai.draftingHint': 'Reading the email and pricing the work. The rows will fill in below.',
+  'ai.draftingHintLocal': 'A local model on a CPU can take a few minutes. The rows will fill in below.',
+  'feedback.link': 'Send feedback (GitHub)',
+  'feedback.note': "Please don't include personal or client information.",
 }
 
 export type MessageKey = keyof typeof en
@@ -290,6 +299,8 @@ const ja: Record<MessageKey, string> = {
   'doc.created': '作成日',
   'doc.status': 'ステータス',
   'doc.notes': '備考',
+  'doc.number': '見積番号',
+  'doc.totalDue': '御見積金額（税込）',
 
   'form.newTitle': '見積書新規作成',
   'form.editTitle': '見積書編集',
@@ -365,6 +376,13 @@ const ja: Record<MessageKey, string> = {
   'ai.byDemo': '（デモモード）。',
   'ai.byModel': '（{model}）。',
   'ai.confirm': '顧客に確認したい点:',
+  'ai.badgeLocal': 'ローカルモデル（無料・このサーバーで実行）',
+  'ai.byLocal': '（ローカルモデル {model}）。',
+  'ai.drafting': '明細を下書きしています…',
+  'ai.draftingHint': 'メールを読み取り、作業ごとに金額を見積もっています。完了すると下の明細に入ります。',
+  'ai.draftingHintLocal': 'CPUで動くローカルモデルは数分かかることがあります。完了すると下の明細に入ります。',
+  'feedback.link': 'フィードバックを送る（GitHub）',
+  'feedback.note': '個人情報や顧客の情報は書かないでください。',
 }
 
 export const MESSAGES: Record<Lang, Record<MessageKey, string>> = { en, ja }

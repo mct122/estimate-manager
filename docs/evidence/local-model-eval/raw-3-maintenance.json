@@ -1,0 +1,6 @@
+{
+  "id": "3-maintenance",
+  "lang": "ja",
+  "currency": "JPY",
+  "modelOutput": "{\n  \"title\": \"架空商事のWordPressサイト保守サービス\",\n  \"client_name\": \"\",\n  \"items\": [\n    {\n      \"description\": \"保守期間（月）\",\n      \"quantity\": 12,\n      \"unit_price\": 50000\n    },\n    {\n      \"description\": \"月1回のWordPress本体・プラグインの更新とバックアップ（回）\",\n      \"quantity\": 12,\n      \"unit_price\": 50000\n    },\n    {\n      \"description\": \"月2時間程度の軽微な文言・画像の修正（人日）\",\n      \"quantity\": 24,\n      \"unit_price\": 90000\n    },\n    {\n      \"description\": \"障害が起きたときの対応（回）\",\n      \"quantity\": 12,\n      \"unit_price\": 50000\n    }\n  ],\n  \"assumptions\": [\n    \"保守期間は12ヶ月とします。\",\n    \"ページ数は約20ページと仮定しています。\",\n    \"月1回のWordPress本体・プラグインの更新とバックアップは1回あたり50,000円とします。\",\n    \"月2時間程度の軽微な文言・画像の修正は1回あたり7,500円（2時間×37,500円/時間）とします。\",\n    \"障害が起きたときの対応は1回あたり50,000円とします。\"\n  ]\n}"
+}

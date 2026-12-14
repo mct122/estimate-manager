@@ -1,0 +1,6 @@
+{
+  "id": "4-design",
+  "lang": "ja",
+  "currency": "JPY",
+  "modelOutput": "{\n  \"title\": \"架空食品株式会社 『ゆずはちみつドリンク』ランディングページデザインおよびSNS広告バナー作成\",\n  \"client_name\": \"\",\n  \"items\": [\n    {\n      \"description\": \"ランディングページデザイン（1ページ）\",\n      \"quantity\": 1,\n      \"unit_price\": 70000\n    },\n    {\n      \"description\": \"SNS広告用バナー作成（3点）\",\n      \"quantity\": 3,\n      \"unit_price\": 50000\n    },\n    {\n      \"description\": \"合計\",\n      \"quantity\": 1,\n      \"unit_price\": 0\n    }\n  ],\n  \"assumptions\": [\n    \"ランディングページの内容は、商品の説明や購入方法を含む基本的な構成とします。\",\n    \"SNS広告バナーのサイズは、各SNSのガイドラインに基づいて決定します。\",\n    \"デザインの修正回数は2回までとします。\",\n    \"公開時期は来月中旬とします。\"\n  ]\n}"
+}
