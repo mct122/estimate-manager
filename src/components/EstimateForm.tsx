@@ -106,7 +106,7 @@ export default function EstimateForm({
 
   const [submitError, setSubmitError] = useState('')
 
-  // リアルタイム金額計算
+  // Live totals while typing
   const amounts = items.map(calcAmount)
   const subtotal = amounts.reduce((a, b) => a + b, 0)
   const taxRateNum = Number(taxRate)
@@ -291,7 +291,7 @@ export default function EstimateForm({
             </div>
           )}
           {!estimateId && <AiDraftPanel onApply={applyDraft} currency={currency} />}
-          {/* ヘッダーセクション */}
+          {/* Header fields */}
           <div className="section-title">{t('form.basics')}</div>
 
           <div className="form-group">
@@ -412,7 +412,7 @@ export default function EstimateForm({
             />
           </div>
 
-          {/* 明細行 */}
+          {/* Line items */}
           <div className="section-title" style={{ marginTop: 24 }}>
             {t('form.items')}
           </div>
@@ -519,7 +519,7 @@ export default function EstimateForm({
             {t('form.addItem')}
           </button>
 
-          {/* 合計サマリー */}
+          {/* Totals */}
           <div className="summary-box">
             <div className="summary-row">
               <span>{t('form.subtotal')}</span>
@@ -541,7 +541,7 @@ export default function EstimateForm({
             </div>
           </div>
 
-          {/* フォームアクション */}
+          {/* Form actions */}
           <div className="form-actions no-print">
             <button
               type="button"

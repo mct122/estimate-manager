@@ -8,7 +8,7 @@ type RouteContext = {
 }
 
 // ============================================================
-// POST /api/estimates/[id]/duplicate — 見積書複製
+// POST /api/estimates/[id]/duplicate: copy an estimate
 // ============================================================
 
 export async function POST(_request: NextRequest, context: RouteContext) {
@@ -24,7 +24,7 @@ export async function POST(_request: NextRequest, context: RouteContext) {
       )
     }
 
-    // 複製元の存在確認
+    // Make sure the source estimate exists
     const source = getEstimateWithItems(id)
     if (!source) {
       return NextResponse.json(
@@ -36,10 +36,10 @@ export async function POST(_request: NextRequest, context: RouteContext) {
     const now = new Date().toISOString().replace(/\.\d{3}Z$/, 'Z')
     const newTitle = duplicateTitle(source.title)
 
-    // トランザクション: estimates 挿入 → estimate_items 全件コピー
+    // One transaction: insert the new estimate, then copy every line item
     db.exec('BEGIN')
     try {
-      // 新しいヘッダーを挿入（status は draft にリセット、created_at / updated_at を現在時刻）
+      // Insert the new header: status goes back to draft, created_at / updated_at are now
       const insertEstimate = db.prepare(
         `INSERT INTO estimates
            (title, client_name, status, currency, tax_rate, pst_rate, notes, total_amount, created_at, updated_at)
@@ -59,7 +59,7 @@ export async function POST(_request: NextRequest, context: RouteContext) {
       )
       const newEstimateId = Number(result.lastInsertRowid)
 
-      // 複製元の明細を全件コピー（新しい estimate_id に紐付け）
+      // Copy all line items onto the new estimate_id
       const sourceItems = db
         .prepare(
           'SELECT * FROM estimate_items WHERE estimate_id = ? ORDER BY id ASC',

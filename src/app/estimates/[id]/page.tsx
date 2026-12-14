@@ -174,7 +174,7 @@ export default function EstimateDetailPage() {
 
   return (
     <main className="page-container">
-      {/* 操作エリア（印刷時非表示） */}
+      {/* Actions (hidden when printing) */}
       <div className="no-print">
         {actionError && (
           <div className="feedback feedback-error" role="alert">
@@ -219,7 +219,7 @@ export default function EstimateDetailPage() {
           </button>
         </div>
 
-        {/* ステータス変更 */}
+        {/* Status */}
         <div
           style={{
             marginBottom: 20,
@@ -253,7 +253,7 @@ export default function EstimateDetailPage() {
         </div>
       </div>
 
-      {/* PDF風プレビュー */}
+      {/* Print-style preview */}
       <div className="estimate-preview">
         <div className="estimate-preview-title">{t('doc.title')}</div>
 
@@ -276,7 +276,7 @@ export default function EstimateDetailPage() {
           </table>
         </div>
 
-        {/* 明細テーブル */}
+        {/* Line items table */}
         <table className="preview-items">
           <thead>
             <tr>
@@ -300,7 +300,7 @@ export default function EstimateDetailPage() {
           </tbody>
         </table>
 
-        {/* 合計サマリー */}
+        {/* Totals */}
         <div className="preview-summary">
           <div className="preview-summary-row">
             <span>{t('form.subtotal')}</span>
@@ -322,7 +322,7 @@ export default function EstimateDetailPage() {
           </div>
         </div>
 
-        {/* 備考 */}
+        {/* Notes */}
         {estimate.notes && (
           <div>
             <div className="preview-notes-label">{t('doc.notes')}</div>

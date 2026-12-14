@@ -12,7 +12,7 @@ const VALID_STATUSES: EstimateStatus[] = ['draft', 'sent', 'won', 'lost']
 // ============================================================
 
 // ============================================================
-// GET /api/estimates — 一覧取得（検索・フィルタ対応）
+// GET /api/estimates: list estimates (search, filters, sort, paging)
 // ============================================================
 
 export async function GET(request: NextRequest) {
@@ -24,7 +24,7 @@ export async function GET(request: NextRequest) {
     const clientNameParam = searchParams.get('client_name')
     const currencyParam = searchParams.get('currency')
 
-    // status バリデーション
+    // Validate the status filter
     if (statusParam && !VALID_STATUSES.includes(statusParam as EstimateStatus)) {
       return NextResponse.json(
         errorBody('status_invalid'),
@@ -39,7 +39,7 @@ export async function GET(request: NextRequest) {
       )
     }
 
-    // 動的クエリ構築
+    // Build the WHERE clause from the given filters
     let sql = 'SELECT * FROM estimates'
     const conditions: string[] = []
     const params: (string | number | null)[] = []
@@ -90,7 +90,7 @@ export async function GET(request: NextRequest) {
 }
 
 // ============================================================
-// POST /api/estimates — 見積書新規作成
+// POST /api/estimates: create an estimate
 // ============================================================
 
 export async function POST(request: NextRequest) {
@@ -114,7 +114,7 @@ export async function POST(request: NextRequest) {
 
     const { title, client_name, currency, tax_rate, pst_rate, notes, items } = validated.data
 
-    // 金額計算
+    // Work out the totals
     const itemsWithAmounts = items.map((item) => ({
       ...item,
       amount: Math.round(item.quantity * item.unit_price),
@@ -125,7 +125,7 @@ export async function POST(request: NextRequest) {
     )
     const { total_amount } = taxLines(subtotal, tax_rate, pst_rate)
 
-    // トランザクション: estimates + estimate_items を原子的に挿入
+    // One transaction: insert the estimate and its line items together
     db.exec('BEGIN')
     try {
       const insertEstimate = db.prepare(

@@ -15,7 +15,7 @@ const VALID_STATUSES: EstimateStatus[] = ['draft', 'sent', 'won', 'lost']
 // ============================================================
 
 // ============================================================
-// GET /api/estimates/[id] — 見積書詳細取得
+// GET /api/estimates/[id]: one estimate with its line items
 // ============================================================
 
 export async function GET(_request: NextRequest, context: RouteContext) {
@@ -49,7 +49,7 @@ export async function GET(_request: NextRequest, context: RouteContext) {
 }
 
 // ============================================================
-// PUT /api/estimates/[id] — 見積書全体更新
+// PUT /api/estimates/[id]: replace the whole estimate
 // ============================================================
 
 export async function PUT(request: NextRequest, context: RouteContext) {
@@ -65,7 +65,7 @@ export async function PUT(request: NextRequest, context: RouteContext) {
       )
     }
 
-    // 存在確認
+    // Make sure the estimate exists
     const existing = getEstimateWithItems(id)
     if (!existing) {
       return NextResponse.json(
@@ -94,7 +94,7 @@ export async function PUT(request: NextRequest, context: RouteContext) {
     const currencyGiven = (rawBody as Record<string, unknown>).currency !== undefined
     const pstGiven = (rawBody as Record<string, unknown>).pst_rate !== undefined
 
-    // 金額再計算
+    // Recalculate the totals
     const itemsWithAmounts = items.map((item) => ({
       ...item,
       amount: Math.round(item.quantity * item.unit_price),
@@ -110,13 +110,13 @@ export async function PUT(request: NextRequest, context: RouteContext) {
     const { total_amount } = taxLines(subtotal, tax_rate, pstGiven ? pst_rate : savedPst)
     const now = new Date().toISOString().replace(/\.\d{3}Z$/, 'Z')
 
-    // トランザクション: 既存明細を全削除 → 再挿入 → estimatesを更新
+    // One transaction: delete the old line items, insert the new ones, update the estimate
     db.exec('BEGIN')
     try {
-      // 明細を全削除（CASCADE ではなく明示的に削除）
+      // Delete the line items explicitly (not through CASCADE)
       db.prepare('DELETE FROM estimate_items WHERE estimate_id = ?').run(id)
 
-      // 新しい明細を挿入
+      // Insert the new line items
       const insertItem = db.prepare(
         'INSERT INTO estimate_items (estimate_id, description, quantity, unit_price, amount) VALUES (?, ?, ?, ?, ?)',
       )
@@ -130,7 +130,7 @@ export async function PUT(request: NextRequest, context: RouteContext) {
         )
       }
 
-      // estimates を更新（status は変更不可 — PATCH /status を使うこと）
+      // Update the estimate; status is left alone (use PATCH /status for that)
       db.prepare(
         'UPDATE estimates SET title = ?, client_name = ?, currency = COALESCE(?, currency), tax_rate = ?, pst_rate = ?, notes = ?, total_amount = ?, updated_at = ? WHERE id = ?',
       ).run(title, client_name, currencyGiven ? currency : null, tax_rate, pstGiven ? pst_rate : savedPst, notes ?? null, total_amount, now, id)
@@ -153,7 +153,7 @@ export async function PUT(request: NextRequest, context: RouteContext) {
 }
 
 // ============================================================
-// DELETE /api/estimates/[id] — 見積書削除（CASCADE）
+// DELETE /api/estimates/[id]: delete an estimate (line items cascade)
 // ============================================================
 
 export async function DELETE(_request: NextRequest, context: RouteContext) {
@@ -169,7 +169,7 @@ export async function DELETE(_request: NextRequest, context: RouteContext) {
       )
     }
 
-    // 存在確認
+    // Make sure the estimate exists
     const existing = getEstimateWithItems(id)
     if (!existing) {
       return NextResponse.json(
@@ -178,7 +178,7 @@ export async function DELETE(_request: NextRequest, context: RouteContext) {
       )
     }
 
-    // 削除（ON DELETE CASCADE で estimate_items も自動削除）
+    // Delete; ON DELETE CASCADE removes the estimate_items rows too
     db.prepare('DELETE FROM estimates WHERE id = ?').run(id)
 
     return NextResponse.json({ message: 'deleted' })
