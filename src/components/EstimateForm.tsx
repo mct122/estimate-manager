@@ -16,6 +16,14 @@ import {
   taxLines,
   type Currency,
 } from '@/lib/currency'
+import {
+  DEFAULT_VALID_DAYS,
+  MAX_VALID_DAYS,
+  PAYMENT_TERMS,
+  defaultPaymentTerms,
+  isValidDays,
+  type PaymentTerms,
+} from '@/lib/estimate-terms'
 
 type ItemForm = {
   description: string
@@ -29,6 +37,7 @@ type FormErrors = {
   client_name?: MessageKey
   tax_rate?: MessageKey
   pst_rate?: MessageKey
+  valid_days?: MessageKey
   items?: MessageKey
   itemErrors?: {
     description?: MessageKey
@@ -64,6 +73,8 @@ export type EstimateFormData = {
   tax_rate: number
   pst_rate?: number
   notes: string | null
+  valid_days?: number
+  payment_terms?: PaymentTerms
   items: { description: string; quantity: number; unit_price: number }[]
 }
 
@@ -94,6 +105,10 @@ export default function EstimateForm({
   const pstRateNum = currency === 'CAD' ? Number(pstRate) : 0
   const unit = t(`currency.unit.${currency}`)
   const [notes, setNotes] = useState(initial?.notes ?? '')
+  const [validDays, setValidDays] = useState(String(initial?.valid_days ?? DEFAULT_VALID_DAYS))
+  // Like the tax rate, payment terms follow the currency until the user picks one.
+  const [termsChoice, setTermsChoice] = useState<PaymentTerms | null>(initial?.payment_terms ?? null)
+  const paymentTerms = termsChoice ?? defaultPaymentTerms(currency)
   const [items, setItems] = useState<ItemForm[]>(
     initial?.items.map((item) => ({
       description: item.description,
@@ -201,6 +216,9 @@ export default function EstimateForm({
     if (currency === 'CAD' && (!pstRate.trim() || !Number.isFinite(pr) || pr < 0 || pr > 100)) {
       errs.pst_rate = 'form.err.pstRate'
     }
+    if (!isValidDays(Number(validDays)) || !validDays.trim()) {
+      errs.valid_days = 'form.err.validDays'
+    }
     if (items.length < 1) {
       errs.items = 'form.err.items'
     }
@@ -246,6 +264,8 @@ export default function EstimateForm({
         tax_rate: Number(taxRate),
         pst_rate: currency === 'CAD' ? Number(pstRate) : 0,
         notes: notes.trim() || undefined,
+        valid_days: Number(validDays),
+        payment_terms: paymentTerms,
         items: items.map((item) => ({
           description: item.description.trim(),
           quantity: Number(item.quantity),
@@ -414,6 +434,48 @@ export default function EstimateForm({
               {t('form.currencyHint')}
             </p>
           )}
+
+          <div className="form-row">
+            <div className="form-group" style={{ maxWidth: 200 }}>
+              <label className="form-label" htmlFor="valid_days">
+                {t('form.validDays')}
+              </label>
+              <input
+                type="number"
+                className={`form-input${errors.valid_days ? ' error' : ''}`}
+                id="valid_days"
+                value={validDays}
+                min={1}
+                max={MAX_VALID_DAYS}
+                aria-describedby="terms-hint"
+                onChange={(e) => setValidDays(e.target.value)}
+              />
+              {errors.valid_days && (
+                <div className="form-error">{t(errors.valid_days)}</div>
+              )}
+            </div>
+            <div className="form-group" style={{ maxWidth: 300 }}>
+              <label className="form-label" htmlFor="payment_terms">
+                {t('form.paymentTerms')}
+              </label>
+              <select
+                className="form-input"
+                id="payment_terms"
+                value={paymentTerms}
+                aria-describedby="terms-hint"
+                onChange={(e) => setTermsChoice(e.target.value as PaymentTerms)}
+              >
+                {PAYMENT_TERMS.map((code) => (
+                  <option key={code} value={code}>
+                    {t(`terms.${code}`)}
+                  </option>
+                ))}
+              </select>
+            </div>
+          </div>
+          <p className="form-hint" id="terms-hint">
+            {t('form.termsHint')}
+          </p>
 
           <div className="form-group">
             <label className="form-label" htmlFor="notes">

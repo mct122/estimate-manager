@@ -4,6 +4,7 @@ import { NextRequest, NextResponse } from 'next/server'
 import getDb, { getEstimateWithItems, EstimateRow, EstimateStatus } from '@/lib/db'
 import { isCurrency, taxLines } from '@/lib/currency'
 import { parseListQuery } from '@/lib/list-query'
+import { DEFAULT_VALID_DAYS, defaultPaymentTerms } from '@/lib/estimate-terms'
 
 const VALID_STATUSES: EstimateStatus[] = ['draft', 'sent', 'won', 'lost']
 
@@ -113,6 +114,8 @@ export async function POST(request: NextRequest) {
     }
 
     const { title, client_name, currency, tax_rate, pst_rate, notes, items } = validated.data
+    const valid_days = validated.data.valid_days ?? DEFAULT_VALID_DAYS
+    const payment_terms = validated.data.payment_terms ?? defaultPaymentTerms(currency)
 
     // Work out the totals
     const itemsWithAmounts = items.map((item) => ({
@@ -129,7 +132,7 @@ export async function POST(request: NextRequest) {
     db.exec('BEGIN')
     try {
       const insertEstimate = db.prepare(
-        'INSERT INTO estimates (title, client_name, status, currency, tax_rate, pst_rate, notes, total_amount) VALUES (?, ?, ?, ?, ?, ?, ?, ?)',
+        'INSERT INTO estimates (title, client_name, status, currency, tax_rate, pst_rate, notes, valid_days, payment_terms, total_amount) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)',
       )
       const result = insertEstimate.run(
         title,
@@ -139,6 +142,8 @@ export async function POST(request: NextRequest) {
         tax_rate,
         pst_rate,
         notes ?? null,
+        valid_days,
+        payment_terms,
         total_amount,
       )
       const estimateId = Number(result.lastInsertRowid)

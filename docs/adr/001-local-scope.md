@@ -1,7 +1,11 @@
-# ADR 001: ローカル・単一ユーザーの範囲を保つ
+# ADR 001: Keep the scope local and single-user
 
-状態: 今回の修復に適用 / 2026-10-14 UTC
+[日本語](001-local-scope.ja.md) | English
 
-既存NFRは認証・認可を対象外としている。今回の目的は再現可能な既存機能の修復と、個人ポートフォリオとしての説明・検証を整えること。DB構成とNext.jsを維持し、認証や別言語バックエンドへの書き換えは追加しない。
+> Note (2026-12-14): partly superseded by [ADR 002](002-public-demo-and-optional-ai.md) (public demo on Vercel, optional AI drafting). The text below is unchanged.
 
-結果: 起動手順とデータ整合性を小さな構成で示せる。一方で、不特定ユーザー向けの本番サービスとしては公開できない。公開サービス化は要件を別途定義する。
+Status: applied to this repair / 2026-10-14 UTC
+
+The existing non-functional requirements leave authentication and authorization out of scope. The goal of this work is to repair the existing features so they can be reproduced, and to make the project explainable and verifiable as a personal portfolio. The database setup and Next.js stay as they are; no authentication and no rewrite into a backend in another language are added.
+
+Consequences: startup steps and data integrity can be shown with a small setup. On the other hand, the app cannot be published as a production service for unknown users. Turning it into a public service needs its own requirements.

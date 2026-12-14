@@ -109,6 +109,7 @@ describe('EstimateForm', () => {
     assert.equal(posts[0].url, '/api/estimates');
     assert.deepEqual(JSON.parse(String(posts[0].init!.body)), {
       title: 'Shop site', client_name: 'Example Co.', currency: 'CAD', tax_rate: 5, pst_rate: 0,
+      valid_days: 30, payment_terms: 'net30',
       items: [{ description: 'Design', quantity: 3, unit_price: 20000 }],
     });
   });

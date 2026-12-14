@@ -1,6 +1,7 @@
 import type { DatabaseSync } from 'node:sqlite'
 import type { EstimateStatus } from './db'
 import { BC_PST_RATE, defaultTaxRate, taxLines, type Currency } from './currency'
+import { DEFAULT_VALID_DAYS, defaultPaymentTerms } from './estimate-terms'
 
 // Fictional companies and amounts for the public demo. Not customer data.
 // English first (the app opens in English); one Japanese estimate shows that
@@ -51,16 +52,16 @@ export const SAMPLES: {
     ],
   },
   {
-    title: 'EC site with Stripe checkout',
+    title: 'E-commerce site with Stripe checkout',
     createdDaysAgo: 2,
     client_name: 'Northwind Trading Inc.',
     status: 'draft',
-    currency: 'JPY',
-    notes: 'Prices in JPY, consumption tax 10%. Stripe fees are billed to the client directly',
+    currency: 'CAD',
+    notes: 'Prices in CAD, GST 5%. Stripe fees are billed to the client directly',
     items: [
-      ['UI design (person-days)', 4, 60000],
-      ['Payment integration (person-days)', 5, 80000],
-      ['Admin dashboard (person-days)', 6, 70000],
+      ['UI design (person-days)', 4, 750],
+      ['Payment integration (person-days)', 5, 850],
+      ['Admin dashboard (person-days)', 6, 800],
     ],
   },
   {
@@ -138,7 +139,7 @@ export function seedSampleData(db: DatabaseSync): number {
   if (row.n > 0) return 0
 
   const insertEstimate = db.prepare(
-    'INSERT INTO estimates (title, client_name, status, currency, tax_rate, pst_rate, notes, total_amount, created_at, updated_at, won_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)',
+    'INSERT INTO estimates (title, client_name, status, currency, tax_rate, pst_rate, notes, valid_days, payment_terms, total_amount, created_at, updated_at, won_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)',
   )
   const now = Date.now()
   const insertItem = db.prepare(
@@ -156,7 +157,7 @@ export function seedSampleData(db: DatabaseSync): number {
       const created = iso(now - Math.max(sample.createdDaysAgo, daysAgo) * DAY_MS)
       const wonAt = sample.status === 'won' ? iso(now - daysAgo * DAY_MS) : null
       const id = Number(
-        insertEstimate.run(sample.title, sample.client_name, sample.status, sample.currency, taxRate, pst, sample.notes, total, created, wonAt ?? created, wonAt)
+        insertEstimate.run(sample.title, sample.client_name, sample.status, sample.currency, taxRate, pst, sample.notes, DEFAULT_VALID_DAYS, defaultPaymentTerms(sample.currency), total, created, wonAt ?? created, wonAt)
           .lastInsertRowid,
       )
       for (const [description, quantity, unitPrice] of sample.items) {

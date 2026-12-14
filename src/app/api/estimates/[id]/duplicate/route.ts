@@ -42,8 +42,8 @@ export async function POST(_request: NextRequest, context: RouteContext) {
       // Insert the new header: status goes back to draft, created_at / updated_at are now
       const insertEstimate = db.prepare(
         `INSERT INTO estimates
-           (title, client_name, status, currency, tax_rate, pst_rate, notes, total_amount, created_at, updated_at)
-         VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+           (title, client_name, status, currency, tax_rate, pst_rate, notes, valid_days, payment_terms, total_amount, created_at, updated_at)
+         VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
       )
       const result = insertEstimate.run(
         newTitle,
@@ -53,6 +53,8 @@ export async function POST(_request: NextRequest, context: RouteContext) {
         source.tax_rate,
         source.pst_rate ?? 0,
         source.notes ?? null,
+        source.valid_days,
+        source.payment_terms,
         source.total_amount,
         now,
         now,

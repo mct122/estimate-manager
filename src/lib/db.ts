@@ -11,7 +11,9 @@ import { seedSampleData } from './sample-data'
 export type EstimateStatus = 'draft' | 'sent' | 'won' | 'lost'
 
 import { taxLines, type Currency } from './currency'
+import { PAYMENT_TERMS, validUntil, type PaymentTerms } from './estimate-terms'
 export type { Currency } from './currency'
+export type { PaymentTerms } from './estimate-terms'
 
 export type EstimateRow = {
   id: number
@@ -23,6 +25,9 @@ export type EstimateRow = {
   /** Provincial sales tax (BC PST), 0 when not charged. */
   pst_rate: number
   notes: string | null
+  /** Days the estimate stays valid after its issue date (1-365). */
+  valid_days: number
+  payment_terms: PaymentTerms
   total_amount: number
   created_at: string
   updated_at: string
@@ -43,6 +48,8 @@ export type EstimateWithItems = EstimateRow & {
   subtotal: number
   tax_amount: number
   pst_amount: number
+  /** Issue date + valid_days, "YYYY-MM-DD". */
+  valid_until: string
   items: ItemRow[]
 }
 
@@ -119,6 +126,28 @@ export function addWonAtColumn(db: DatabaseSync): void {
   db.exec("UPDATE estimates SET won_at = updated_at WHERE status = 'won'")
 }
 
+const TERMS_SQL = PAYMENT_TERMS.map((t) => `'${t}'`).join(', ')
+
+/**
+ * Adds the validity period and payment terms (printed on the estimate) to
+ * older databases. Existing JPY estimates get the usual Japanese terms.
+ */
+export function addTermsColumns(db: DatabaseSync): void {
+  const columns = db.prepare('PRAGMA table_info(estimates)').all() as { name: string }[]
+  if (columns.length === 0) return
+  if (!columns.some((c) => c.name === 'valid_days')) {
+    db.exec(
+      'ALTER TABLE estimates ADD COLUMN valid_days INTEGER NOT NULL DEFAULT 30 CHECK(valid_days >= 1 AND valid_days <= 365)',
+    )
+  }
+  if (!columns.some((c) => c.name === 'payment_terms')) {
+    db.exec(
+      `ALTER TABLE estimates ADD COLUMN payment_terms TEXT NOT NULL DEFAULT 'net30' CHECK(payment_terms IN (${TERMS_SQL}))`,
+    )
+    db.exec("UPDATE estimates SET payment_terms = 'month_end_next' WHERE currency = 'JPY'")
+  }
+}
+
 /**
  * Returns the singleton DatabaseSync instance.
  * Initialises the DB (DDL + PRAGMA) on first call.
@@ -168,6 +197,10 @@ export default function getDb(): DatabaseSync {
       pst_rate     REAL     NOT NULL DEFAULT 0
                             CHECK(pst_rate >= 0 AND pst_rate <= 100),
       notes        TEXT,
+      valid_days   INTEGER  NOT NULL DEFAULT 30
+                            CHECK(valid_days >= 1 AND valid_days <= 365),
+      payment_terms TEXT    NOT NULL DEFAULT 'net30'
+                            CHECK(payment_terms IN (${TERMS_SQL})),
       total_amount INTEGER  NOT NULL DEFAULT 0
                             CHECK(total_amount >= 0),
       created_at   TEXT     NOT NULL DEFAULT (strftime('%Y-%m-%dT%H:%M:%SZ', 'now')),
@@ -200,6 +233,7 @@ export default function getDb(): DatabaseSync {
     addCurrencyColumn(db)
     addPstColumn(db)
     addWonAtColumn(db)
+    addTermsColumns(db)
 
     if (process.env.SEED_SAMPLE_DATA === '1' || process.env.VERCEL === '1') {
       seedSampleData(db)
@@ -234,5 +268,7 @@ export function getEstimateWithItems(id: number): EstimateWithItems | null {
   const subtotal = items.reduce((sum, item) => sum + item.amount, 0)
   const { tax_amount, pst_amount } = taxLines(subtotal, estimate.tax_rate, estimate.pst_rate ?? 0)
 
-  return { ...estimate, subtotal, tax_amount, pst_amount, items }
+  const valid_until = validUntil(estimate.created_at, estimate.valid_days)
+
+  return { ...estimate, subtotal, tax_amount, pst_amount, valid_until, items }
 }

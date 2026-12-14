@@ -44,8 +44,10 @@ const pause = (ms) => new Promise((r) => setTimeout(r, ms))
 
   // The printed quote: print media at A4 width (210 mm = 794 CSS px) and 2x, so the README
   // shows what the paper looks like without a physical printer.
+  // The README sample is Canadian: the newest CAD estimate (E-commerce site, GST 5%, Net 30).
+  const cad = (await (await fetch(base + '/api/estimates?currency=CAD')).json())[0]
   const paper = await browser.newPage({ viewport: { width: 794, height: 1123 }, deviceScaleFactor: 2 })
-  await paper.goto(base + '/estimates/' + first.id)
+  await paper.goto(base + '/estimates/' + cad.id)
   await paper.locator('.estimate-preview').waitFor()
   await paper.emulateMedia({ media: 'print' })
   await paper.addStyleTag({ content: 'body{padding:20mm !important;background:#fff}' }) // the @page margin
