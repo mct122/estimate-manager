@@ -16,8 +16,10 @@ export function parseSummary(data: unknown): CurrencySummary[] {
   )
 }
 
-export default function PipelineSummary({ rows }: { rows: CurrencySummary[] }) {
+export default function PipelineSummary({ rows }: { rows: CurrencySummary[] | null }) {
   const { t, money } = useI18n()
+  // While loading, hold the space the cards will take, so the list below does not jump (CLS).
+  if (rows === null) return <div className="summary summary-placeholder" aria-hidden="true" />
   if (rows.length === 0) return null
 
   const count = (n: number) =>

@@ -2,7 +2,7 @@
 
 [日本語](README.ja.md) | English
 
-[![CI](https://github.com/mct122/estimate-manager/actions/workflows/ci.yml/badge.svg)](https://github.com/mct122/estimate-manager/actions/workflows/ci.yml) ![Unit + integration tests](https://img.shields.io/badge/unit%20%2B%20integration%20tests-243%20passing-brightgreen) ![Coverage](https://img.shields.io/badge/line%20coverage-98.3%25-brightgreen) ![System tests](https://img.shields.io/badge/system%20tests-49%2F49%20in%20Chrome%20%2B%20Edge%20CI-brightgreen) ![Accessibility](https://img.shields.io/badge/axe%20WCAG%202.1%20AA-0%20violations-brightgreen) [![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](LICENSE)
+[![CI](https://github.com/mct122/estimate-manager/actions/workflows/ci.yml/badge.svg)](https://github.com/mct122/estimate-manager/actions/workflows/ci.yml) ![Unit + integration tests](https://img.shields.io/badge/unit%20%2B%20integration%20tests-290%20passing-brightgreen) ![Coverage](https://img.shields.io/badge/line%20coverage-98.4%25-brightgreen) ![System tests](https://img.shields.io/badge/system%20tests-52%2F52%20in%20Chrome%20%2B%20Edge%20CI-brightgreen) ![Accessibility](https://img.shields.io/badge/axe%20WCAG%202.1%20AA-0%20violations-brightgreen) [![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](LICENSE)
 
 An estimate (見積書) tool for freelancers and small teams: line items, tax, order status and A4 printing in one place, plus an **AI draft** that turns a client email into estimate line items with Claude.
 
@@ -35,9 +35,25 @@ In all three, the drafted estimate saved through the normal form; in the one req
 ![AI draft filling the estimate form from a client email](docs/screenshots/ai-draft.png)
 
 - **Live mode**: set `ANTHROPIC_API_KEY` and the server calls Claude (`claude-opus-5-5` by default, override with `ANTHROPIC_MODEL`) through the official TypeScript SDK with **structured outputs** (a Zod schema), so the reply is always parseable JSON. Server-side refusal fallbacks are enabled.
-- **Demo mode** (default without a key, or forced with `AI_DEMO_MODE=1`): a deterministic, rule-based drafter runs instead, with no network and no secrets, and the UI labels it "Demo mode". The public demo uses this mode, so it never spends API credits.
+- **Local model** (free): set `AI_PROVIDER=ollama` and the server calls any OpenAI-compatible local server, by default [Ollama](https://ollama.com) at `OLLAMA_BASE_URL=http://localhost:11434/v1` with `OLLAMA_MODEL=qwen2.5:7b-instruct`. The reply is constrained to the same JSON schema and passes the same validation as the Claude path. The request streams and waits up to 600 s (`OLLAMA_TIMEOUT_MS`), because a 7B model on a CPU-only laptop needs minutes, not seconds. The UI labels it "Local model". See [Local model, measured once](#local-model-measured-once).
+- **Demo mode** (default without a key, or forced with `AI_DEMO_MODE=1`, which also wins over `AI_PROVIDER`): a deterministic, rule-based drafter runs instead, with no network and no secrets, and the UI labels it "Demo mode". It names the project from the email ("E-commerce site with Stripe checkout") and lists only the gaps the email leaves open (deadline, budget, page count, payment fees, hosting, who supplies text and photos, data format, users and roles). The public demo uses this mode, so it never spends API credits.
 - **Guardrails**: the email is passed to Claude as data inside `<request>` tags, not as instructions. Every draft (from Claude or demo mode) is clamped to what the form accepts: whole-number quantities ≥ 1, prices ≥ 0, text within column limits, at most 30 rows. API errors, refusals and unparseable replies return clear messages (502/422) instead of a broken form.
-- Code: [`src/lib/ai-estimate.ts`](src/lib/ai-estimate.ts), [`src/lib/demo-drafter.ts`](src/lib/demo-drafter.ts), [`src/app/api/estimates/draft/route.ts`](src/app/api/estimates/draft/route.ts). Tests use a fake SDK client, so CI needs no key.
+- **Motion**: while a draft runs, the side panel shows a "Drafting line items…" state in the same box the result will use. When the draft lands, the rows fade up one after another and the totals count up to the exact value, all within 300 ms, using only opacity and transform so nothing else on the page moves. With the OS setting "reduce motion" there is no animation: the final rows and totals appear at once. Rows use [Motion](https://motion.dev) 15.0.2 (MIT; its small `motion/mini` WAAPI animate plus `stagger`, about 5 kB more first-load JS on the new and edit pages: 119 → 124 kB); the count-up is a small `requestAnimationFrame` loop ([`src/components/draft-motion.ts`](src/components/draft-motion.ts)).
+- Code: [`src/lib/ai-estimate.ts`](src/lib/ai-estimate.ts), [`src/lib/demo-drafter.ts`](src/lib/demo-drafter.ts), [`src/app/api/estimates/draft/route.ts`](src/app/api/estimates/draft/route.ts). Tests use a fake SDK client, a fake `fetch` and a fake local HTTP server, so CI needs no key and no model.
+
+## Local model, measured once
+
+Measured once on **5 fictional emails** with a **small local model** (qwen2.5:7b-instruct, Q4, Apache-2.0) through Ollama 0.40.22 on a CPU-only laptop (Intel i7-1280P, 32 GB RAM, no GPU). **Not Claude; n = 5.** Expected line items were written by hand from written rules before the run. Details, rules and raw outputs: [docs/local-model-eval.md](docs/local-model-eval.md).
+
+| Email | Time | Expected items matched (script) | Rows to edit (script) |
+| --- | ---: | :---: | :---: |
+| Web site, 6 pages + form | 135.5 s | 5 / 5 | 1 |
+| App feature (booking) | 280.3 s | 5 / 6 | 1 |
+| Maintenance takeover (JA) | 219.6 s | 2 / 3 | 3 |
+| Design only (JA) | 94.5 s | 2 / 3 | 2 |
+| Vague request | 186.6 s | 4 / 5 | 4 |
+
+All 5 replies were valid JSON. Read by hand, 18 of 22 expected items were usable as drafted and about 9 rows needed adding, changing or removing; the model also left two client names empty and once priced "2 hours a month" as 24 person-days. At 1.5 to 4.7 minutes per draft it is a free fallback, not a replacement for the demo or for Claude. The measurement also found a real bug (Node's `fetch` gives up after 300 s without headers), fixed in this version.
 
 ## Design: Ink & Terracotta
 
@@ -74,12 +90,29 @@ The app opens in **English**. An **EN / 日本語** switch in the header changes
 - Code: [`src/lib/i18n.ts`](src/lib/i18n.ts) (one dictionary, typed keys) and [`src/components/LanguageProvider.tsx`](src/components/LanguageProvider.tsx).
 - Tests: both languages must have the same keys and placeholders, English text must contain no Japanese, and a scan fails the build if a page or component hard-codes Japanese. [10 browser checks](docs/evidence/i18n-check.cjs) cover the default language, switching, persistence after reload, keeping form input, validation messages, AI drafts in each language, and a CAD estimate from form to list to preview.
 
+## Example scenarios (illustrative)
+
+These are **illustrative scenarios**, written to show how the demo is meant to be used. They are not user studies, quotes or feedback; the people are roles, not real users. Each one matches what demo mode really does with the built-in sample texts.
+
+1. **A freelance web developer turns a client email into an estimate.** They click "Example: English request" (a fictional shop asking for an e-commerce site with Stripe payment, an admin dashboard and about 8 pages) and press **Draft line items**. The form fills with the title "E-commerce site with Stripe checkout", the client "Northwind Trading Inc." and 7 rows in CAD (8 pages, UI design, payment integration, admin dashboard, mobile layout, testing, project management). The side panel lists what the email leaves open: no deadline, no budget, who pays Stripe's fees, hosting and domain, who supplies text and photos. They would typically change the day counts and rates to their own (the demo rates are sample values), then save and print.
+2. **A sales rep at a small agency handles a vague request.** They paste a short note like "we keep losing track of customer orders in spreadsheets… maybe an app or a website? Budget is tight". Demo mode cannot see concrete work in it, so it drafts a single "Requirements and hearing" row (3 person-days) and a longer list of points to confirm (budget amount, deadline, page count, hosting, data format, users and roles). They would use that list as the questions for their reply, and keep the one row as a paid discovery step.
+3. **A bilingual coordinator works between Japan and Canada.** A Japanese inquiry arrives (the "Inquiry email (JA)" sample: a 5-page corporate site renewal with news updates and 6 months of maintenance). With the UI in English, the draft comes back with English rows priced in CAD and the client name kept as written in Japanese; switching to 日本語 before drafting gives Japanese rows in yen with 10% tax instead. They would typically add a romanised client name for the English copy and check the deadline the email mentions.
+
+## Feedback from real users
+
+**No feedback from real users yet.** If you try the demo, use **"Send feedback (GitHub)"** at the bottom of any page (or in the AI panel). It opens a short public GitHub issue form ([template](.github/ISSUE_TEMPLATE/demo-feedback.yml)): your role, what you tried, which rows you had to edit, and whether you would use it. Please don't include personal or client information. There is no email address and no third-party form service.
+
 ## Screens and Main Flow
 
 Create (or AI-draft from an email) → adjust line items and check totals → save → search and edit → change status / duplicate as a draft → open the project name to preview and print. Each list row keeps one status control (a colored select, no duplicate badge) and three quiet text actions (Edit, Duplicate, Delete); Delete only turns red on hover or focus and always asks first.
 
 ![Estimate list with fictional data](docs/screenshots/desktop-list.png)
 ![Preview showing totals and status](docs/screenshots/desktop-preview.png)
+
+The printed quote (print media at A4 width, fictional data): ink rules and one terracotta line, readable in grayscale.
+
+<img src="docs/screenshots/print-estimate.png" width="480" alt="Printed A4 estimate with a total box, line items and notes" />
+
 <details><summary>Line item input on mobile</summary>
 
 <img src="docs/screenshots/mobile-form.png" width="320" alt="Mobile screen with line item fields stacked vertically" />
@@ -94,7 +127,7 @@ This is a personal project, so I handled everything from planning to verificatio
 - **Design decisions**: Chose a small setup (SQLite, a single Next.js project, print CSS) and recorded the reasons in a [decision record](docs/adr/001-local-scope.md)
 - **Implementation and repair**: Reproduced and fixed the filter/update mismatch, missing note validation, print overflow for long line items, and duplicate saves from repeated clicks on the save button
 - **AI feature**: Designed the draft-then-review flow, the structured-output schema, the input/output guardrails and the key-free demo mode
-- **Verification**: Wrote the [test plan](docs/test-plan.md) and ran it: 243 unit and integration tests (backend and React components), 49 system tests in Chrome and Edge including accessibility, security and performance, and a read-only check of the deployed demo ([test report](docs/test-report.md))
+- **Verification**: Wrote the [test plan](docs/test-plan.md) and ran it: 290 unit and integration tests (backend and React components), 52 system tests in Chrome and Edge including accessibility, security and performance, and a read-only check of the deployed demo ([test report](docs/test-report.md))
 
 ## Key Decisions
 
@@ -104,7 +137,7 @@ This is a personal project, so I handled everything from planning to verificatio
 | English first, with an in-page EN / 日本語 switch and CAD / JPY | The audience is in Canada; the original users were in Japan | Dictionary parity tests, a scan for hard-coded Japanese, browser checks in both languages and both currencies |
 | A written test plan with exit criteria, plus a smoke check of the live demo | Green unit tests alone missed a real bug | The live smoke check caught English emails losing their page count; fixed with a regression test |
 | No paid API calls for the public demo or for evaluation | Keep the demo free to run and safe to share | Rule-based demo mode, a rate limit on live mode, and an honest "not measured yet" for Claude's output quality |
-| Every change passes CI before it merges | Small, safe releases | Type check, 243 tests with a 90% coverage gate, the build, and the system tests in Chrome and Edge |
+| Every change passes CI before it merges | Small, safe releases | Type check, 290 tests with a 90% coverage gate, the build, and the system tests in Chrome and Edge |
 
 ## Tech Stack
 
@@ -147,13 +180,14 @@ node ../docs/evidence/smoke-check.cjs   # read-only check of the deployed demo
 
 ## Verified Quality
 
-Testing follows a written **[test plan](docs/test-plan.md)** (unit, integration, system and deployed-demo levels; backend, frontend, screens, accessibility, security and performance), and the latest run is in the **[test report](docs/test-report.md)**. Latest full run on 2026-12-14 (UTC):
+Testing follows a written **[test plan](docs/test-plan.md)** (unit, integration, system and deployed-demo levels; backend, frontend, screens, accessibility, security and performance), and the latest run is in the **[test report](docs/test-report.md)**. What must be true before a change merges (and the check after it) is written in the **[Definition of Done](DEFINITION_OF_DONE.md)**. Latest full run on 2026-12-14 (UTC):
 
 | Level | Result |
 | --- | --- |
-| Unit + integration | **243 / 243** passed: API routes with SQLite, libraries, and React components (jsdom + Testing Library); line coverage **98.3%** (branch 91.7%) |
-| System (Playwright) | **49 / 49** in **Chrome and Edge**: 18 UI flows, 11 English/Japanese and currency checks, 19 quality checks, 1 restart check. Both browsers run in CI on every pull request |
+| Unit + integration | **290 / 290** passed: API routes with SQLite, libraries, and React components (jsdom + Testing Library); line coverage **98.4%** (branch 92.6%) |
+| System (Playwright) | **52 / 52** in **Chrome and Edge**: 18 UI flows, 11 English/Japanese and currency checks, 22 quality checks (incl. motion and reduced motion), 1 restart check. Both browsers run in CI on every pull request |
 | Accessibility | axe-core, WCAG 2.1 A/AA: **0 violations** on every screen in both languages; keyboard-only flow and visible focus checked |
+| Lighthouse (desktop, local build) | performance **100** on the list, new-estimate and preview pages; list CLS 0.120 → **0** after this round's fix; accessibility 100 ([details](docs/test-report.md#lighthouse-1380-desktop-preset-local-production-build-in-demo-mode)) |
 | Security | security headers, HTML/script in data never runs, SQL-like search text is plain text, oversized input rejected, AI rate limit (429) |
 | Performance | with 310 estimates: list API p95 14 ms (Chrome run) / 6 ms (Edge run), list page shown in under 0.15 s; 50 simultaneous saves all correct |
 

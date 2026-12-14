@@ -1,3 +1,6 @@
+import http from 'node:http'
+import https from 'node:https'
+import { Readable } from 'node:stream'
 import Anthropic from '@anthropic-ai/sdk'
 import { betaZodOutputFormat } from '@anthropic-ai/sdk/helpers/beta/zod'
 import { z } from 'zod'
@@ -31,8 +34,10 @@ export type EstimateDraft = {
   assumptions: string[]
 }
 
+export type DraftMode = 'claude' | 'ollama' | 'demo'
+
 export type DraftResult = {
-  mode: 'claude' | 'demo'
+  mode: DraftMode
   model: string | null
   draft: EstimateDraft
 }
@@ -183,12 +188,160 @@ export type DraftOptions = {
   lang?: Lang
   /** Currency of the drafted unit prices. Defaults to JPY. */
   currency?: Currency
+  /** fetch used for the local model (tests pass a fake). */
+  fetch?: typeof fetch
 }
 
-/** Live Claude only when a key is configured and demo mode is not forced. */
-export function resolveMode(env: Record<string, string | undefined>): 'claude' | 'demo' {
+/**
+ * Which drafter runs: AI_DEMO_MODE=1 always wins (the public demo never calls a model),
+ * then AI_PROVIDER=ollama (a free local model), then Claude when a key is configured.
+ */
+export function resolveMode(env: Record<string, string | undefined>): DraftMode {
   if (env.AI_DEMO_MODE === '1') return 'demo'
+  if (env.AI_PROVIDER?.trim().toLowerCase() === 'ollama') return 'ollama'
   return env.ANTHROPIC_API_KEY ? 'claude' : 'demo'
+}
+
+/** The user turn sent to every model: settings in tags, the request text as data. */
+export function userMessage(text: string, lang: Lang, currency: Currency): string {
+  return `<output_language>${lang === 'ja' ? 'Japanese' : 'English'}</output_language>\n<currency>${currency}</currency>\n<request>\n${text}\n</request>`
+}
+
+// ============================================================
+// Local model (Ollama or any OpenAI-compatible server)
+// Free to run, but slow on a CPU-only PC, so the timeout is generous.
+// ============================================================
+
+export const OLLAMA_DEFAULTS = {
+  baseUrl: 'http://localhost:11434/v1',
+  model: 'qwen2.5:7b-instruct',
+  timeoutMs: 600_000,
+}
+
+export type LocalModelConfig = { baseUrl: string; model: string; timeoutMs: number }
+
+export function localModelConfig(env: Record<string, string | undefined>): LocalModelConfig {
+  const timeout = Number(env.OLLAMA_TIMEOUT_MS)
+  return {
+    baseUrl: (env.OLLAMA_BASE_URL?.trim() || OLLAMA_DEFAULTS.baseUrl).replace(/\/+$/, ''),
+    model: env.OLLAMA_MODEL?.trim() || OLLAMA_DEFAULTS.model,
+    timeoutMs: Number.isFinite(timeout) && timeout > 0 ? timeout : OLLAMA_DEFAULTS.timeoutMs,
+  }
+}
+
+/** JSON Schema the local server constrains its output to (same shape as the Claude schema). */
+export const DRAFT_JSON_SCHEMA = z.toJSONSchema(DraftSchema)
+
+/**
+ * Reads an OpenAI-style chat completion: either one JSON body, or a
+ * server-sent event stream of `data: {...}` chunks ending in `data: [DONE]`.
+ * Streaming keeps bytes flowing, so a slow CPU-only model does not hit an
+ * idle header timeout before the first token.
+ */
+export async function readChatCompletion(res: Response): Promise<string> {
+  const contentType = res.headers.get('content-type') ?? ''
+  if (!contentType.includes('text/event-stream')) {
+    const body = (await res.json()) as { choices?: { message?: { content?: unknown } }[] }
+    const content = body.choices?.[0]?.message?.content
+    return typeof content === 'string' ? content : ''
+  }
+  const raw = await res.text()
+  let content = ''
+  for (const line of raw.split(/\r?\n/)) {
+    const data = line.startsWith('data:') ? line.slice(5).trim() : ''
+    if (!data || data === '[DONE]') continue
+    const chunk = JSON.parse(data) as { choices?: { delta?: { content?: unknown } }[] }
+    const piece = chunk.choices?.[0]?.delta?.content
+    if (typeof piece === 'string') content += piece
+  }
+  return content
+}
+
+/**
+ * POST with node:http instead of global fetch. Node's fetch gives up when
+ * response headers take more than 300 s, and a CPU-only model can spend that
+ * long before its first token (found in the local-model evaluation), so only
+ * the caller's AbortSignal decides when to stop waiting.
+ */
+export const postWithoutHeaderTimeout: typeof fetch = (input, init = {}) =>
+  new Promise<Response>((resolve, reject) => {
+    const url = new URL(String(input))
+    const transport = url.protocol === 'https:' ? https : http
+    const req = transport.request(
+      url,
+      {
+        method: init.method ?? 'POST',
+        headers: init.headers as Record<string, string>,
+        signal: init.signal ?? undefined,
+      },
+      (res) => {
+        const headers = new Headers()
+        for (const [key, value] of Object.entries(res.headers)) {
+          if (typeof value === 'string') headers.set(key, value)
+        }
+        resolve(
+          new Response(Readable.toWeb(res) as ReadableStream, { status: res.statusCode ?? 500, headers }),
+        )
+      },
+    )
+    req.on('error', reject)
+    req.end(typeof init.body === 'string' ? init.body : undefined)
+  })
+
+/** Strip a ```json fence some small models add even in JSON mode. */
+function unfence(content: string): string {
+  const match = content.trim().match(/^```(?:json)?\s*([\s\S]*?)\s*```$/)
+  return match ? match[1] : content
+}
+
+async function draftWithLocalModel(
+  text: string,
+  lang: Lang,
+  currency: Currency,
+  config: LocalModelConfig,
+  fetchImpl: typeof fetch,
+): Promise<DraftResult> {
+  let content: string
+  try {
+    const res = await fetchImpl(`${config.baseUrl}/chat/completions`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      signal: AbortSignal.timeout(config.timeoutMs),
+      body: JSON.stringify({
+        model: config.model,
+        stream: true,
+        temperature: 0,
+        messages: [
+          { role: 'system', content: `${SYSTEM_PROMPT}\n- Answer with one JSON object only, matching the given schema.` },
+          { role: 'user', content: userMessage(text, lang, currency) },
+        ],
+        response_format: {
+          type: 'json_schema',
+          json_schema: { name: 'estimate_draft', strict: true, schema: DRAFT_JSON_SCHEMA },
+        },
+      }),
+    })
+    if (!res.ok) {
+      console.error('[draftEstimate] local model HTTP', res.status)
+      throw new DraftError('apiError', 502)
+    }
+    content = await readChatCompletion(res)
+  } catch (error) {
+    if (error instanceof DraftError) throw error
+    console.error('[draftEstimate] local model error', error)
+    throw new DraftError('apiError', 502)
+  }
+
+  let parsed: unknown
+  try {
+    parsed = JSON.parse(unfence(content))
+  } catch {
+    throw new DraftError('unparseable', 502)
+  }
+  // Same validation as the Claude path: the schema first, then the column limits.
+  const checked = DraftSchema.safeParse(parsed)
+  if (!checked.success) throw new DraftError('unparseable', 502)
+  return { mode: 'ollama', model: config.model, draft: sanitizeDraft(checked.data, lang) }
 }
 
 export async function draftEstimate(text: string, options: DraftOptions = {}): Promise<DraftResult> {
@@ -197,6 +350,9 @@ export async function draftEstimate(text: string, options: DraftOptions = {}): P
   const currency = options.currency ?? 'JPY'
   if (!options.client && resolveMode(env) === 'demo') {
     return { mode: 'demo', model: null, draft: sanitizeDraft(demoDraft(text, lang, currency), lang) }
+  }
+  if (!options.client && resolveMode(env) === 'ollama') {
+    return draftWithLocalModel(text, lang, currency, localModelConfig(env), options.fetch ?? postWithoutHeaderTimeout)
   }
 
   const model = env.ANTHROPIC_MODEL || DEFAULT_MODEL
@@ -215,7 +371,7 @@ export async function draftEstimate(text: string, options: DraftOptions = {}): P
       messages: [
         {
           role: 'user',
-          content: `<output_language>${lang === 'ja' ? 'Japanese' : 'English'}</output_language>\n<currency>${currency}</currency>\n<request>\n${text}\n</request>`,
+          content: userMessage(text, lang, currency),
         },
       ],
       output_config: { effort: 'medium', format: betaZodOutputFormat(DraftSchema) },

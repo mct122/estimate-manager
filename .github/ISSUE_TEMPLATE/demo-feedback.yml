@@ -1,0 +1,46 @@
+name: Demo feedback
+description: Tell us how the AI draft worked for you in the demo (public; please keep it anonymous).
+title: "Demo feedback: "
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Thank you for trying the demo. This issue is **public**.
+        **Please don't include personal or client information** (names, email addresses, companies, prices from real quotes or pasted client emails).
+        個人情報や顧客の情報（氏名・メールアドレス・会社名・実際の見積金額・顧客メールの本文など）は書かないでください。
+  - type: dropdown
+    id: role
+    attributes:
+      label: Your role / あなたの立場
+      options:
+        - Freelancer / フリーランス
+        - Sales / 営業
+        - Other / その他
+    validations:
+      required: true
+  - type: textarea
+    id: tried
+    attributes:
+      label: What did you try? / 何を試しましたか
+      description: e.g. "a sample email", "my own short project description (no client details)"
+    validations:
+      required: true
+  - type: textarea
+    id: edited
+    attributes:
+      label: Which line items did you have to edit? / どの明細を直す必要がありましたか
+      description: e.g. "removed the CMS row, changed design days from 5 to 3"
+  - type: dropdown
+    id: would-use
+    attributes:
+      label: Would you use this for real estimates? / 実際の見積で使いたいですか
+      options:
+        - "Yes / はい"
+        - "Maybe / たぶん"
+        - "No / いいえ"
+    validations:
+      required: true
+  - type: textarea
+    id: free-text
+    attributes:
+      label: Anything else? / その他

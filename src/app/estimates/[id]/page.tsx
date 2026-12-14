@@ -253,27 +253,41 @@ export default function EstimateDetailPage() {
         </div>
       </div>
 
-      {/* Print-style preview */}
+      {/* Print-style preview: ink for structure, one terracotta rule, readable in grayscale. */}
       <div className="estimate-preview">
-        <div className="estimate-preview-title">{t('doc.title')}</div>
+        <header className="doc-head">
+          <div className="estimate-preview-title">{t('doc.title')}</div>
+          <dl className="doc-ref">
+            <div>
+              <dt>{t('doc.number')}</dt>
+              <dd>{String(estimate.id).padStart(5, '0')}</dd>
+            </div>
+            <div>
+              <dt>{t('doc.created')}</dt>
+              <dd>{formatDate(estimate.created_at)}</dd>
+            </div>
+          </dl>
+        </header>
 
-        <div className="estimate-meta">
-          <table>
-            <tbody>
-              <tr>
-                <td>{t('doc.project')}</td>
-                <td>{estimate.title}</td>
-              </tr>
-              <tr>
-                <td>{t('doc.client')}</td>
-                <td>{estimate.client_name}</td>
-              </tr>
-              <tr>
-                <td>{t('doc.created')}</td>
-                <td>{formatDate(estimate.created_at)}</td>
-              </tr>
-            </tbody>
-          </table>
+        <div className="doc-parties">
+          <div className="estimate-meta">
+            <table>
+              <tbody>
+                <tr>
+                  <td>{t('doc.client')}</td>
+                  <td className="doc-client">{estimate.client_name}</td>
+                </tr>
+                <tr>
+                  <td>{t('doc.project')}</td>
+                  <td>{estimate.title}</td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+          <div className="doc-total">
+            <span className="doc-total-label">{t('doc.totalDue')}</span>
+            <strong className="doc-total-value">{money(estimate.total_amount, estimate.currency)}</strong>
+          </div>
         </div>
 
         {/* Line items table */}

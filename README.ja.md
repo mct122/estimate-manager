@@ -2,7 +2,7 @@
 
 日本語 | [English](README.md)
 
-[![CI](https://github.com/mct122/estimate-manager/actions/workflows/ci.yml/badge.svg)](https://github.com/mct122/estimate-manager/actions/workflows/ci.yml) ![Unit + integration tests](https://img.shields.io/badge/unit%20%2B%20integration%20tests-243%20passing-brightgreen) ![Coverage](https://img.shields.io/badge/line%20coverage-98.3%25-brightgreen) ![System tests](https://img.shields.io/badge/system%20tests-49%2F49%20in%20Chrome%20%2B%20Edge%20CI-brightgreen) ![Accessibility](https://img.shields.io/badge/axe%20WCAG%202.1%20AA-0%20violations-brightgreen) [![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](LICENSE)
+[![CI](https://github.com/mct122/estimate-manager/actions/workflows/ci.yml/badge.svg)](https://github.com/mct122/estimate-manager/actions/workflows/ci.yml) ![Unit + integration tests](https://img.shields.io/badge/unit%20%2B%20integration%20tests-290%20passing-brightgreen) ![Coverage](https://img.shields.io/badge/line%20coverage-98.4%25-brightgreen) ![System tests](https://img.shields.io/badge/system%20tests-52%2F52%20in%20Chrome%20%2B%20Edge%20CI-brightgreen) ![Accessibility](https://img.shields.io/badge/axe%20WCAG%202.1%20AA-0%20violations-brightgreen) [![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](LICENSE)
 
 案件の明細・税額・進捗をまとめて管理し、A4の見積書として印刷できる、個人事業主や小規模チーム向けのアプリです。顧客のメールを貼るとClaudeが見積の明細を下書きする **AI下書き機能** があります。
 
@@ -35,9 +35,25 @@
 ![メールから見積フォームを下書きした画面](docs/screenshots/ai-draft.png)
 
 - **ライブモード**：`ANTHROPIC_API_KEY` を設定すると、公式TypeScript SDKでClaude（既定は `claude-opus-5-5`、`ANTHROPIC_MODEL` で変更可）を呼び出します。**Structured Outputs**（Zodスキーマ）で必ずJSONとして受け取り、拒否時のサーバー側フォールバックも有効です。
-- **デモモード**（キー未設定時の既定、または `AI_DEMO_MODE=1`）：通信もシークレットも不要なルールベースの下書きを使い、画面に「デモモード」と表示します。公開デモはこのモードで動かすため、APIクレジットを消費しません。
+- **ローカルモデル**（無料）：`AI_PROVIDER=ollama` を設定すると、OpenAI互換のローカルサーバーを呼び出します。既定は [Ollama](https://ollama.com)（`OLLAMA_BASE_URL=http://localhost:11434/v1`、`OLLAMA_MODEL=qwen2.5:7b-instruct`）です。応答はClaudeと同じJSONスキーマに制約し、同じ検証を通します。CPUだけのノートPCでは7Bモデルに数分かかるため、ストリーミングで受け取り最大600秒（`OLLAMA_TIMEOUT_MS`）待ちます。画面には「ローカルモデル」と表示します。[ローカルモデルを1回だけ計測](#ローカルモデルを1回だけ計測)も参照してください。
+- **デモモード**（キー未設定時の既定、または `AI_DEMO_MODE=1`。`AI_PROVIDER` より優先）：通信もシークレットも不要なルールベースの下書きを使い、画面に「デモモード」と表示します。案件名はメールの内容から付け（「ECサイト（Stripe決済付き）」など）、確認事項にはメールに書かれていない点だけ（納期、予算、ページ数、決済手数料の負担、サーバー、文章・写真の用意、データの形式、利用者と権限）を並べます。公開デモはこのモードで動かすため、APIクレジットを消費しません。
 - **ガードレール**：メール本文は `<request>` タグ内の「データ」としてClaudeに渡し、指示としては扱いません。下書きはClaude・デモどちらの場合も、フォームが受け付ける値（数量は1以上の整数、単価は0以上、文字数上限、最大30行）に補正します。APIエラー・拒否・解析失敗は502/422の分かりやすいメッセージで返します。
-- コード：[`src/lib/ai-estimate.ts`](src/lib/ai-estimate.ts)、[`src/lib/demo-drafter.ts`](src/lib/demo-drafter.ts)、[`src/app/api/estimates/draft/route.ts`](src/app/api/estimates/draft/route.ts)。テストは偽のSDKクライアントを使うため、CIにキーは不要です。
+- **動き**：下書き中は、右側に結果と同じ大きさの「明細を下書きしています…」を表示します。下書きが届くと明細行が順に浮き上がり、合計が正確な値までカウントアップします。すべて300 ms以内で、opacityとtransformだけを使うため、ほかの要素は動きません。OSで「視差効果を減らす（動きを減らす）」を設定している場合はアニメーションせず、最終的な行と合計をすぐに表示します。行の動きには [Motion](https://motion.dev) 15.0.2（MIT。小さな `motion/mini` のWAAPI版animateと `stagger`。新規・編集画面の初回読み込みJSが約5 kB増、119 → 124 kB）を使い、カウントアップは小さな `requestAnimationFrame` のループです（[`src/components/draft-motion.ts`](src/components/draft-motion.ts)）。
+- コード：[`src/lib/ai-estimate.ts`](src/lib/ai-estimate.ts)、[`src/lib/demo-drafter.ts`](src/lib/demo-drafter.ts)、[`src/app/api/estimates/draft/route.ts`](src/app/api/estimates/draft/route.ts)。テストは偽のSDKクライアント、偽の `fetch`、偽のローカルHTTPサーバーを使うため、CIにキーもモデルも不要です。
+
+## ローカルモデルを1回だけ計測
+
+**架空のメール5通**で、**小さなローカルモデル**（qwen2.5:7b-instruct、Q4、Apache-2.0）をOllama 0.40.22経由で、CPUだけのノートPC（Intel i7-1280P、メモリ32 GB、GPUなし）で1回だけ計測しました。**Claudeではありません。n = 5です。** 期待する明細は、計測前に書いたルールに沿って手で作りました。詳細・ルール・生の出力は [docs/local-model-eval.md](docs/local-model-eval.md)（英語）にあります。
+
+| メール | 時間 | 一致した期待明細（スクリプト） | 修正が必要な行（スクリプト） |
+| --- | ---: | :---: | :---: |
+| Webサイト6ページ＋フォーム | 135.5 秒 | 5 / 5 | 1 |
+| アプリの機能追加（予約） | 280.3 秒 | 5 / 6 | 1 |
+| 保守の引き継ぎ（日本語） | 219.6 秒 | 2 / 3 | 3 |
+| デザインのみ（日本語） | 94.5 秒 | 2 / 3 | 2 |
+| あいまいな依頼 | 186.6 秒 | 4 / 5 | 4 |
+
+5件ともスキーマに合うJSONでした。人が読むと、22件の期待明細のうち18件はそのまま使え、追加・変更・削除が必要な行は約9行でした。顧客名が書かれていたのに空欄にした例が2件、「月2時間程度」を24人日として見積もった例が1件ありました。1件に1.5〜4.7分かかるので、無料の代替手段であって、デモやClaudeの代わりにはなりません。この計測で実際の不具合（Nodeの `fetch` はヘッダーが300秒来ないと打ち切る）が見つかり、この版で修正しています。
 
 ## デザイン：Ink & Terracotta
 
@@ -74,12 +90,29 @@ API：`GET /api/estimates?sort=created|title|client|total&order=asc|desc&page=2&
 - コード：[`src/lib/i18n.ts`](src/lib/i18n.ts)（辞書は1か所、キーは型で管理）、[`src/components/LanguageProvider.tsx`](src/components/LanguageProvider.tsx)
 - テスト：両言語のキーとプレースホルダーが一致すること、英語に日本語が混ざらないこと、画面やコンポーネントに日本語の直書きがないことを検査します。[ブラウザ確認10項目](docs/evidence/i18n-check.cjs)で、初期言語・切り替え・再読み込み後の保持・入力内容の保持・入力エラーとAI下書きの言語、カナダドルの見積をフォームから一覧・プレビューまで確認しています。
 
+## 利用シーンの例（説明用）
+
+デモの使い方を示すために書いた **説明用のシーン** です。利用者調査・発言・フィードバックではなく、登場するのは役割であって実在の利用者ではありません。どれも組み込みのサンプル文でデモモードが実際に出す内容に合わせています。
+
+1. **フリーランスのWeb開発者が、顧客のメールを見積にする。** 「例: 英語の依頼」（架空の会社が、Stripe決済・注文の管理画面・約8ページのECサイトを依頼する文）を押して **明細を下書きする** を押すと、案件名「ECサイト（Stripe決済付き）」（英語画面では "E-commerce site with Stripe checkout"）、顧客名「Northwind Trading Inc.」、明細7行（ページ制作8ページ、UIデザイン、決済連携、管理画面、スマホ対応、テスト、プロジェクト管理）が入ります。右側には、メールに書かれていない点（納期、予算、Stripe手数料の負担、サーバー・ドメイン、文章・写真の用意）が並びます。多くの場合、人日と単価を自分の値に直し（デモの単価はサンプル値）、保存して印刷します。
+2. **小さな制作会社の営業が、あいまいな依頼に対応する。** 「注文の管理をスプレッドシートでしていて漏れる。アプリかサイトで何とかしたい。予算は厳しい」のような短い文を貼ります。デモモードは具体的な作業を読み取れないため、「要件定義・ヒアリング」1行（3人日）と、長めの確認事項（予算の金額、納期、ページ数、サーバー、データの形式、利用者と権限）を出します。この確認事項を返信の質問に使い、1行は有償のヒアリングとして残す、という使い方です。
+3. **日本とカナダの間で働くバイリンガルの担当者。** 日本語の問い合わせ（サンプル「問い合わせメール」：お知らせ更新つきの5ページのコーポレートサイトのリニューアルと6ヶ月の保守）が届きます。画面を英語のまま下書きすると、明細は英語・カナダドル建てになり、顧客名はメールの日本語表記のまま入ります。下書きの前に「日本語」に切り替えると、日本語の明細・円建て・消費税10%になります。英語版ではローマ字の顧客名を書き足し、メールにある納期を確認する、といった修正が典型です。
+
+## 実際の利用者からのフィードバック
+
+**実際の利用者からのフィードバックはまだありません。** デモを試したら、各画面の下（またはAIパネル）の **「フィードバックを送る（GitHub）」** から送れます。GitHubの公開Issueフォーム（[テンプレート](.github/ISSUE_TEMPLATE/demo-feedback.yml)）で、立場、試したこと、直す必要があった明細、使いたいかを選ぶだけです。個人情報や顧客の情報は書かないでください。メールアドレスや外部のフォームサービスは使っていません。
+
 ## 画面と主な流れ
 
 新規作成（またはメールからAI下書き） → 明細の調整と金額確認 → 保存 → 検索・編集 → ステータス変更／下書きへの複製 → 案件名を開いてプレビューと印刷。一覧の各行はステータスの操作1つ（色つきの選択欄。同じ内容のバッジは出しません）と控えめな文字ボタン3つ（編集・複製・削除）だけにしました。削除はマウスを乗せたときやフォーカス時だけ赤くなり、必ず確認してから実行します。
 
 ![架空データの見積書一覧](docs/screenshots/desktop-list.png)
 ![金額とステータスを確認するプレビュー](docs/screenshots/desktop-preview.png)
+
+印刷した見積書（A4幅の印刷用表示、架空データ）。インクの罫線とテラコッタの線1本だけで、白黒印刷でも読めます。
+
+<img src="docs/screenshots/print-estimate.png" width="480" alt="合計欄・明細・備考のあるA4の見積書" />
+
 <details><summary>モバイルの明細入力</summary>
 
 <img src="docs/screenshots/mobile-form.png" width="320" alt="明細入力欄を縦配置にしたモバイル画面" />
@@ -94,7 +127,7 @@ API：`GET /api/estimates?sort=created|title|client|total&order=asc|desc&page=2&
 - **設計判断**：SQLite・単一のNext.jsプロジェクト・印刷CSSという小さな構成を選び、理由を[判断記録](docs/adr/001-local-scope.md)に残す
 - **実装と修復**：絞り込みと更新の不整合、備考の型検証不足、長い明細の印刷はみ出し、保存ボタン連打による二重保存を再現して修正
 - **AI機能**：「AIが下書き、人が確認して保存」の流れ、Structured Outputsのスキーマ、入出力のガードレール、キー不要のデモモードを設計
-- **検証**：[テスト計画書](docs/test-plan.md)を作り、単体・結合テスト243件（API・ロジック・画面部品）と総合テスト49項目（Chrome・Edge、アクセシビリティ、セキュリティ、性能、再起動）を実施。見つかった不具合6件を修正し[テスト結果報告書](docs/test-report.md)にまとめる
+- **検証**：[テスト計画書](docs/test-plan.md)を作り、単体・結合テスト290件（API・ロジック・画面部品）と総合テスト52項目（Chrome・Edge、アクセシビリティ、セキュリティ、性能、再起動）を実施。見つかった不具合6件を修正し[テスト結果報告書](docs/test-report.md)にまとめる
 
 ## 主な判断
 
@@ -104,7 +137,7 @@ API：`GET /api/estimates?sort=created|title|client|total&order=asc|desc&page=2&
 | 英語を既定にし、ページ内で EN / 日本語、通貨はカナダドル / 円 | 読み手はカナダ、元の利用者は日本 | 辞書の一致テスト、日本語の直書き検出、両言語・両通貨のブラウザ確認 |
 | 合格基準つきのテスト計画書と、公開デモのスモークチェック | 単体テストが通っていても実際の不具合を見逃した | 公開デモのスモークチェックで英語メールのページ数の読み落としを見つけ、回帰テストつきで修正 |
 | 公開デモと評価で有料APIを使わない | デモを無料で動かし、安心して共有するため | ルールベースのデモモード、ライブモードのレート制限、Claudeの出力品質は「未測定」と明記 |
-| すべての変更はCIを通ってからマージ | 小さく安全にリリースするため | 型チェック、カバレッジ90%基準つきの243件のテスト、ビルド、Chrome・Edgeでの総合テスト |
+| すべての変更はCIを通ってからマージ | 小さく安全にリリースするため | 型チェック、カバレッジ90%基準つきの290件のテスト、ビルド、Chrome・Edgeでの総合テスト |
 
 ## 技術構成
 
@@ -147,13 +180,14 @@ node ../docs/evidence/smoke-check.cjs   # 公開デモへの読み取り専用�
 
 ## 確認した品質
 
-[テスト計画書](docs/test-plan.md)に沿って実施し、結果を[テスト結果報告書](docs/test-report.md)にまとめました（どちらも英語）。最新の全体実行は2026-12-14です。
+[テスト計画書](docs/test-plan.md)に沿って実施し、結果を[テスト結果報告書](docs/test-report.md)にまとめました（どちらも英語）。変更をマージする前に満たすべき条件とマージ後の確認は **[Definition of Done](DEFINITION_OF_DONE.md)**（英語）に書いています。最新の全体実行は2026-12-14です。
 
 | レベル | 内容 | 結果 |
 | --- | --- | --- |
-| 単体・結合 | API、検証、計算、通貨、AI下書き、レート制限、言語切り替え、画面部品（jsdom） | **243件**成功、行カバレッジ **98.3%**（分岐91.7%） |
-| 総合（画面） | 作成・編集・検索・印刷・言語と通貨の切り替え・キーボード操作・再起動 | Chrome / Edge 各 **49項目**成功（両方ともCIで毎回実行） |
-| アクセシビリティ | axeでWCAG 2.1 A/AA、4画面×英語・日本語 | 違反 **0件** |
+| 単体・結合 | API、検証、計算、通貨、AI下書き、レート制限、言語切り替え、画面部品（jsdom） | **290件**成功、行カバレッジ **98.4%**（分岐92.6%） |
+| 総合（画面） | 作成・編集・検索・印刷・言語と通貨の切り替え・キーボード操作・下書き時の動きと「動きを減らす」設定・再起動 | Chrome / Edge 各 **52項目**成功（両方ともCIで毎回実行） |
+| アクセシビリティ | axeでWCAG 2.1 A/AA、4画面×英語・日本語＋下書き中のAIパネル | 違反 **0件** |
+| Lighthouse（デスクトップ、ローカルビルド） | 一覧・新規作成・プレビュー | パフォーマンス **100**、一覧のCLSは0.120 → **0**、アクセシビリティ100 |
 | セキュリティ | XSS、SQLらしき入力、不正・巨大な入力、セキュリティヘッダー | すべて成功 |
 | 性能 | 見積300件で一覧取得p95、描画時間、同時保存50件 | 一覧p95 14ms（Chrome実行）／6ms（Edge実行）、描画最大142ms、同時保存50件すべて正確 |
 

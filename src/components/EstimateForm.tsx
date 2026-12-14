@@ -1,10 +1,11 @@
 'use client'
 
-import { useRef, useState } from 'react'
+import { useLayoutEffect, useRef, useState } from 'react'
 import { useRouter } from 'next/navigation'
 import { validateBody } from '@/lib/estimate-validation'
 import type { EstimateDraft } from '@/lib/ai-estimate'
 import AiDraftPanel from './AiDraftPanel'
+import { countUp, revealRows } from './draft-motion'
 import { useI18n } from './LanguageProvider'
 import { apiErrorMessage, type MessageKey } from '@/lib/i18n'
 import {
@@ -106,6 +107,17 @@ export default function EstimateForm({
 
   const [submitError, setSubmitError] = useState('')
 
+  // Motion when an AI draft lands: rows fade up in order and the totals count up.
+  // Runs before paint so the final numbers never flash first; reduced motion skips it.
+  const [draftCount, setDraftCount] = useState(0)
+  const [countProgress, setCountProgress] = useState<number | null>(null)
+  const itemsBody = useRef<HTMLTableSectionElement>(null)
+  useLayoutEffect(() => {
+    if (draftCount === 0) return
+    revealRows(Array.from(itemsBody.current?.rows ?? []))
+    return countUp((progress) => setCountProgress(progress >= 1 ? null : progress))
+  }, [draftCount])
+
   // Live totals while typing
   const amounts = items.map(calcAmount)
   const subtotal = amounts.reduce((a, b) => a + b, 0)
@@ -141,6 +153,8 @@ export default function EstimateForm({
 
   // Same layout as formatMoney ("CA$1,234" / "1,234 円"), but shows a dash while totals are invalid.
   const moneyOrDash = (n: number) => formatMoney(lang, 0, currency).replace('0', fmt(n))
+  // Totals while counting up after a draft; the exact value otherwise.
+  const counted = (n: number) => moneyOrDash(countProgress === null ? n : Math.round(n * countProgress))
 
   // AI draft fills the form only; the user still reviews and saves it.
   const applyDraft = (draft: EstimateDraft) => {
@@ -154,6 +168,7 @@ export default function EstimateForm({
       })),
     )
     setErrors({})
+    setDraftCount((n) => n + 1)
   }
 
   const addItem = () => setItems((prev) => [...prev, emptyItem()])
@@ -436,7 +451,7 @@ export default function EstimateForm({
                 <th style={{ width: '8%' }}></th>
               </tr>
             </thead>
-            <tbody>
+            <tbody ref={itemsBody}>
               {items.map((item, idx) => (
                 <tr key={idx}>
                   <td data-label={t('form.item')}>
@@ -525,21 +540,21 @@ export default function EstimateForm({
           <div className="summary-box">
             <div className="summary-row">
               <span>{t('form.subtotal')}</span>
-              <span>{moneyOrDash(subtotal)}</span>
+              <span>{counted(subtotal)}</span>
             </div>
             <div className="summary-row">
               <span>{t(currency === 'CAD' ? 'form.gst' : 'form.tax', { rate: taxRateNum })}</span>
-              <span>{moneyOrDash(taxAmount)}</span>
+              <span>{counted(taxAmount)}</span>
             </div>
             {currency === 'CAD' && pstRateNum > 0 && (
               <div className="summary-row">
                 <span>{t('form.pst', { rate: pstRateNum })}</span>
-                <span>{moneyOrDash(pstAmount)}</span>
+                <span>{counted(pstAmount)}</span>
               </div>
             )}
             <div className="summary-row total">
               <span>{t('form.total')}</span>
-              <span>{moneyOrDash(total)}</span>
+              <span>{counted(total)}</span>
             </div>
           </div>
 

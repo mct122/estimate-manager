@@ -4,7 +4,7 @@ import { afterEach, beforeEach, describe, it } from 'node:test';
 import assert from 'node:assert/strict';
 import { act, cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { AppRouterContext } from 'next/dist/shared/lib/app-router-context.shared-runtime';
-import { AppHeader, LanguageProvider } from '../../components/LanguageProvider';
+import { AppFooter, AppHeader, LanguageProvider } from '../../components/LanguageProvider';
 import HomePage from '../../app/page';
 import AiDraftPanel from '../../components/AiDraftPanel';
 import type { EstimateDraft } from '../../lib/ai-estimate';
@@ -352,5 +352,44 @@ describe('AI draft panel', () => {
     await act(async () => { fireEvent.click(screen.getByRole('button', { name: 'Draft line items' })); });
     await waitFor(() => assert.equal(screen.getByRole('alert').textContent, 'Could not create a draft. Check your connection and try again.'));
     assert.equal(applied.length, 0);
+  });
+  it('labels a local model and names it on the result', async () => {
+    fakeFetch((url, init) => (init?.method === 'POST' ? json({ mode: 'ollama', model: 'qwen2.5:7b-instruct', draft }) : json({ mode: 'ollama' })));
+    render(wrap(<AiDraftPanel onApply={() => {}} />));
+    await settle();
+    assert.ok(screen.getByText('Local model (free, runs on this server)'));
+    fireEvent.change(screen.getByLabelText('Project description or email'), { target: { value: 'LP' } });
+    await act(async () => { fireEvent.click(screen.getByRole('button', { name: 'Draft line items' })); });
+    assert.ok(screen.getByRole('status').textContent!.includes('local model qwen2.5:7b-instruct'));
+  });
+
+  it('shows a drafting state in the side panel while the request runs', async () => {
+    let finish: (r: Response) => void = () => {};
+    fakeFetch((url, init) => (init?.method === 'POST' ? new Promise<Response>((r) => { finish = r; }) : json({ mode: 'ollama' })));
+    render(wrap(<AiDraftPanel onApply={() => {}} />));
+    await settle();
+    fireEvent.change(screen.getByLabelText('Project description or email'), { target: { value: 'LP' } });
+    await act(async () => { fireEvent.click(screen.getByRole('button', { name: 'Draft line items' })); });
+    const region = screen.getByRole('region', { name: 'Paste a client email → draft line items' });
+    assert.equal(region.getAttribute('aria-busy'), 'true');
+    assert.ok(region.classList.contains('is-drafting'));
+    assert.match(screen.getByRole('status').textContent!, /Drafting line items…A local model on a CPU can take a few minutes/);
+    assert.equal(screen.queryByText('How it works'), null, 'the drafting box takes the place of the steps');
+    await act(async () => { finish(json({ mode: 'ollama', model: 'm', draft })); });
+    assert.equal(region.getAttribute('aria-busy'), 'false');
+    assert.match(screen.getByRole('status').textContent!, /Filled 1 line items/);
+  });
+
+  it('links to the GitHub feedback form with a privacy note in the app footer', async () => {
+    fakeFetch(() => json({ mode: 'demo' }));
+    render(wrap(<><AiDraftPanel onApply={() => {}} /><AppFooter /></>));
+    await settle();
+    const links = screen.getAllByRole('link', { name: 'Send feedback (GitHub)' }) as HTMLAnchorElement[];
+    assert.equal(links.length, 2);
+    for (const link of links) {
+      assert.equal(link.href, 'https://github.com/mct122/estimate-manager/issues/new?template=demo-feedback.yml');
+      assert.equal(link.rel, 'noopener noreferrer');
+    }
+    assert.ok(screen.getByText("Please don't include personal or client information."));
   });
 });

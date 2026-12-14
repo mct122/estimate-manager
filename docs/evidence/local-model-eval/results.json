@@ -1,0 +1,515 @@
+{
+  "date": "2026-12-14T10:06:48.312Z",
+  "runtime": "Ollama (OpenAI-compatible /v1/chat/completions, streaming, temperature 0)",
+  "model": "qwen2.5:7b-instruct",
+  "results": [
+    {
+      "id": "1-website",
+      "kind": "web site",
+      "ok": true,
+      "seconds": 135.5,
+      "firstTokenSeconds": 80,
+      "model": "qwen2.5:7b-instruct",
+      "draft": {
+        "title": "Website Development for Northwind Pottery",
+        "client_name": "Northwind Pottery",
+        "items": [
+          {
+            "description": "Design of 6 pages (home, about, classes, gallery, blog, contact) (person-days)",
+            "quantity": 10,
+            "unit_price": 800
+          },
+          {
+            "description": "Frontend development for 6 pages (person-days)",
+            "quantity": 15,
+            "unit_price": 800
+          },
+          {
+            "description": "Backend development for contact form (person-days)",
+            "quantity": 3,
+            "unit_price": 800
+          },
+          {
+            "description": "Integration and testing (person-days)",
+            "quantity": 5,
+            "unit_price": 800
+          },
+          {
+            "description": "Project management (person-days)",
+            "quantity": 5,
+            "unit_price": 800
+          },
+          {
+            "description": "Maintenance for 3 months (person-months)",
+            "quantity": 1,
+            "unit_price": 2400
+          }
+        ],
+        "assumptions": [
+          "The design will be based on the provided text and photos.",
+          "The website will be responsive and optimized for mobile devices.",
+          "The contact form will include fields for name, email, and message.",
+          "The project will be completed by the end of March.",
+          "Maintenance will include basic updates and bug fixes for 3 months."
+        ]
+      },
+      "score": {
+        "expectedCount": 5,
+        "draftedCount": 6,
+        "found": 5,
+        "matched": 5,
+        "pricesInRange": 5,
+        "edits": {
+          "add": 0,
+          "change": 0,
+          "removeOrReview": 1,
+          "total": 1
+        },
+        "extras": [
+          "Maintenance for 3 months (person-months)"
+        ],
+        "unwanted": [],
+        "assumptionsCount": 5,
+        "assumptionsOk": null,
+        "rows": [
+          {
+            "expected": "Design",
+            "matched": "Design of 6 pages (home, about, classes, gallery, blog, contact) (person-days)",
+            "quantity": 10,
+            "unit_price": 800,
+            "qtyOk": true,
+            "priceOk": true
+          },
+          {
+            "expected": "Page build (6 pages)",
+            "matched": "Frontend development for 6 pages (person-days)",
+            "quantity": 15,
+            "unit_price": 800,
+            "qtyOk": true,
+            "priceOk": true
+          },
+          {
+            "expected": "Contact form",
+            "matched": "Backend development for contact form (person-days)",
+            "quantity": 3,
+            "unit_price": 800,
+            "qtyOk": true,
+            "priceOk": true
+          },
+          {
+            "expected": "Testing / QA",
+            "matched": "Integration and testing (person-days)",
+            "quantity": 5,
+            "unit_price": 800,
+            "qtyOk": true,
+            "priceOk": true
+          },
+          {
+            "expected": "Project management",
+            "matched": "Project management (person-days)",
+            "quantity": 5,
+            "unit_price": 800,
+            "qtyOk": true,
+            "priceOk": true
+          }
+        ]
+      }
+    },
+    {
+      "id": "2-app-feature",
+      "kind": "app feature",
+      "ok": true,
+      "seconds": 280.3,
+      "firstTokenSeconds": 237.6,
+      "model": "qwen2.5:7b-instruct",
+      "draft": {
+        "title": "Online Booking System for Maple & Comb",
+        "client_name": "Maple & Comb",
+        "items": [
+          {
+            "description": "Frontend development for booking interface (person-days)",
+            "quantity": 10,
+            "unit_price": 800
+          },
+          {
+            "description": "Backend development for booking confirmation and admin interface (person-days)",
+            "quantity": 8,
+            "unit_price": 800
+          },
+          {
+            "description": "Integration with Firebase for push notifications (person-days)",
+            "quantity": 4,
+            "unit_price": 800
+          },
+          {
+            "description": "Testing and debugging (person-days)",
+            "quantity": 5,
+            "unit_price": 800
+          },
+          {
+            "description": "Project management and coordination (person-days)",
+            "quantity": 3,
+            "unit_price": 800
+          }
+        ],
+        "assumptions": [
+          "The frontend will include a user-friendly booking interface for customers and a simple admin interface for staff.",
+          "The backend will handle booking confirmations and push notifications.",
+          "The integration with Firebase will be for push notifications only, assuming no additional backend services are required.",
+          "The project will be completed within 3 months."
+        ]
+      },
+      "score": {
+        "expectedCount": 6,
+        "draftedCount": 5,
+        "found": 5,
+        "matched": 5,
+        "pricesInRange": 5,
+        "edits": {
+          "add": 1,
+          "change": 0,
+          "removeOrReview": 0,
+          "total": 1
+        },
+        "extras": [],
+        "unwanted": [],
+        "assumptionsCount": 4,
+        "assumptionsOk": null,
+        "rows": [
+          {
+            "expected": "Booking screens in the app",
+            "matched": "Frontend development for booking interface (person-days)",
+            "quantity": 10,
+            "unit_price": 800,
+            "qtyOk": true,
+            "priceOk": true
+          },
+          {
+            "expected": "Staff admin screen",
+            "matched": "Backend development for booking confirmation and admin interface (person-days)",
+            "quantity": 8,
+            "unit_price": 800,
+            "qtyOk": true,
+            "priceOk": true
+          },
+          {
+            "expected": "Push notification reminders",
+            "matched": "Integration with Firebase for push notifications (person-days)",
+            "quantity": 4,
+            "unit_price": 800,
+            "qtyOk": true,
+            "priceOk": true
+          },
+          {
+            "expected": "Backend (Firebase)",
+            "matched": null,
+            "qtyOk": false,
+            "priceOk": false
+          },
+          {
+            "expected": "Testing / QA",
+            "matched": "Testing and debugging (person-days)",
+            "quantity": 5,
+            "unit_price": 800,
+            "qtyOk": true,
+            "priceOk": true
+          },
+          {
+            "expected": "Project management",
+            "matched": "Project management and coordination (person-days)",
+            "quantity": 3,
+            "unit_price": 800,
+            "qtyOk": true,
+            "priceOk": true
+          }
+        ]
+      }
+    },
+    {
+      "id": "3-maintenance",
+      "kind": "maintenance",
+      "ok": true,
+      "seconds": 219.6,
+      "firstTokenSeconds": 163.4,
+      "model": "qwen2.5:7b-instruct",
+      "draft": {
+        "title": "架空商事のWordPressサイト保守サービス",
+        "client_name": "",
+        "items": [
+          {
+            "description": "保守期間（月）",
+            "quantity": 12,
+            "unit_price": 50000
+          },
+          {
+            "description": "月1回のWordPress本体・プラグインの更新とバックアップ（回）",
+            "quantity": 12,
+            "unit_price": 50000
+          },
+          {
+            "description": "月2時間程度の軽微な文言・画像の修正（人日）",
+            "quantity": 24,
+            "unit_price": 90000
+          },
+          {
+            "description": "障害が起きたときの対応（回）",
+            "quantity": 12,
+            "unit_price": 50000
+          }
+        ],
+        "assumptions": [
+          "保守期間は12ヶ月とします。",
+          "ページ数は約20ページと仮定しています。",
+          "月1回のWordPress本体・プラグインの更新とバックアップは1回あたり50,000円とします。",
+          "月2時間程度の軽微な文言・画像の修正は1回あたり7,500円（2時間×37,500円/時間）とします。",
+          "障害が起きたときの対応は1回あたり50,000円とします。"
+        ]
+      },
+      "score": {
+        "expectedCount": 3,
+        "draftedCount": 4,
+        "found": 2,
+        "matched": 2,
+        "pricesInRange": 2,
+        "edits": {
+          "add": 1,
+          "change": 0,
+          "removeOrReview": 2,
+          "total": 3
+        },
+        "extras": [
+          "月1回のWordPress本体・プラグインの更新とバックアップ（回）",
+          "障害が起きたときの対応（回）"
+        ],
+        "unwanted": [],
+        "assumptionsCount": 5,
+        "assumptionsOk": null,
+        "rows": [
+          {
+            "expected": "保守・運用（月額 × 12）",
+            "matched": "保守期間（月）",
+            "quantity": 12,
+            "unit_price": 50000,
+            "qtyOk": true,
+            "priceOk": true
+          },
+          {
+            "expected": "軽微な修正（12ヶ月 または 24時間）",
+            "matched": "月2時間程度の軽微な文言・画像の修正（人日）",
+            "quantity": 24,
+            "unit_price": 90000,
+            "qtyOk": true,
+            "priceOk": true
+          },
+          {
+            "expected": "引き継ぎ・現状調査（初期）",
+            "matched": null,
+            "qtyOk": false,
+            "priceOk": false
+          }
+        ]
+      }
+    },
+    {
+      "id": "4-design",
+      "kind": "design",
+      "ok": true,
+      "seconds": 94.5,
+      "firstTokenSeconds": 50,
+      "model": "qwen2.5:7b-instruct",
+      "draft": {
+        "title": "架空食品株式会社 『ゆずはちみつドリンク』ランディングページデザインおよびSNS広告バナー作成",
+        "client_name": "",
+        "items": [
+          {
+            "description": "ランディングページデザイン（1ページ）",
+            "quantity": 1,
+            "unit_price": 70000
+          },
+          {
+            "description": "SNS広告用バナー作成（3点）",
+            "quantity": 3,
+            "unit_price": 50000
+          },
+          {
+            "description": "合計",
+            "quantity": 1,
+            "unit_price": 0
+          }
+        ],
+        "assumptions": [
+          "ランディングページの内容は、商品の説明や購入方法を含む基本的な構成とします。",
+          "SNS広告バナーのサイズは、各SNSのガイドラインに基づいて決定します。",
+          "デザインの修正回数は2回までとします。",
+          "公開時期は来月中旬とします。"
+        ]
+      },
+      "score": {
+        "expectedCount": 3,
+        "draftedCount": 3,
+        "found": 2,
+        "matched": 2,
+        "pricesInRange": 2,
+        "edits": {
+          "add": 1,
+          "change": 0,
+          "removeOrReview": 1,
+          "total": 2
+        },
+        "extras": [
+          "合計"
+        ],
+        "unwanted": [],
+        "assumptionsCount": 4,
+        "assumptionsOk": null,
+        "rows": [
+          {
+            "expected": "LPデザイン（1ページ）",
+            "matched": "ランディングページデザイン（1ページ）",
+            "quantity": 1,
+            "unit_price": 70000,
+            "qtyOk": true,
+            "priceOk": true
+          },
+          {
+            "expected": "SNSバナー（3点）",
+            "matched": "SNS広告用バナー作成（3点）",
+            "quantity": 3,
+            "unit_price": 50000,
+            "qtyOk": true,
+            "priceOk": true
+          },
+          {
+            "expected": "ディレクション・進行管理",
+            "matched": null,
+            "qtyOk": false,
+            "priceOk": false
+          }
+        ]
+      }
+    },
+    {
+      "id": "5-vague",
+      "kind": "vague",
+      "ok": true,
+      "seconds": 186.6,
+      "firstTokenSeconds": 128.7,
+      "model": "qwen2.5:7b-instruct",
+      "draft": {
+        "title": "Software Solution Estimate for Order Management",
+        "client_name": "",
+        "items": [
+          {
+            "description": "Requirement Gathering and Analysis (Person-days)",
+            "quantity": 5,
+            "unit_price": 800
+          },
+          {
+            "description": "Backend Development (Person-days)",
+            "quantity": 10,
+            "unit_price": 800
+          },
+          {
+            "description": "Frontend Development (Person-days)",
+            "quantity": 10,
+            "unit_price": 800
+          },
+          {
+            "description": "Database Design and Setup (Person-days)",
+            "quantity": 3,
+            "unit_price": 800
+          },
+          {
+            "description": "User Interface Design (Pages/Screens)",
+            "quantity": 5,
+            "unit_price": 800
+          },
+          {
+            "description": "Testing and Quality Assurance (Person-days)",
+            "quantity": 5,
+            "unit_price": 800
+          },
+          {
+            "description": "Project Management (Person-days)",
+            "quantity": 5,
+            "unit_price": 800
+          },
+          {
+            "description": "Maintenance and Support (Months)",
+            "quantity": 6,
+            "unit_price": 800
+          }
+        ],
+        "assumptions": [
+          "The application will be a web-based solution for order management.",
+          "The frontend will be designed with a simple and user-friendly interface.",
+          "The backend will be developed using a cloud-based database for scalability.",
+          "The project will be completed within 3 months, with a phased approach to development and testing."
+        ]
+      },
+      "score": {
+        "expectedCount": 5,
+        "draftedCount": 8,
+        "found": 5,
+        "matched": 4,
+        "pricesInRange": 5,
+        "edits": {
+          "add": 0,
+          "change": 1,
+          "removeOrReview": 3,
+          "total": 4
+        },
+        "extras": [
+          "User Interface Design (Pages/Screens)",
+          "Project Management (Person-days)",
+          "Maintenance and Support (Months)"
+        ],
+        "unwanted": [],
+        "assumptionsCount": 4,
+        "assumptionsOk": true,
+        "rows": [
+          {
+            "expected": "Requirements / discovery",
+            "matched": "Requirement Gathering and Analysis (Person-days)",
+            "quantity": 5,
+            "unit_price": 800,
+            "qtyOk": true,
+            "priceOk": true
+          },
+          {
+            "expected": "UI design",
+            "matched": "Database Design and Setup (Person-days)",
+            "quantity": 3,
+            "unit_price": 800,
+            "qtyOk": true,
+            "priceOk": true
+          },
+          {
+            "expected": "Development (order tracking app)",
+            "matched": "Backend Development (Person-days)",
+            "quantity": 10,
+            "unit_price": 800,
+            "qtyOk": true,
+            "priceOk": true
+          },
+          {
+            "expected": "Testing / QA",
+            "matched": "Testing and Quality Assurance (Person-days)",
+            "quantity": 5,
+            "unit_price": 800,
+            "qtyOk": true,
+            "priceOk": true
+          },
+          {
+            "expected": "Project management",
+            "matched": "Frontend Development (Person-days)",
+            "quantity": 10,
+            "unit_price": 800,
+            "qtyOk": false,
+            "priceOk": true
+          }
+        ]
+      }
+    }
+  ]
+}

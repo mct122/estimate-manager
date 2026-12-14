@@ -93,7 +93,7 @@ describe('demo drafter', () => {
   it('reads client, title, page count and maintenance months from a Japanese email', () => {
     const draft = demoDraft(SAMPLE_REQUESTS[0].text);
     assert.equal(draft.client_name, '株式会社ミナトベーカリー');
-    assert.equal(draft.title, 'コーポレートサイトリニューアルのご相談');
+    assert.equal(draft.title, 'コーポレートサイトリニューアル（お知らせ更新付き）');
     assert.deepEqual(draft.items.find((i) => i.description.startsWith('ページ制作')), { description: 'ページ制作（ページ）', quantity: 5, unit_price: 30000 });
     assert.equal(draft.items.find((i) => i.description.startsWith('保守'))?.quantity, 6);
     assert.ok(draft.items.some((i) => i.description.startsWith('スマートフォン対応')));

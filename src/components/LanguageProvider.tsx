@@ -93,6 +93,22 @@ export function LanguageToggle() {
   )
 }
 
+/** Public GitHub issue form for demo feedback (no email, no third-party form service). */
+export const FEEDBACK_URL =
+  'https://github.com/mct122/estimate-manager/issues/new?template=demo-feedback.yml'
+
+export function AppFooter() {
+  const { t } = useI18n()
+  return (
+    <footer className="app-footer no-print">
+      <a href={FEEDBACK_URL} target="_blank" rel="noopener noreferrer">
+        {t('feedback.link')}
+      </a>
+      <span className="app-footer-note">{t('feedback.note')}</span>
+    </footer>
+  )
+}
+
 export function AppHeader() {
   const { t } = useI18n()
   return (
