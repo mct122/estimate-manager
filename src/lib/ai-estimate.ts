@@ -7,6 +7,7 @@ import { z } from 'zod'
 import { demoDraft } from './demo-drafter'
 import { DEFAULT_LANG, isLang, type Lang } from './i18n'
 import { isCurrency, type Currency } from './currency'
+import { locateQuote, validateSpans, type SourceSpan } from './draft-sources'
 
 // ============================================================
 // AI estimate drafting
@@ -40,6 +41,11 @@ export type DraftResult = {
   mode: DraftMode
   model: string | null
   draft: EstimateDraft
+  /**
+   * For each row of draft.items (same order): where in the request text
+   * (trimmed) the row came from. An empty list means no exact source.
+   */
+  sources: SourceSpan[][]
 }
 
 /** Schema Claude must answer in (structured outputs). Limits are enforced in sanitizeDraft. */
@@ -54,6 +60,10 @@ export const DraftSchema = z.object({
         description: z.string().describe('Line item name, e.g. "フロントエンド開発"'),
         quantity: z.number().int().describe('Whole number of units (person-days, pages, months, ...)'),
         unit_price: z.number().int().describe('Tax-excluded unit price in whole units of the currency named in <currency>'),
+        source_quotes: z
+          .array(z.string())
+          .optional()
+          .describe('Exact phrases copied character for character from the request that this item is based on; empty if none'),
       }),
     )
     .describe('Estimate line items'),
@@ -71,7 +81,8 @@ Rules:
 - unit_price is a tax-excluded whole number in the currency named in <currency>: for JPY use typical Japanese market rates (around 50,000-90,000 yen per person-day for engineers); for CAD use typical Canadian market rates in Canadian dollars (around 600-1,000 dollars per person-day).
 - Use the client's name only if the text states it; otherwise return an empty string. Never invent people or companies.
 - Write the title, items and assumptions in the language named in <output_language>, translating from the request if needed. Keep company and person names as written.
-- Put every guess you had to make (scope, page counts, deadlines, unclear requirements) in assumptions, so a salesperson can confirm them before sending the estimate.`
+- Put every guess you had to make (scope, page counts, deadlines, unclear requirements) in assumptions, so a salesperson can confirm them before sending the estimate.
+- For each item, list in source_quotes the short phrases (1-3 of them, a few words each) that the item is based on, copied exactly as they appear inside <request>, in the request's own language, even when the item is written in another language. Use an empty list when the item is your own addition, such as project management.`
 
 /** The single SDK call we depend on, so tests can pass a fake client. */
 export type ParseClient = {
@@ -158,15 +169,35 @@ function cut(value: unknown, max: number): string {
  * form and API accept: trimmed text within the column limits, whole-number
  * quantities >= 1 and prices >= 0, at most MAX_ITEMS rows.
  */
-export function sanitizeDraft(raw: z.infer<typeof DraftSchema>, lang: Lang = 'ja'): EstimateDraft {
-  const items = (Array.isArray(raw.items) ? raw.items : [])
-    .map((item) => ({
-      description: cut(item?.description, 500),
-      quantity: clampInt(item?.quantity, 1, MAX_QUANTITY, 1),
-      unit_price: clampInt(item?.unit_price, 0, MAX_UNIT_PRICE, 0),
-    }))
-    .filter((item) => item.description.length > 0)
+/** Raw rows as any drafter returns them; spans come from demo mode, source_quotes from a model. */
+type RawItem = { description?: unknown; quantity?: unknown; unit_price?: unknown; spans?: unknown; source_quotes?: unknown }
+
+/** The raw rows sanitizeDraft keeps, in order, so sources line up with the sanitised rows. */
+function keptItems(raw: { items?: unknown }): RawItem[] {
+  return (Array.isArray(raw.items) ? (raw.items as RawItem[]) : [])
+    .filter((item) => cut(item?.description, 500).length > 0)
     .slice(0, MAX_ITEMS)
+}
+
+/**
+ * Sources for the rows sanitizeDraft keeps. Demo spans are re-checked;
+ * a model's quotes are looked up in the text, and quotes that are not
+ * found are dropped instead of guessed.
+ */
+export function draftSources(text: string, raw: { items?: unknown }): SourceSpan[][] {
+  return keptItems(raw).map((item) => {
+    if (item.spans !== undefined) return validateSpans(text, item.spans)
+    const quotes = Array.isArray(item.source_quotes) ? item.source_quotes.slice(0, 10) : []
+    return validateSpans(text, quotes.map((q) => locateQuote(text, q)).filter(Boolean))
+  })
+}
+
+export function sanitizeDraft(raw: z.infer<typeof DraftSchema>, lang: Lang = 'ja'): EstimateDraft {
+  const items = keptItems(raw).map((item) => ({
+    description: cut(item?.description, 500),
+    quantity: clampInt(item?.quantity, 1, MAX_QUANTITY, 1),
+    unit_price: clampInt(item?.unit_price, 0, MAX_UNIT_PRICE, 0),
+  }))
   if (items.length === 0) {
     throw new DraftError('noItems', 422)
   }
@@ -341,7 +372,7 @@ async function draftWithLocalModel(
   // Same validation as the Claude path: the schema first, then the column limits.
   const checked = DraftSchema.safeParse(parsed)
   if (!checked.success) throw new DraftError('unparseable', 502)
-  return { mode: 'ollama', model: config.model, draft: sanitizeDraft(checked.data, lang) }
+  return { mode: 'ollama', model: config.model, draft: sanitizeDraft(checked.data, lang), sources: draftSources(text, checked.data) }
 }
 
 export async function draftEstimate(text: string, options: DraftOptions = {}): Promise<DraftResult> {
@@ -349,7 +380,8 @@ export async function draftEstimate(text: string, options: DraftOptions = {}): P
   const lang = options.lang ?? 'ja'
   const currency = options.currency ?? 'JPY'
   if (!options.client && resolveMode(env) === 'demo') {
-    return { mode: 'demo', model: null, draft: sanitizeDraft(demoDraft(text, lang, currency), lang) }
+    const raw = demoDraft(text, lang, currency)
+    return { mode: 'demo', model: null, draft: sanitizeDraft(raw, lang), sources: draftSources(text, raw) }
   }
   if (!options.client && resolveMode(env) === 'ollama') {
     return draftWithLocalModel(text, lang, currency, localModelConfig(env), options.fetch ?? postWithoutHeaderTimeout)
@@ -387,5 +419,10 @@ export async function draftEstimate(text: string, options: DraftOptions = {}): P
   if (!response.parsed_output) {
     throw new DraftError('unparseable', 502)
   }
-  return { mode: 'claude', model: response.model, draft: sanitizeDraft(response.parsed_output, lang) }
+  return {
+    mode: 'claude',
+    model: response.model,
+    draft: sanitizeDraft(response.parsed_output, lang),
+    sources: draftSources(text, response.parsed_output),
+  }
 }

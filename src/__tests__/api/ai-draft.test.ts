@@ -94,7 +94,9 @@ describe('demo drafter', () => {
     const draft = demoDraft(SAMPLE_REQUESTS[0].text);
     assert.equal(draft.client_name, '株式会社ミナトベーカリー');
     assert.equal(draft.title, 'コーポレートサイトリニューアル（お知らせ更新付き）');
-    assert.deepEqual(draft.items.find((i) => i.description.startsWith('ページ制作')), { description: 'ページ制作（ページ）', quantity: 5, unit_price: 30000 });
+    const { spans: pageSpans, ...pageRow } = draft.items.find((i) => i.description.startsWith('ページ制作'))!;
+    assert.deepEqual(pageRow, { description: 'ページ制作（ページ）', quantity: 5, unit_price: 30000 });
+    assert.equal(pageSpans.length, 1);
     assert.equal(draft.items.find((i) => i.description.startsWith('保守'))?.quantity, 6);
     assert.ok(draft.items.some((i) => i.description.startsWith('スマートフォン対応')));
     assert.ok(draft.items.some((i) => i.description.startsWith('CMS')));
@@ -109,7 +111,9 @@ describe('demo drafter', () => {
   it('reads hyphenated page counts and contact forms (found by the demo smoke test)', () => {
     const en = demoDraft('We need a 5-page corporate website with a contact form and 6 months of maintenance.', 'en');
     const rows = en.items.map((i) => i.description);
-    assert.deepEqual(en.items[0], { description: 'Page production (pages)', quantity: 5, unit_price: 30000 });
+    const { spans: pageSpans, ...pageRow } = en.items[0];
+    assert.deepEqual(pageRow, { description: 'Page production (pages)', quantity: 5, unit_price: 30000 });
+    assert.deepEqual(pageSpans, [{ start: 10, end: 16 }]); // "5-page"
     assert.ok(rows.includes('Contact form (person-days)'), JSON.stringify(rows));
     assert.ok(en.items.some((i) => i.description.startsWith('Maintenance') && i.quantity === 6));
     assert.ok(en.items.length >= 4);
@@ -155,7 +159,7 @@ describe('draftEstimate with Claude (fake client)', () => {
     assert.ok(params.output_config.format, 'structured output format is set');
     assert.equal(params.messages[0].content, '<output_language>Japanese</output_language>\n<currency>JPY</currency>\n<request>\n5ページのサイト\n</request>');
     assert.equal(params.thinking, undefined);
-    assert.deepEqual(result, { mode: 'claude', model: DEFAULT_MODEL, draft: goodOutput });
+    assert.deepEqual(result, { mode: 'claude', model: DEFAULT_MODEL, draft: goodOutput, sources: [[]] });
   });
   it('honours ANTHROPIC_MODEL', async () => {
     const calls: Record<string, any>[] = [];

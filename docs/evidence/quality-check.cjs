@@ -354,6 +354,63 @@ const percentile = (values, p) => {
     await ctx.close()
   })
 
+  // Where each drafted row came from: highlight motion, layout stability and accessibility.
+  const transitionMs = (p, selector) =>
+    p.locator(selector).first().evaluate((el) =>
+      getComputedStyle(el).transitionDuration.split(',').map((d) => parseFloat(d) * (d.trim().endsWith('ms') ? 1 : 1000)),
+    )
+  await test('AI draft sources: highlight fades within 300 ms, the page keeps its layout, hover moves nothing', async () => {
+    const { ctx, p } = await draftInContext('no-preference')
+    const heroBefore = await p.locator('.ai-hero').boundingBox()
+    const formBefore = await p.locator('.card').first().boundingBox()
+    await p.getByRole('button', { name: 'Draft line items', exact: true }).click()
+    await p.locator('.ai-source').waitFor()
+    await p.waitForTimeout(400)
+    const heroAfter = await p.locator('.ai-hero').boundingBox()
+    const formAfter = await p.locator('.card').first().boundingBox()
+    const shiftsBeforeHover = await p.evaluate(() => window.__shifts.reduce((sum, s) => sum + s.value, 0))
+    const rows = p.locator('li.ai-source-item')
+    for (let i = 0; i < (await rows.count()); i++) await rows.nth(i).hover()
+    for (const mark of await p.locator('mark.ai-mark').all()) await mark.hover()
+    await p.waitForTimeout(300)
+    const hoverShifts = (await p.evaluate(() => window.__shifts.reduce((sum, s) => sum + s.value, 0))) - shiftsBeforeHover
+    const durations = [...(await transitionMs(p, 'mark.ai-mark')), ...(await transitionMs(p, 'li.ai-source-item'))]
+    metrics.draftSources = { heroBefore: heroBefore.height, heroAfter: heroAfter.height, formTopBefore: formBefore.y, formTopAfter: formAfter.y, hoverShifts, durations }
+    assert.equal(Math.round(heroAfter.height), Math.round(heroBefore.height), 'the AI panel keeps its height')
+    assert.equal(Math.round(formAfter.y), Math.round(formBefore.y), 'the form below does not move')
+    assert.equal(hoverShifts, 0, `layout shift while hovering: ${hoverShifts}`)
+    assert.ok(durations.every((d) => d > 0 && d <= 300), JSON.stringify(durations))
+    await ctx.close()
+  })
+
+  await test('AI draft sources with reduced motion: highlights change at once', async () => {
+    const { ctx, p } = await draftInContext('reduce')
+    await p.getByRole('button', { name: 'Draft line items', exact: true }).click()
+    await p.locator('.ai-source').waitFor()
+    const durations = [...(await transitionMs(p, 'mark.ai-mark')), ...(await transitionMs(p, 'li.ai-source-item'))]
+    assert.ok(durations.every((d) => d <= 0.01), JSON.stringify(durations))
+    await ctx.close()
+  })
+
+  for (const lang of ['en', 'ja']) {
+    await test(`accessibility (axe, WCAG 2.1 AA): AI draft sources with a row highlighted [${lang}]`, async () => {
+      const ctx = await browser.newContext({ viewport: { width: 1280, height: 900 } })
+      const p = await ctx.newPage()
+      await p.addInitScript((l) => localStorage.setItem('lang', l), lang)
+      await p.goto(base + '/estimates/new')
+      await p.locator('.ai-badge').waitFor()
+      await p.locator('.ai-samples .chip').first().click()
+      await p.locator('.ai-actions .btn-accent').click()
+      await p.locator('.ai-source').waitFor()
+      await p.locator('li.ai-source-item').first().focus()
+      await p.locator('mark.ai-mark.is-active').first().waitFor()
+      const { violations } = await new AxeBuilder({ page: p }).withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa']).analyze()
+      a11y.push({ page: 'AI draft sources', lang, violations: violations.map((v) => ({ id: v.id, impact: v.impact, help: v.help })) })
+      assert.deepEqual(violations.map((v) => `${v.id} (${v.impact}): ${v.help}`), [])
+      await ctx.close()
+    })
+  }
+
   await test('accessibility (axe, WCAG 2.1 AA): new form while drafting [en]', async () => {
     const { ctx, p } = await draftInContext('no-preference', 3000)
     await p.getByRole('button', { name: 'Draft line items', exact: true }).click()

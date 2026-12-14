@@ -2,7 +2,7 @@
 
 [日本語](README.ja.md) | English
 
-[![CI](https://github.com/mct122/estimate-manager/actions/workflows/ci.yml/badge.svg)](https://github.com/mct122/estimate-manager/actions/workflows/ci.yml) ![Unit + integration tests](https://img.shields.io/badge/unit%20%2B%20integration%20tests-313%20passing-brightgreen) ![Coverage](https://img.shields.io/badge/line%20coverage-98.7%25-brightgreen) ![System tests](https://img.shields.io/badge/system%20tests-55%2F55%20in%20Chrome%20%2B%20Edge%20CI-brightgreen) ![Accessibility](https://img.shields.io/badge/axe%20WCAG%202.1%20AA-0%20violations-brightgreen) [![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](LICENSE)
+[![CI](https://github.com/mct122/estimate-manager/actions/workflows/ci.yml/badge.svg)](https://github.com/mct122/estimate-manager/actions/workflows/ci.yml) ![Unit + integration tests](https://img.shields.io/badge/unit%20%2B%20integration%20tests-346%20passing-brightgreen) ![Coverage](https://img.shields.io/badge/line%20coverage-98.7%25-brightgreen) ![System tests](https://img.shields.io/badge/system%20tests-61%2F61%20in%20Chrome%20%2B%20Edge%20CI-brightgreen) ![Accessibility](https://img.shields.io/badge/axe%20WCAG%202.1%20AA-0%20violations-brightgreen) [![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](LICENSE)
 
 An estimate (見積書) tool for freelancers and small teams: line items, tax, order status and A4 printing in one place, plus an **AI draft** that turns a client email into estimate line items with Claude.
 
@@ -10,7 +10,7 @@ An estimate (見積書) tool for freelancers and small teams: line items, tax, o
 
 ![Pasting a client email and getting priced line items in the form](docs/screenshots/ai-draft.gif)
 
-*Paste a client email, press one button, review the drafted rows and the total, then save. Nothing is saved until a person presses Save.*
+*Paste a client email, press one button, and check each drafted row against the words in the email that produced it (hover a row to light up its phrases, or a phrase to light up its row). Then review the total and save. Nothing is saved until a person presses Save.*
 
 ## Case Study: a sales problem I hit and solved myself
 
@@ -38,6 +38,10 @@ In all three, the drafted estimate saved through the normal form; in the one req
 - **Local model** (free): set `AI_PROVIDER=ollama` and the server calls any OpenAI-compatible local server, by default [Ollama](https://ollama.com) at `OLLAMA_BASE_URL=http://localhost:11434/v1` with `OLLAMA_MODEL=qwen2.5:7b-instruct`. The reply is constrained to the same JSON schema and passes the same validation as the Claude path. The request streams and waits up to 600 s (`OLLAMA_TIMEOUT_MS`), because a 7B model on a CPU-only laptop needs minutes, not seconds. The UI labels it "Local model". See [Local model, measured once](#local-model-measured-once).
 - **Demo mode** (default without a key, or forced with `AI_DEMO_MODE=1`, which also wins over `AI_PROVIDER`): a deterministic, rule-based drafter runs instead, with no network and no secrets, and the UI labels it "Demo mode". It names the project from the email ("E-commerce site with Stripe checkout") and lists only the gaps the email leaves open (deadline, budget, page count, payment fees, hosting, who supplies text and photos, data format, users and roles). The public demo uses this mode, so it never spends API credits.
 - **Guardrails**: the email is passed to Claude as data inside `<request>` tags, not as instructions. Every draft (from Claude or demo mode) is clamped to what the form accepts: whole-number quantities ≥ 1, prices ≥ 0, text within column limits, at most 30 rows. API errors, refusals and unparseable replies return clear messages (502/422) instead of a broken form.
+- **Where each row came from**: after a draft, the text field shows the email with the phrases behind each row highlighted (soft terracotta fill and underline), and the side panel lists every drafted row with "from: “Stripe”, “payment”" or "no exact source in the text". Hovering or focusing a row lights up its phrases; hovering or focusing a phrase lights up its rows. Both are keyboard focusable, each phrase is described by its rows (`aria-describedby`), and "Edit text" brings the text field back. Demo mode returns the exact keywords that produced each row. Claude and the local model are asked for an exact quote per row, which the server finds in the email (exact, then ignoring letter case); a quote that is not in the email is dropped rather than guessed. The server checks every range before it is returned ([`src/lib/draft-sources.ts`](src/lib/draft-sources.ts)). The highlight fades in 150 ms (instant with reduced motion), and the source view uses the same box as the text field, so nothing on the page moves (measured: panel height and form position unchanged, 0 layout shift while hovering). First-load JS on the new-estimate page went from 124 to 126 kB; Lighthouse stayed at 100 for performance and accessibility on that page.
+
+  <img src="docs/screenshots/ai-sources.png" width="720" alt="AI panel after a draft: the email with highlighted phrases; hovering the Payment integration row lights up Stripe and payment in the email" />
+
 - **Motion**: while a draft runs, the side panel shows a "Drafting line items…" state in the same box the result will use. When the draft lands, the rows fade up one after another and the totals count up to the exact value, all within 300 ms, using only opacity and transform so nothing else on the page moves. With the OS setting "reduce motion" there is no animation: the final rows and totals appear at once. Rows use [Motion](https://motion.dev) 15.0.2 (MIT; its small `motion/mini` WAAPI animate plus `stagger`, about 5 kB more first-load JS on the new and edit pages: 119 → 124 kB); the count-up is a small `requestAnimationFrame` loop ([`src/components/draft-motion.ts`](src/components/draft-motion.ts)).
 - Code: [`src/lib/ai-estimate.ts`](src/lib/ai-estimate.ts), [`src/lib/demo-drafter.ts`](src/lib/demo-drafter.ts), [`src/app/api/estimates/draft/route.ts`](src/app/api/estimates/draft/route.ts). Tests use a fake SDK client, a fake `fetch` and a fake local HTTP server, so CI needs no key and no model.
 
@@ -90,7 +94,7 @@ The app opens in **English**. An **EN / 日本語** switch in the header changes
 | ![Estimate list in English](docs/screenshots/i18n-list-en.png) | ![Estimate list in Japanese](docs/screenshots/i18n-list-ja.png) |
 
 - Code: [`src/lib/i18n.ts`](src/lib/i18n.ts) (one dictionary, typed keys) and [`src/components/LanguageProvider.tsx`](src/components/LanguageProvider.tsx).
-- Tests: both languages must have the same keys and placeholders, English text must contain no Japanese, and a scan fails the build if a page or component hard-codes Japanese. [14 browser checks](docs/evidence/i18n-check.cjs) cover the default language, switching, persistence after reload, keeping form input, validation messages, AI drafts in each language, and a CAD estimate from form to list to preview, and the printed estimate (issuer, GST/HST number on CAD only, valid until, payment terms, GST or consumption tax) for a CAD and a JPY estimate in both languages, and that a duplicate is named "Copy of …" in English and "[複製] …" in Japanese. A unit test also checks that text the server generates in English mode (API errors, AI draft errors and drafts, copy names) contains no Japanese.
+- Tests: both languages must have the same keys and placeholders, English text must contain no Japanese, and a scan fails the build if a page or component hard-codes Japanese. [16 browser checks](docs/evidence/i18n-check.cjs) cover the default language, switching, persistence after reload, keeping form input, validation messages, AI drafts in each language, and a CAD estimate from form to list to preview, and the printed estimate (issuer, GST/HST number on CAD only, valid until, payment terms, GST or consumption tax) for a CAD and a JPY estimate in both languages, that a duplicate is named "Copy of …" in English and "[複製] …" in Japanese, and the AI draft sources in each language (highlighted phrases, "from:" / "根拠：" labels, hover and keyboard linking). A unit test also checks that text the server generates in English mode (API errors, AI draft errors and drafts, copy names) contains no Japanese.
 
 ## Example scenarios (illustrative)
 
@@ -129,7 +133,7 @@ This is a personal project, so I handled everything from planning to verificatio
 - **Design decisions**: Chose a small setup (SQLite, a single Next.js project, print CSS) and recorded the reasons in a [decision record](docs/adr/001-local-scope.md)
 - **Implementation and repair**: Reproduced and fixed the filter/update mismatch, missing note validation, print overflow for long line items, and duplicate saves from repeated clicks on the save button
 - **AI feature**: Designed the draft-then-review flow, the structured-output schema, the input/output guardrails and the key-free demo mode
-- **Verification**: Wrote the [test plan](docs/test-plan.md) and ran it: 313 unit and integration tests (backend and React components), 55 system tests in Chrome and Edge including accessibility, security and performance, and a read-only check of the deployed demo ([test report](docs/test-report.md))
+- **Verification**: Wrote the [test plan](docs/test-plan.md) and ran it: 346 unit and integration tests (backend and React components), 61 system tests in Chrome and Edge including accessibility, security and performance, and a read-only check of the deployed demo ([test report](docs/test-report.md))
 
 ## Key Decisions
 
@@ -139,7 +143,7 @@ This is a personal project, so I handled everything from planning to verificatio
 | English first, with an in-page EN / 日本語 switch and CAD / JPY | The audience is in Canada; the original users were in Japan | Dictionary parity tests, a scan for hard-coded Japanese, browser checks in both languages and both currencies |
 | A written test plan with exit criteria, plus a smoke check of the live demo | Green unit tests alone missed a real bug | The live smoke check caught English emails losing their page count; fixed with a regression test |
 | No paid API calls for the public demo or for evaluation | Keep the demo free to run and safe to share | Rule-based demo mode, a rate limit on live mode, and an honest "not measured yet" for Claude's output quality |
-| Every change passes CI before it merges | Small, safe releases | Type check, 313 tests with a 90% coverage gate, the build, and the system tests in Chrome and Edge |
+| Every change passes CI before it merges | Small, safe releases | Type check, 346 tests with a 90% coverage gate, the build, and the system tests in Chrome and Edge |
 
 ## Tech Stack
 
@@ -186,8 +190,8 @@ Testing follows a written **[test plan](docs/test-plan.md)** (unit, integration,
 
 | Level | Result |
 | --- | --- |
-| Unit + integration | **313 / 313** passed: API routes with SQLite, libraries, and React components (jsdom + Testing Library); line coverage **98.7%** (branch 92.9%) |
-| System (Playwright) | **55 / 55** in **Chrome and Edge**: 18 UI flows, 14 English/Japanese, currency and printed-estimate checks, 22 quality checks (incl. motion and reduced motion), 1 restart check. Both browsers run in CI on every pull request |
+| Unit + integration | **346 / 346** passed: API routes with SQLite, libraries, and React components (jsdom + Testing Library); line coverage **98.7%** (branch 93.0%) |
+| System (Playwright) | **61 / 61** in **Chrome and Edge**: 18 UI flows, 16 English/Japanese, currency, printed-estimate and draft-source checks, 26 quality checks (incl. motion, reduced motion, layout stability and axe on the source view), 1 restart check. Both browsers run in CI on every pull request |
 | Accessibility | axe-core, WCAG 2.1 A/AA: **0 violations** on every screen in both languages; keyboard-only flow and visible focus checked |
 | Lighthouse (desktop, local build) | performance **100** on the list, new-estimate and preview pages; list CLS 0.120 → **0** after this round's fix; accessibility 100 ([details](docs/test-report.md#lighthouse-1380-desktop-preset-local-production-build-in-demo-mode)) |
 | Security | security headers, HTML/script in data never runs, SQL-like search text is plain text, oversized input rejected, AI rate limit (429) |

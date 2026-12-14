@@ -81,7 +81,7 @@ describe('draftEstimate with a local model (fake fetch)', () => {
     assert.equal(body.messages[1].content, '<output_language>English</output_language>\n<currency>CAD</currency>\n<request>\n6-page site\n</request>');
     assert.equal(body.response_format.type, 'json_schema');
     assert.deepEqual(body.response_format.json_schema.schema, DRAFT_JSON_SCHEMA);
-    assert.deepEqual(result, { mode: 'ollama', model: 'qwen2.5:7b-instruct', draft: good });
+    assert.deepEqual(result, { mode: 'ollama', model: 'qwen2.5:7b-instruct', draft: good, sources: [[]] });
   });
   it('applies the same sanitising as the Claude path', async () => {
     const raw = { ...good, title: '', items: [{ description: '  A  ', quantity: 0, unit_price: 5 }, { description: ' ', quantity: 1, unit_price: 1 }] };
@@ -150,7 +150,7 @@ describe('draftEstimate against a fake OpenAI-compatible server (real HTTP, stre
     const result = await draftEstimate('x', { env: { AI_PROVIDER: 'ollama', OLLAMA_BASE_URL: baseUrl, OLLAMA_MODEL: 'fake-local' } });
     assert.equal(seen.url, '/v1/chat/completions');
     assert.equal(seen.body?.model, 'fake-local');
-    assert.deepEqual(result, { mode: 'ollama', model: 'fake-local', draft: good });
+    assert.deepEqual(result, { mode: 'ollama', model: 'fake-local', draft: good, sources: [[]] });
   });
   it('reports a closed port (Ollama not running) as an API error', async () => {
     const closed = http.createServer();

@@ -869,11 +869,110 @@ textarea:focus-visible {
   font-size: 14px;
   min-height: 140px;
 }
+/* The text field and the source view share one fixed box, so swapping them never moves the page. */
+.ai-input,
+.ai-source {
+  height: 176px;
+  resize: none;
+}
+.ai-source {
+  position: relative;
+  overflow-y: auto;
+  padding: 9px 12px;
+  border-radius: var(--radius-sm);
+  background: var(--surface);
+  color: var(--text);
+  font-size: 14px;
+  line-height: 1.55;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+.ai-source:focus-visible {
+  outline: 3px solid var(--accent-light);
+  outline-offset: 2px;
+}
+/* A source phrase: soft terracotta fill and underline. Only colors change on
+   hover or focus, so highlighting never reflows the text. */
+.ai-mark {
+  background: var(--accent-soft);
+  color: inherit;
+  text-decoration: underline;
+  text-decoration-color: var(--accent);
+  text-decoration-thickness: 2px;
+  text-underline-offset: 3px;
+  border-radius: 2px;
+  transition: background-color 0.15s ease-out, box-shadow 0.15s ease-out;
+}
+.ai-mark.is-active {
+  background: #f2b896;
+  box-shadow: 0 0 0 2px #f2b896;
+}
+.ai-mark:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 1px;
+}
+.ai-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 12px;
+}
+.ai-edit {
+  padding: 8px 14px;
+  border-radius: var(--radius-sm);
+  border: 1px solid var(--ink-600);
+  background: transparent;
+  color: var(--ink-100);
+  font-size: 14px;
+  font-weight: 600;
+  font-family: inherit;
+  cursor: pointer;
+}
+.ai-edit:hover {
+  border-color: var(--accent-light);
+}
+.ai-edit:focus-visible {
+  outline: 3px solid var(--accent-light);
+  outline-offset: 2px;
+}
+.ai-source-list {
+  list-style: none;
+  margin: 4px 0 0;
+  padding: 0;
+  display: grid;
+  gap: 2px;
+}
+.ai-source-item {
+  display: grid;
+  padding: 4px 8px;
+  border-left: 3px solid transparent;
+  border-radius: 0 var(--radius-sm) var(--radius-sm) 0;
+  transition: background-color 0.15s ease-out, border-color 0.15s ease-out;
+}
+.ai-source-item.is-active {
+  background: var(--accent-soft);
+  border-left-color: var(--accent);
+}
+.ai-source-item:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 1px;
+}
+.ai-source-row {
+  font-weight: 600;
+  color: var(--ink-900);
+}
+.ai-source-from {
+  color: var(--text-muted);
+  font-size: 12.5px;
+}
+.ai-source-from.is-none {
+  font-style: italic;
+}
 .ai-input:focus {
   border-color: var(--accent-light);
   box-shadow: 0 0 0 3px rgba(242, 166, 126, 0.45);
 }
-.ai-hero-main > .btn-accent {
+.ai-actions > .btn-accent {
   align-self: flex-start;
 }
 .ai-hero .btn-accent:focus-visible,
@@ -883,12 +982,20 @@ textarea:focus-visible {
   outline-offset: 2px;
 }
 .ai-hero-side {
+  position: relative;
   background: var(--ink-800);
   border: 1px solid var(--ink-700);
   border-radius: var(--radius);
-  padding: 20px;
-  align-self: start;
+  align-self: stretch;
   min-width: 0;
+}
+/* The side panel takes the height of the main column and scrolls inside, so a
+   long draft (rows, sources, points to confirm) never pushes the form down. */
+.ai-side-inner {
+  position: absolute;
+  inset: 0;
+  overflow-y: auto;
+  padding: 20px;
 }
 .ai-steps-title {
   font-size: 13px;
@@ -1333,6 +1440,11 @@ textarea:focus-visible {
   .ai-hero {
     grid-template-columns: 1fr;
     padding: 22px;
+  }
+  /* One column: the side panel follows the text in normal flow, capped in height. */
+  .ai-side-inner {
+    position: static;
+    max-height: 420px;
   }
 }
 @media screen and (max-width: 640px) {
