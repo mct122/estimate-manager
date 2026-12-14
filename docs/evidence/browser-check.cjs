@@ -23,6 +23,8 @@ let browser
       : { channel: 'chrome' }),
   })
   const page = await browser.newPage({ viewport: { width: 1280, height: 900 } })
+  // These flows use the Japanese labels; the app itself opens in English.
+  await page.addInitScript(() => window.localStorage.setItem('lang', 'ja'))
   const api = page.request
   const results = []
   const errors = []

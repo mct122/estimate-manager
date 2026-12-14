@@ -1,0 +1,97 @@
+'use client'
+
+import Link from 'next/link'
+import { createContext, useCallback, useContext, useEffect, useState } from 'react'
+import {
+  DEFAULT_LANG,
+  LANG_STORAGE_KEY,
+  formatYen,
+  isLang,
+  translate,
+  type Lang,
+  type MessageKey,
+} from '@/lib/i18n'
+
+type I18n = {
+  lang: Lang
+  setLang: (lang: Lang) => void
+  t: (key: MessageKey, params?: Record<string, string | number>) => string
+  yen: (amount: number) => string
+}
+
+const I18nContext = createContext<I18n | null>(null)
+
+export function LanguageProvider({ children }: { children: React.ReactNode }) {
+  const [lang, setLangState] = useState<Lang>(DEFAULT_LANG)
+
+  // The choice is remembered in this browser only (no account needed).
+  useEffect(() => {
+    try {
+      const saved = window.localStorage.getItem(LANG_STORAGE_KEY)
+      if (isLang(saved)) setLangState(saved)
+    } catch {
+      // Storage can be blocked; keep the default language.
+    }
+  }, [])
+
+  useEffect(() => {
+    document.documentElement.lang = lang
+  }, [lang])
+
+  const setLang = useCallback((next: Lang) => {
+    setLangState(next)
+    try {
+      window.localStorage.setItem(LANG_STORAGE_KEY, next)
+    } catch {
+      // Ignore: the switch still applies to this page view.
+    }
+  }, [])
+
+  const t = useCallback<I18n['t']>((key, params) => translate(lang, key, params), [lang])
+  const yen = useCallback((amount: number) => formatYen(lang, amount), [lang])
+
+  return (
+    <I18nContext.Provider value={{ lang, setLang, t, yen }}>{children}</I18nContext.Provider>
+  )
+}
+
+export function useI18n(): I18n {
+  const value = useContext(I18nContext)
+  if (!value) throw new Error('useI18n must be used inside LanguageProvider')
+  return value
+}
+
+export function LanguageToggle() {
+  const { lang, setLang, t } = useI18n()
+  return (
+    <div className="lang-toggle" role="group" aria-label={t('lang.label')}>
+      {(
+        [
+          ['en', 'EN'],
+          ['ja', '日本語'],
+        ] as const
+      ).map(([value, label]) => (
+        <button
+          key={value}
+          type="button"
+          lang={value}
+          className={`lang-option${lang === value ? ' active' : ''}`}
+          aria-pressed={lang === value}
+          onClick={() => setLang(value)}
+        >
+          {label}
+        </button>
+      ))}
+    </div>
+  )
+}
+
+export function AppHeader() {
+  const { t } = useI18n()
+  return (
+    <header className="app-header no-print">
+      <Link href="/">{t('app.title')}</Link>
+      <LanguageToggle />
+    </header>
+  )
+}

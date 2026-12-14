@@ -1,6 +1,9 @@
 // Sample inputs so demo visitors can try the feature in one click.
-export const SAMPLE_REQUESTS = [
+import type { MessageKey } from './i18n'
+
+export const SAMPLE_REQUESTS: { key: MessageKey; label: string; text: string }[] = [
   {
+    key: 'ai.sample.email',
     label: '問い合わせメール',
     text: `件名: コーポレートサイトリニューアルのご相談
 
@@ -12,6 +15,7 @@ export const SAMPLE_REQUESTS = [
 3月末までに公開できると助かります。`,
   },
   {
+    key: 'ai.sample.app',
     label: '業務アプリの要件',
     text: `社内の備品貸出を管理するWebアプリを作りたいです。
 社員はログインして備品を予約し、総務は管理画面で貸出・返却を記録します。
@@ -19,6 +23,7 @@ export const SAMPLE_REQUESTS = [
 AWSで動かしたいと考えています。`,
   },
   {
+    key: 'ai.sample.english',
     label: 'English request',
     text: `Hi, this is Emma from Northwind Trading Inc.
 We need a small e-commerce site with Stripe payment, an admin dashboard

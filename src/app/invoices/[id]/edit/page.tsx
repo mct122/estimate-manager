@@ -3,9 +3,12 @@ import { useEffect, useState } from 'react'
 import { useParams } from 'next/navigation'
 import Link from 'next/link'
 import InvoiceForm, { type InvoiceFormData } from '@/components/InvoiceForm'
+import { useI18n } from '@/components/LanguageProvider'
+import type { MessageKey } from '@/lib/i18n'
 
 export default function EditInvoicePage() {
   const { id } = useParams<{ id: string }>()
+  const { t } = useI18n()
   const [invoice, setInvoice] = useState<InvoiceFormData | null>(null)
   const [error, setError] = useState('')
   useEffect(() => {
@@ -17,8 +20,8 @@ export default function EditInvoicePage() {
         if (!response.ok)
           throw new Error(
             response.status === 404
-              ? '見積書が見つかりません。'
-              : '見積書の取得に失敗しました。',
+              ? 'detail.notFound'
+              : 'detail.fetchError',
           )
         const data = await response.json()
         if (!controller.signal.aborted) setInvoice(data)
@@ -32,16 +35,16 @@ export default function EditInvoicePage() {
     return (
       <main className="page-container">
         <div className="feedback feedback-error" role="alert">
-          {error}
+          {t(error as MessageKey)}
         </div>
-        <Link href="/">一覧へ戻る</Link>
+        <Link href="/">{t('action.backPlain')}</Link>
       </main>
     )
   if (!invoice)
     return (
       <main className="page-container">
         <div className="loading-text" role="status">
-          読み込み中...
+          {t('form.loading')}
         </div>
       </main>
     )

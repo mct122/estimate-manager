@@ -2,6 +2,7 @@ import Anthropic from '@anthropic-ai/sdk'
 import { betaZodOutputFormat } from '@anthropic-ai/sdk/helpers/beta/zod'
 import { z } from 'zod'
 import { demoDraft } from './demo-drafter'
+import { DEFAULT_LANG, isLang, type Lang } from './i18n'
 
 // ============================================================
 // AI estimate drafting
@@ -63,7 +64,7 @@ Rules:
 - quantity is a whole number with an implied unit: person-days for development work, pages or screens for page production, months for maintenance or hosting. Mention the unit in the description, e.g. "フロントエンド開発（人日）".
 - unit_price is a tax-excluded whole number in Japanese yen at typical Japanese market rates (around 50,000-90,000 yen per person-day for engineers).
 - Use the client's name only if the text states it; otherwise return an empty string. Never invent people or companies.
-- Write the title, items and assumptions in the same language as the request.
+- Write the title, items and assumptions in the language named in <output_language>, translating from the request if needed. Keep company and person names as written.
 - Put every guess you had to make (scope, page counts, deadlines, unclear requirements) in assumptions, so a salesperson can confirm them before sending the estimate.`
 
 /** The single SDK call we depend on, so tests can pass a fake client. */
@@ -71,25 +72,60 @@ export type ParseClient = {
   beta: { messages: { parse: Anthropic['beta']['messages']['parse'] } }
 }
 
+export type DraftErrorCode =
+  | 'badBody'
+  | 'empty'
+  | 'tooLong'
+  | 'noItems'
+  | 'apiError'
+  | 'refusal'
+  | 'unparseable'
+
+/** User-facing messages, in the language the user selected. */
+export const DRAFT_MESSAGES: Record<Lang, Record<DraftErrorCode, string>> = {
+  en: {
+    badBody: 'The request body is invalid.',
+    empty: 'Enter a project description or an email.',
+    tooLong: `Keep the text within ${MAX_INPUT_CHARS.toLocaleString('en-US')} characters.`,
+    noItems: 'No line items could be read. Describe the work in a little more detail.',
+    apiError: 'The AI request failed. Please try again later.',
+    refusal: 'An AI draft cannot be created for this content.',
+    unparseable: 'The AI reply could not be read. Please try again.',
+  },
+  ja: {
+    badBody: 'リクエストボディが不正です',
+    empty: '案件の説明文かメール本文を入力してください',
+    tooLong: `入力は${MAX_INPUT_CHARS.toLocaleString('ja-JP')}文字以内にしてください`,
+    noItems: '明細を読み取れませんでした。作業内容をもう少し具体的に書いてください',
+    apiError: 'AIの呼び出しに失敗しました。時間をおいて再度お試しください',
+    refusal: 'この内容ではAI下書きを作成できませんでした',
+    unparseable: 'AIの応答を読み取れませんでした。再度お試しください',
+  },
+}
+
 export class DraftError extends Error {
   constructor(
-    message: string,
+    readonly code: DraftErrorCode,
     readonly status: number,
   ) {
-    super(message)
+    super(code)
   }
 }
 
-export function validateDraftInput(body: unknown): { text: string } | { error: string } {
-  if (!body || typeof body !== 'object') return { error: 'リクエストボディが不正です' }
+/** The language a request asked for; English when missing or unknown. */
+export function requestLang(body: unknown): Lang {
+  const lang = body && typeof body === 'object' ? (body as Record<string, unknown>).lang : undefined
+  return isLang(lang) ? lang : DEFAULT_LANG
+}
+
+export function validateDraftInput(
+  body: unknown,
+): { text: string; lang: Lang } | { error: DraftErrorCode } {
+  if (!body || typeof body !== 'object') return { error: 'badBody' }
   const text = (body as Record<string, unknown>).text
-  if (typeof text !== 'string' || text.trim().length < 1) {
-    return { error: '案件の説明文かメール本文を入力してください' }
-  }
-  if (text.length > MAX_INPUT_CHARS) {
-    return { error: `入力は${MAX_INPUT_CHARS.toLocaleString('ja-JP')}文字以内にしてください` }
-  }
-  return { text: text.trim() }
+  if (typeof text !== 'string' || text.trim().length < 1) return { error: 'empty' }
+  if (text.length > MAX_INPUT_CHARS) return { error: 'tooLong' }
+  return { text: text.trim(), lang: requestLang(body) }
 }
 
 function clampInt(value: unknown, min: number, max: number, fallback: number): number {
@@ -112,7 +148,7 @@ function cut(value: unknown, max: number): string {
  * form and API accept: trimmed text within the column limits, whole-number
  * quantities >= 1 and prices >= 0, at most MAX_ITEMS rows.
  */
-export function sanitizeDraft(raw: z.infer<typeof DraftSchema>): EstimateDraft {
+export function sanitizeDraft(raw: z.infer<typeof DraftSchema>, lang: Lang = 'ja'): EstimateDraft {
   const items = (Array.isArray(raw.items) ? raw.items : [])
     .map((item) => ({
       description: cut(item?.description, 500),
@@ -122,10 +158,10 @@ export function sanitizeDraft(raw: z.infer<typeof DraftSchema>): EstimateDraft {
     .filter((item) => item.description.length > 0)
     .slice(0, MAX_ITEMS)
   if (items.length === 0) {
-    throw new DraftError('明細を読み取れませんでした。作業内容をもう少し具体的に書いてください', 422)
+    throw new DraftError('noItems', 422)
   }
   return {
-    title: cut(raw.title, 200) || 'AI下書きの見積',
+    title: cut(raw.title, 200) || (lang === 'ja' ? 'AI下書きの見積' : 'AI draft estimate'),
     client_name: cut(raw.client_name, 200),
     items,
     assumptions: (Array.isArray(raw.assumptions) ? raw.assumptions : [])
@@ -138,6 +174,8 @@ export function sanitizeDraft(raw: z.infer<typeof DraftSchema>): EstimateDraft {
 export type DraftOptions = {
   env?: Record<string, string | undefined>
   client?: ParseClient
+  /** Language of the drafted rows. Defaults to Japanese. */
+  lang?: Lang
 }
 
 /** Live Claude only when a key is configured and demo mode is not forced. */
@@ -148,8 +186,9 @@ export function resolveMode(env: Record<string, string | undefined>): 'claude' |
 
 export async function draftEstimate(text: string, options: DraftOptions = {}): Promise<DraftResult> {
   const env = options.env ?? process.env
+  const lang = options.lang ?? 'ja'
   if (!options.client && resolveMode(env) === 'demo') {
-    return { mode: 'demo', model: null, draft: sanitizeDraft(demoDraft(text)) }
+    return { mode: 'demo', model: null, draft: sanitizeDraft(demoDraft(text, lang), lang) }
   }
 
   const model = env.ANTHROPIC_MODEL || DEFAULT_MODEL
@@ -165,19 +204,24 @@ export async function draftEstimate(text: string, options: DraftOptions = {}): P
       betas: ['server-side-fallback-2026-07-01'],
       fallbacks: 'default',
       system: SYSTEM_PROMPT,
-      messages: [{ role: 'user', content: `<request>\n${text}\n</request>` }],
+      messages: [
+        {
+          role: 'user',
+          content: `<output_language>${lang === 'ja' ? 'Japanese' : 'English'}</output_language>\n<request>\n${text}\n</request>`,
+        },
+      ],
       output_config: { effort: 'medium', format: betaZodOutputFormat(DraftSchema) },
     })
   } catch (error) {
     console.error('[draftEstimate] Claude API error', error)
-    throw new DraftError('AIの呼び出しに失敗しました。時間をおいて再度お試しください', 502)
+    throw new DraftError('apiError', 502)
   }
 
   if (response.stop_reason === 'refusal') {
-    throw new DraftError('この内容ではAI下書きを作成できませんでした', 422)
+    throw new DraftError('refusal', 422)
   }
   if (!response.parsed_output) {
-    throw new DraftError('AIの応答を読み取れませんでした。再度お試しください', 502)
+    throw new DraftError('unparseable', 502)
   }
-  return { mode: 'claude', model: response.model, draft: sanitizeDraft(response.parsed_output) }
+  return { mode: 'claude', model: response.model, draft: sanitizeDraft(response.parsed_output, lang) }
 }

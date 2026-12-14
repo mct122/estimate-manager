@@ -3,6 +3,8 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import Link from 'next/link'
 import { useRouter } from 'next/navigation'
+import { useI18n } from '@/components/LanguageProvider'
+import type { MessageKey } from '@/lib/i18n'
 
 type InvoiceStatus = 'draft' | 'sent' | 'won' | 'lost'
 
@@ -15,12 +17,7 @@ type Invoice = {
   created_at: string
 }
 
-const STATUS_LABELS: Record<InvoiceStatus, string> = {
-  draft: '下書き',
-  sent: '送付済み',
-  won: '受注',
-  lost: '失注',
-}
+const STATUSES: InvoiceStatus[] = ['draft', 'sent', 'won', 'lost']
 
 const STATUS_BADGE_CLASS: Record<InvoiceStatus, string> = {
   draft: 'badge badge-draft',
@@ -31,16 +28,17 @@ const STATUS_BADGE_CLASS: Record<InvoiceStatus, string> = {
 
 type FilterStatus = '' | InvoiceStatus
 
-const FILTER_TABS: { label: string; value: FilterStatus }[] = [
-  { label: '全て', value: '' },
-  { label: '下書き', value: 'draft' },
-  { label: '送付済み', value: 'sent' },
-  { label: '受注', value: 'won' },
-  { label: '失注', value: 'lost' },
+const FILTER_TABS: { label: MessageKey; value: FilterStatus }[] = [
+  { label: 'status.all', value: '' },
+  { label: 'status.draft', value: 'draft' },
+  { label: 'status.sent', value: 'sent' },
+  { label: 'status.won', value: 'won' },
+  { label: 'status.lost', value: 'lost' },
 ]
 
 export default function HomePage() {
   const router = useRouter()
+  const { t, yen } = useI18n()
   const [invoices, setInvoices] = useState<Invoice[]>([])
   const [loading, setLoading] = useState(true)
   const [filterStatus, setFilterStatus] = useState<FilterStatus>('')
@@ -64,14 +62,12 @@ export default function HomePage() {
       if (searchText.trim()) params.set('client_name', searchText.trim())
       const url = `/api/invoices${params.toString() ? '?' + params.toString() : ''}`
       const res = await fetch(url, { signal: controller.signal })
-      if (!res.ok) throw new Error('取得失敗')
+      if (!res.ok) throw new Error('fetch failed')
       const data: Invoice[] = await res.json()
       if (!controller.signal.aborted) setInvoices(data)
     } catch {
       if (!controller.signal.aborted)
-        setError(
-          '見積書の取得に失敗しました。接続を確認し、再試行してください。',
-        )
+        setError('list.fetchError')
     } finally {
       if (!controller.signal.aborted) setLoading(false)
     }
@@ -94,7 +90,9 @@ export default function HomePage() {
     if (
       action !== 'status' &&
       !window.confirm(
-        `この見積書を${action === 'delete' ? '削除' : '複製'}しますか？${action === 'delete' ? 'この操作は取り消せません。' : ''}\n\n「${invoice.title}」`,
+        t(action === 'delete' ? 'list.confirmDelete' : 'list.confirmDuplicate', {
+          title: invoice.title,
+        }),
       )
     )
       return
@@ -119,19 +117,17 @@ export default function HomePage() {
         headers: { 'Content-Type': 'application/json' },
         ...(action === 'status' ? { body: JSON.stringify({ status }) } : {}),
       })
-      if (!response.ok) throw new Error('更新失敗')
+      if (!response.ok) throw new Error('request failed')
       setNotice(
         action === 'delete'
-          ? '見積書を削除しました。'
+          ? 'list.deleted'
           : action === 'duplicate'
-            ? '見積書を下書きとして複製しました。'
-            : 'ステータスを変更しました。',
+            ? 'list.duplicated'
+            : 'list.statusChanged',
       )
       await refresh.current()
     } catch {
-      setError(
-        '操作に失敗しました。表示を再取得して状態を確認してから、再度お試しください。',
-      )
+      setError('list.actionError')
     } finally {
       operation.current = false
       setBusyId(null)
@@ -143,26 +139,26 @@ export default function HomePage() {
   return (
     <main className="page-container">
       <div className="page-header">
-        <h1 className="page-title">見積書一覧</h1>
+        <h1 className="page-title">{t('list.title')}</h1>
         <Link href="/invoices/new" className="btn btn-primary">
-          ＋ 新規作成
+          {t('list.new')}
         </Link>
       </div>
 
       <div className="card">
         {notice && (
           <div className="feedback" role="status">
-            {notice}
+            {t(notice as MessageKey)}
           </div>
         )}
         {error && (
           <div className="feedback feedback-error" role="alert">
-            {error}{' '}
+            {t(error as MessageKey)}{' '}
             <button
               className="btn btn-secondary"
               onClick={() => void fetchInvoices()}
             >
-              再試行
+              {t('list.retry')}
             </button>
           </div>
         )}
@@ -176,15 +172,15 @@ export default function HomePage() {
                 aria-pressed={filterStatus === tab.value}
                 onClick={() => setFilterStatus(tab.value)}
               >
-                {tab.label}
+                {t(tab.label)}
               </button>
             ))}
           </div>
           <input
             type="text"
             className="search-input"
-            aria-label="顧客名で検索"
-            placeholder="顧客名で検索..."
+            aria-label={t('list.search')}
+            placeholder={t('list.searchPlaceholder')}
             value={searchText}
             onChange={(e) => setSearchText(e.target.value)}
           />
@@ -192,24 +188,24 @@ export default function HomePage() {
 
         {/* Table */}
         {loading ? (
-          <div className="loading-text">読み込み中...</div>
+          <div className="loading-text">{t('list.loading')}</div>
         ) : error ? null : invoices.length === 0 ? (
           <div className="empty-state">
             {filterStatus || searchText.trim()
-              ? '条件に一致する見積書がありません。検索条件を変更してください。'
-              : '見積書がありません。「新規作成」ボタンから作成してください。'}
+              ? t('list.emptyFiltered')
+              : t('list.empty')}
           </div>
         ) : (
           <div className="table-wrap">
             <table>
               <thead>
                 <tr>
-                  <th>案件名</th>
-                  <th>顧客名</th>
-                  <th>合計金額</th>
-                  <th>ステータス</th>
-                  <th>作成日</th>
-                  <th>操作</th>
+                  <th>{t('list.col.title')}</th>
+                  <th>{t('list.col.client')}</th>
+                  <th>{t('list.col.total')}</th>
+                  <th>{t('list.col.status')}</th>
+                  <th>{t('list.col.created')}</th>
+                  <th>{t('list.col.actions')}</th>
                 </tr>
               </thead>
               <tbody>
@@ -218,7 +214,7 @@ export default function HomePage() {
                     <td>{inv.title}</td>
                     <td>{inv.client_name}</td>
                     <td style={{ textAlign: 'right' }}>
-                      {inv.total_amount.toLocaleString('ja-JP')} 円
+                      {yen(inv.total_amount)}
                     </td>
                     <td>
                       <select
@@ -232,21 +228,19 @@ export default function HomePage() {
                             e.target.value as InvoiceStatus,
                           )
                         }
-                        aria-label="ステータス変更"
+                        aria-label={t('status.change')}
                       >
-                        {(Object.keys(STATUS_LABELS) as InvoiceStatus[]).map(
-                          (s) => (
-                            <option key={s} value={s}>
-                              {STATUS_LABELS[s]}
-                            </option>
-                          ),
-                        )}
+                        {STATUSES.map((s) => (
+                          <option key={s} value={s}>
+                            {t(`status.${s}`)}
+                          </option>
+                        ))}
                       </select>
                       <span
                         className={STATUS_BADGE_CLASS[inv.status]}
                         style={{ marginLeft: 6 }}
                       >
-                        {STATUS_LABELS[inv.status]}
+                        {t(`status.${inv.status}`)}
                       </span>
                     </td>
                     <td>{formatDate(inv.created_at)}</td>
@@ -256,7 +250,7 @@ export default function HomePage() {
                           className="btn btn-outline btn-sm"
                           onClick={() => router.push(`/invoices/${inv.id}`)}
                         >
-                          プレビュー
+                          {t('action.preview')}
                         </button>
                         <button
                           className="btn btn-secondary btn-sm"
@@ -264,21 +258,21 @@ export default function HomePage() {
                             router.push(`/invoices/${inv.id}/edit`)
                           }
                         >
-                          編集
+                          {t('action.edit')}
                         </button>
                         <button
                           className="btn btn-secondary btn-sm"
                           disabled={busyId !== null}
                           onClick={() => void mutate(inv, 'duplicate')}
                         >
-                          複製
+                          {t('action.duplicate')}
                         </button>
                         <button
                           className="btn btn-danger btn-sm"
                           disabled={busyId !== null}
                           onClick={() => void mutate(inv, 'delete')}
                         >
-                          削除
+                          {t('action.delete')}
                         </button>
                       </div>
                     </td>

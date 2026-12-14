@@ -5,6 +5,8 @@ import { useRouter } from 'next/navigation'
 import { validateBody } from '@/lib/invoice-validation'
 import type { EstimateDraft } from '@/lib/ai-estimate'
 import AiDraftPanel from './AiDraftPanel'
+import { useI18n } from './LanguageProvider'
+import { formatYen, type MessageKey } from '@/lib/i18n'
 
 type ItemForm = {
   description: string
@@ -12,15 +14,16 @@ type ItemForm = {
   unit_price: string
 }
 
+// Errors hold message keys so they follow the language toggle.
 type FormErrors = {
-  title?: string
-  client_name?: string
-  tax_rate?: string
-  items?: string
+  title?: MessageKey
+  client_name?: MessageKey
+  tax_rate?: MessageKey
+  items?: MessageKey
   itemErrors?: {
-    description?: string
-    quantity?: string
-    unit_price?: string
+    description?: MessageKey
+    quantity?: MessageKey
+    unit_price?: MessageKey
   }[]
 }
 
@@ -60,6 +63,7 @@ export default function InvoiceForm({
   invoiceId?: string
 }) {
   const router = useRouter()
+  const { t, lang } = useI18n()
 
   const [title, setTitle] = useState(initial?.title ?? '')
   const [clientName, setClientName] = useState(initial?.client_name ?? '')
@@ -102,7 +106,12 @@ export default function InvoiceForm({
   const total = subtotal + taxAmount
 
   const fmt = (n: number) =>
-    totalsValid && Number.isSafeInteger(n) ? n.toLocaleString('ja-JP') : '—'
+    totalsValid && Number.isSafeInteger(n)
+      ? n.toLocaleString(lang === 'ja' ? 'ja-JP' : 'en-US')
+      : '—'
+
+  // Same currency layout as formatYen ("¥1,234" / "1,234 円"), but shows a dash while totals are invalid.
+  const yenOrDash = (n: number) => formatYen(lang, 0).replace('0', fmt(n))
 
   // AI draft fills the form only; the user still reviews and saves it.
   const applyDraft = (draft: EstimateDraft) => {
@@ -135,35 +144,35 @@ export default function InvoiceForm({
     const errs: FormErrors = {}
 
     if (!title.trim() || title.length > 200) {
-      errs.title = '案件名は必須です（200文字以内）'
+      errs.title = 'form.err.title'
     }
     if (!clientName.trim() || clientName.length > 200) {
-      errs.client_name = '顧客名は必須です（200文字以内）'
+      errs.client_name = 'form.err.client'
     }
     const tr = Number(taxRate)
     if (!taxRate.trim() || !Number.isFinite(tr) || tr < 0 || tr > 100) {
-      errs.tax_rate = '税率は0〜100の数値を入力してください'
+      errs.tax_rate = 'form.err.taxRate'
     }
     if (items.length < 1) {
-      errs.items = '明細行を1件以上追加してください'
+      errs.items = 'form.err.items'
     }
 
     const itemErrors = items.map((item) => {
       const e: {
-        description?: string
-        quantity?: string
-        unit_price?: string
+        description?: MessageKey
+        quantity?: MessageKey
+        unit_price?: MessageKey
       } = {}
       if (!item.description.trim() || item.description.length > 500) {
-        e.description = '品目名は必須です（500文字以内）'
+        e.description = 'form.err.description'
       }
       const q = Number(item.quantity)
       if (!Number.isSafeInteger(q) || q < 1) {
-        e.quantity = '数量は1以上の整数を入力してください'
+        e.quantity = 'form.err.quantity'
       }
       const p = Number(item.unit_price)
       if (!item.unit_price.trim() || !Number.isSafeInteger(p) || p < 0) {
-        e.unit_price = '単価は0以上の整数を入力してください'
+        e.unit_price = 'form.err.unitPrice'
       }
       return e
     })
@@ -208,15 +217,13 @@ export default function InvoiceForm({
       )
       if (!res.ok) {
         const data = await res.json()
-        setSubmitError(data.error || '保存に失敗しました。')
+        setSubmitError(data.error || t('form.saveError'))
         return
       }
       saved = true
       router.push('/')
     } catch {
-      setSubmitError(
-        '保存に失敗しました。入力内容は保持されています。接続を確認して再度お試しください。',
-      )
+      setSubmitError(t('form.saveNetworkError'))
     } finally {
       if (!saved) {
         saveLock.current = false
@@ -229,7 +236,7 @@ export default function InvoiceForm({
     <main className="page-container">
       <div className="page-header no-print">
         <h1 className="page-title">
-          {invoiceId ? '見積書編集' : '見積書新規作成'}
+          {invoiceId ? t('form.editTitle') : t('form.newTitle')}
         </h1>
       </div>
 
@@ -249,11 +256,11 @@ export default function InvoiceForm({
           )}
           {!invoiceId && <AiDraftPanel onApply={applyDraft} />}
           {/* ヘッダーセクション */}
-          <div className="section-title">基本情報</div>
+          <div className="section-title">{t('form.basics')}</div>
 
           <div className="form-group">
             <label className="form-label" htmlFor="title">
-              案件名 <span className="required">*</span>
+              {t('form.title')} <span className="required">*</span>
             </label>
             <input
               type="text"
@@ -262,14 +269,16 @@ export default function InvoiceForm({
               value={title}
               maxLength={200}
               onChange={(e) => setTitle(e.target.value)}
-              placeholder="例: Webサイトリニューアル見積"
+              placeholder={t('form.titlePlaceholder')}
             />
-            {errors.title && <div className="form-error">{errors.title}</div>}
+            {errors.title && (
+              <div className="form-error">{t(errors.title)}</div>
+            )}
           </div>
 
           <div className="form-group">
             <label className="form-label" htmlFor="client_name">
-              顧客名 <span className="required">*</span>
+              {t('form.client')} <span className="required">*</span>
             </label>
             <input
               type="text"
@@ -278,16 +287,16 @@ export default function InvoiceForm({
               value={clientName}
               maxLength={200}
               onChange={(e) => setClientName(e.target.value)}
-              placeholder="例: 株式会社サンプル"
+              placeholder={t('form.clientPlaceholder')}
             />
             {errors.client_name && (
-              <div className="form-error">{errors.client_name}</div>
+              <div className="form-error">{t(errors.client_name)}</div>
             )}
           </div>
 
           <div className="form-group" style={{ maxWidth: 200 }}>
             <label className="form-label" htmlFor="tax_rate">
-              税率（%） <span className="required">*</span>
+              {t('form.taxRate')} <span className="required">*</span>
             </label>
             <input
               type="number"
@@ -299,74 +308,76 @@ export default function InvoiceForm({
               onChange={(e) => setTaxRate(e.target.value)}
             />
             {errors.tax_rate && (
-              <div className="form-error">{errors.tax_rate}</div>
+              <div className="form-error">{t(errors.tax_rate)}</div>
             )}
           </div>
 
           <div className="form-group">
             <label className="form-label" htmlFor="notes">
-              備考
+              {t('form.notes')}
             </label>
             <textarea
               className="form-textarea"
               id="notes"
               value={notes}
               onChange={(e) => setNotes(e.target.value)}
-              placeholder="備考・特記事項など"
+              placeholder={t('form.notesPlaceholder')}
               rows={3}
             />
           </div>
 
           {/* 明細行 */}
           <div className="section-title" style={{ marginTop: 24 }}>
-            明細行
+            {t('form.items')}
           </div>
           {errors.items && (
             <div className="form-error" style={{ marginBottom: 8 }}>
-              {errors.items}
+              {t(errors.items)}
             </div>
           )}
 
           <table className="items-table">
             <thead>
               <tr>
-                <th style={{ width: '40%' }}>品目名</th>
-                <th style={{ width: '12%' }}>数量</th>
-                <th style={{ width: '20%' }}>単価（円）</th>
-                <th style={{ width: '20%', textAlign: 'right' }}>金額（円）</th>
+                <th style={{ width: '40%' }}>{t('form.item')}</th>
+                <th style={{ width: '12%' }}>{t('form.qty')}</th>
+                <th style={{ width: '20%' }}>{t('form.unitPrice')}</th>
+                <th style={{ width: '20%', textAlign: 'right' }}>
+                  {t('form.amount')}
+                </th>
                 <th style={{ width: '8%' }}></th>
               </tr>
             </thead>
             <tbody>
               {items.map((item, idx) => (
                 <tr key={idx}>
-                  <td data-label="品目名">
+                  <td data-label={t('form.item')}>
                     <input
                       type="text"
                       className={
                         errors.itemErrors?.[idx]?.description ? 'error' : ''
                       }
-                      aria-label={`明細 ${idx + 1} 品目名`}
+                      aria-label={t('form.itemLabel', { n: idx + 1 })}
                       value={item.description}
                       maxLength={500}
                       onChange={(e) =>
                         updateItem(idx, 'description', e.target.value)
                       }
-                      placeholder="例: フロントエンド開発"
+                      placeholder={t('form.itemPlaceholder')}
                     />
                     {errors.itemErrors?.[idx]?.description && (
                       <div className="form-error">
-                        {errors.itemErrors[idx].description}
+                        {t(errors.itemErrors[idx].description!)}
                       </div>
                     )}
                   </td>
-                  <td data-label="数量">
+                  <td data-label={t('form.qty')}>
                     <input
                       type="number"
                       className={
                         errors.itemErrors?.[idx]?.quantity ? 'error' : ''
                       }
-                      aria-label={`明細 ${idx + 1} 数量`}
+                      aria-label={t('form.qtyLabel', { n: idx + 1 })}
                       value={item.quantity}
                       min={1}
                       onChange={(e) =>
@@ -375,17 +386,17 @@ export default function InvoiceForm({
                     />
                     {errors.itemErrors?.[idx]?.quantity && (
                       <div className="form-error">
-                        {errors.itemErrors[idx].quantity}
+                        {t(errors.itemErrors[idx].quantity!)}
                       </div>
                     )}
                   </td>
-                  <td data-label="単価（円）">
+                  <td data-label={t('form.unitPrice')}>
                     <input
                       type="number"
                       className={
                         errors.itemErrors?.[idx]?.unit_price ? 'error' : ''
                       }
-                      aria-label={`明細 ${idx + 1} 単価`}
+                      aria-label={t('form.priceLabel', { n: idx + 1 })}
                       value={item.unit_price}
                       min={0}
                       onChange={(e) =>
@@ -394,11 +405,11 @@ export default function InvoiceForm({
                     />
                     {errors.itemErrors?.[idx]?.unit_price && (
                       <div className="form-error">
-                        {errors.itemErrors[idx].unit_price}
+                        {t(errors.itemErrors[idx].unit_price!)}
                       </div>
                     )}
                   </td>
-                  <td data-label="金額（円）" className="amount-display">
+                  <td data-label={t('form.amount')} className="amount-display">
                     {fmt(amounts[idx])}
                   </td>
                   <td style={{ textAlign: 'center' }}>
@@ -407,8 +418,8 @@ export default function InvoiceForm({
                       className="btn btn-danger btn-sm"
                       disabled={items.length <= 1}
                       onClick={() => removeItem(idx)}
-                      title="行を削除"
-                      aria-label={`明細 ${idx + 1} を削除`}
+                      title={t('form.removeTitle')}
+                      aria-label={t('form.removeLabel', { n: idx + 1 })}
                     >
                       ✕
                     </button>
@@ -419,22 +430,22 @@ export default function InvoiceForm({
           </table>
 
           <button type="button" className="btn btn-secondary" onClick={addItem}>
-            ＋ 明細行を追加
+            {t('form.addItem')}
           </button>
 
           {/* 合計サマリー */}
           <div className="summary-box">
             <div className="summary-row">
-              <span>小計</span>
-              <span>{fmt(subtotal)} 円</span>
+              <span>{t('form.subtotal')}</span>
+              <span>{yenOrDash(subtotal)}</span>
             </div>
             <div className="summary-row">
-              <span>消費税（{taxRateNum}%）</span>
-              <span>{fmt(taxAmount)} 円</span>
+              <span>{t('form.tax', { rate: taxRateNum })}</span>
+              <span>{yenOrDash(taxAmount)}</span>
             </div>
             <div className="summary-row total">
-              <span>合計</span>
-              <span>{fmt(total)} 円</span>
+              <span>{t('form.total')}</span>
+              <span>{yenOrDash(total)}</span>
             </div>
           </div>
 
@@ -445,10 +456,14 @@ export default function InvoiceForm({
               className="btn btn-secondary"
               onClick={() => router.push('/')}
             >
-              キャンセル
+              {t('form.cancel')}
             </button>
             <button type="submit" className="btn btn-primary" disabled={saving}>
-              {saving ? '保存中...' : invoiceId ? '更新する' : '保存（下書き）'}
+              {saving
+                ? t('form.saving')
+                : invoiceId
+                  ? t('form.update')
+                  : t('form.save')}
             </button>
           </div>
         </fieldset>

@@ -727,3 +727,32 @@ select:focus-visible {
 .ai-result ul {
   margin: 4px 0 0 20px;
 }
+
+/* ========== Language toggle ========== */
+.app-header {
+  justify-content: space-between;
+  gap: 12px;
+}
+.lang-toggle {
+  display: inline-flex;
+  border: 1px solid rgba(255, 255, 255, 0.5);
+  border-radius: 999px;
+  overflow: hidden;
+}
+.lang-option {
+  background: transparent;
+  color: #fff;
+  border: none;
+  padding: 4px 12px;
+  font-size: 13px;
+  cursor: pointer;
+}
+.lang-option.active {
+  background: #fff;
+  color: #1e40af;
+  font-weight: 600;
+}
+.lang-option:focus-visible {
+  outline: 2px solid #fbbf24;
+  outline-offset: -2px;
+}

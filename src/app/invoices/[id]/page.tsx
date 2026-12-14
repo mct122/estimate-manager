@@ -2,6 +2,8 @@
 
 import { useEffect, useRef, useState } from 'react'
 import { useParams, useRouter } from 'next/navigation'
+import { useI18n } from '@/components/LanguageProvider'
+import type { MessageKey } from '@/lib/i18n'
 
 type InvoiceStatus = 'draft' | 'sent' | 'won' | 'lost'
 
@@ -27,12 +29,7 @@ type Invoice = {
   items: ItemRow[]
 }
 
-const STATUS_LABELS: Record<InvoiceStatus, string> = {
-  draft: '下書き',
-  sent: '送付済み',
-  won: '受注',
-  lost: '失注',
-}
+const STATUSES: InvoiceStatus[] = ['draft', 'sent', 'won', 'lost']
 
 const STATUS_BADGE_CLASS: Record<InvoiceStatus, string> = {
   draft: 'badge badge-draft',
@@ -44,6 +41,7 @@ const STATUS_BADGE_CLASS: Record<InvoiceStatus, string> = {
 export default function InvoiceDetailPage() {
   const params = useParams()
   const router = useRouter()
+  const { t, yen } = useI18n()
   const id = params?.id as string
 
   const [invoice, setInvoice] = useState<Invoice | null>(null)
@@ -60,14 +58,14 @@ export default function InvoiceDetailPage() {
     try {
       const res = await fetch(`/api/invoices/${id}`)
       if (res.status === 404) {
-        setError('見積書が見つかりません。')
+        setError('detail.notFound')
         return
       }
-      if (!res.ok) throw new Error('取得失敗')
+      if (!res.ok) throw new Error('fetch failed')
       const data: Invoice = await res.json()
       setInvoice(data)
     } catch {
-      setError('見積書の取得に失敗しました。')
+      setError('detail.fetchError')
     } finally {
       setLoading(false)
     }
@@ -92,12 +90,10 @@ export default function InvoiceDetailPage() {
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ status: newStatus }),
       })
-      if (!res.ok) throw new Error('ステータス変更失敗')
+      if (!res.ok) throw new Error('request failed')
       setInvoice((prev) => (prev ? { ...prev, status: newStatus } : prev))
     } catch {
-      setActionError(
-        'ステータスの変更に失敗しました。再取得して状態を確認してください。',
-      )
+      setActionError('detail.statusError')
     } finally {
       setChangingStatus(false)
       actionInFlight.current = false
@@ -107,7 +103,7 @@ export default function InvoiceDetailPage() {
 
   const handleDuplicate = async () => {
     if (!invoice || actionInFlight.current) return
-    if (!window.confirm(`この見積書を複製しますか？\n\n「${invoice.title}」`))
+    if (!window.confirm(t('list.confirmDuplicate', { title: invoice.title })))
       return
     actionInFlight.current = true
     setActionBusy(true)
@@ -116,10 +112,10 @@ export default function InvoiceDetailPage() {
       const res = await fetch(`/api/invoices/${invoice.id}/duplicate`, {
         method: 'POST',
       })
-      if (!res.ok) throw new Error('複製失敗')
+      if (!res.ok) throw new Error('request failed')
       router.push('/')
     } catch {
-      setActionError('複製に失敗しました。再取得して状態を確認してください。')
+      setActionError('detail.duplicateError')
     } finally {
       actionInFlight.current = false
       setActionBusy(false)
@@ -129,9 +125,7 @@ export default function InvoiceDetailPage() {
   const handleDelete = async () => {
     if (!invoice || actionInFlight.current) return
     if (
-      !window.confirm(
-        `この見積書を削除しますか？この操作は取り消せません。\n\n「${invoice.title}」`,
-      )
+      !window.confirm(t('list.confirmDelete', { title: invoice.title }))
     )
       return
     actionInFlight.current = true
@@ -141,10 +135,10 @@ export default function InvoiceDetailPage() {
       const res = await fetch(`/api/invoices/${invoice.id}`, {
         method: 'DELETE',
       })
-      if (!res.ok) throw new Error('削除失敗')
+      if (!res.ok) throw new Error('request failed')
       router.push('/')
     } catch {
-      setActionError('削除に失敗しました。再取得して状態を確認してください。')
+      setActionError('detail.deleteError')
     } finally {
       actionInFlight.current = false
       setActionBusy(false)
@@ -152,28 +146,29 @@ export default function InvoiceDetailPage() {
   }
 
   const fmt = (n: number) => n.toLocaleString('ja-JP')
+  const statusLabel = (s: InvoiceStatus) => t(`status.${s}` as MessageKey)
   const formatDate = (iso: string) => iso.slice(0, 10)
 
   if (loading)
     return (
       <main className="page-container">
-        <div className="loading-text">読み込み中...</div>
+        <div className="loading-text">{t('list.loading')}</div>
       </main>
     )
   if (error)
     return (
       <main className="page-container">
         <div className="feedback feedback-error" role="alert">
-          {error}
+          {t(error as MessageKey)}
         </div>
         <button
           className="btn btn-secondary"
           onClick={() => void fetchInvoice()}
         >
-          再取得
+          {t('action.reload')}
         </button>
         <button className="btn btn-secondary" onClick={() => router.push('/')}>
-          一覧へ戻る
+          {t('action.backPlain')}
         </button>
       </main>
     )
@@ -185,12 +180,12 @@ export default function InvoiceDetailPage() {
       <div className="no-print">
         {actionError && (
           <div className="feedback feedback-error" role="alert">
-            {actionError}{' '}
+            {t(actionError as MessageKey)}{' '}
             <button
               className="btn btn-secondary"
               onClick={() => void fetchInvoice()}
             >
-              再取得
+              {t('action.reload')}
             </button>
           </div>
         )}
@@ -199,30 +194,30 @@ export default function InvoiceDetailPage() {
             className="btn btn-secondary"
             onClick={() => router.push('/')}
           >
-            ← 一覧へ戻る
+            {t('action.back')}
           </button>
           <button className="btn btn-primary" onClick={handlePrint}>
-            印刷する
+            {t('action.print')}
           </button>
           <button
             className="btn btn-secondary"
             onClick={() => router.push(`/invoices/${invoice.id}/edit`)}
           >
-            編集
+            {t('action.edit')}
           </button>
           <button
             className="btn btn-secondary"
             disabled={actionBusy}
             onClick={handleDuplicate}
           >
-            複製
+            {t('action.duplicate')}
           </button>
           <button
             className="btn btn-danger"
             disabled={actionBusy}
             onClick={handleDelete}
           >
-            削除
+            {t('action.delete')}
           </button>
         </div>
 
@@ -236,10 +231,10 @@ export default function InvoiceDetailPage() {
           }}
         >
           <span style={{ fontSize: 13, fontWeight: 600, color: '#374151' }}>
-            ステータス:
+            {t('detail.status')}
           </span>
           <span className={STATUS_BADGE_CLASS[invoice.status]}>
-            {STATUS_LABELS[invoice.status]}
+            {statusLabel(invoice.status)}
           </span>
           <select
             className="status-select"
@@ -248,44 +243,44 @@ export default function InvoiceDetailPage() {
             onChange={(e) =>
               handleStatusChange(e.target.value as InvoiceStatus)
             }
-            aria-label="ステータス変更"
+            aria-label={t('status.change')}
           >
-            {(Object.keys(STATUS_LABELS) as InvoiceStatus[]).map((s) => (
+            {STATUSES.map((s) => (
               <option key={s} value={s}>
-                {STATUS_LABELS[s]}
+                {statusLabel(s)}
               </option>
             ))}
           </select>
           {changingStatus && (
-            <span style={{ fontSize: 12, color: '#9ca3af' }}>更新中...</span>
+            <span style={{ fontSize: 12, color: '#9ca3af' }}>{t('detail.updating')}</span>
           )}
         </div>
       </div>
 
       {/* PDF風プレビュー */}
       <div className="invoice-preview">
-        <div className="invoice-preview-title">見 積 書</div>
+        <div className="invoice-preview-title">{t('doc.title')}</div>
 
         <div className="invoice-meta">
           <table>
             <tbody>
               <tr>
-                <td>案件名</td>
+                <td>{t('doc.project')}</td>
                 <td>{invoice.title}</td>
               </tr>
               <tr>
-                <td>顧客名</td>
+                <td>{t('doc.client')}</td>
                 <td>{invoice.client_name}</td>
               </tr>
               <tr>
-                <td>作成日</td>
+                <td>{t('doc.created')}</td>
                 <td>{formatDate(invoice.created_at)}</td>
               </tr>
               <tr>
-                <td>ステータス</td>
+                <td>{t('doc.status')}</td>
                 <td>
                   <span className={STATUS_BADGE_CLASS[invoice.status]}>
-                    {STATUS_LABELS[invoice.status]}
+                    {statusLabel(invoice.status)}
                   </span>
                 </td>
               </tr>
@@ -297,10 +292,10 @@ export default function InvoiceDetailPage() {
         <table className="preview-items">
           <thead>
             <tr>
-              <th style={{ width: '45%' }}>品目名</th>
-              <th style={{ width: '10%', textAlign: 'right' }}>数量</th>
-              <th style={{ width: '20%', textAlign: 'right' }}>単価（円）</th>
-              <th style={{ width: '25%', textAlign: 'right' }}>金額（円）</th>
+              <th style={{ width: '45%' }}>{t('form.item')}</th>
+              <th style={{ width: '10%', textAlign: 'right' }}>{t('form.qty')}</th>
+              <th style={{ width: '20%', textAlign: 'right' }}>{t('form.unitPrice')}</th>
+              <th style={{ width: '25%', textAlign: 'right' }}>{t('form.amount')}</th>
             </tr>
           </thead>
           <tbody>
@@ -320,23 +315,23 @@ export default function InvoiceDetailPage() {
         {/* 合計サマリー */}
         <div className="preview-summary">
           <div className="preview-summary-row">
-            <span>小計</span>
-            <span>{fmt(invoice.subtotal)} 円</span>
+            <span>{t('form.subtotal')}</span>
+            <span>{yen(invoice.subtotal)}</span>
           </div>
           <div className="preview-summary-row">
-            <span>消費税（{invoice.tax_rate}%）</span>
-            <span>{fmt(invoice.tax_amount)} 円</span>
+            <span>{t('form.tax', { rate: invoice.tax_rate })}</span>
+            <span>{yen(invoice.tax_amount)}</span>
           </div>
           <div className="preview-summary-row total">
-            <span>合計</span>
-            <span>{fmt(invoice.total_amount)} 円</span>
+            <span>{t('form.total')}</span>
+            <span>{yen(invoice.total_amount)}</span>
           </div>
         </div>
 
         {/* 備考 */}
         {invoice.notes && (
           <div>
-            <div className="preview-notes-label">備考</div>
+            <div className="preview-notes-label">{t('doc.notes')}</div>
             <div className="preview-notes">{invoice.notes}</div>
           </div>
         )}

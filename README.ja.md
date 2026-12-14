@@ -2,7 +2,7 @@
 
 日本語 | [English](README.md)
 
-[![CI](https://github.com/mct122/estimate-manager/actions/workflows/ci.yml/badge.svg)](https://github.com/mct122/estimate-manager/actions/workflows/ci.yml) ![API tests](https://img.shields.io/badge/API%20tests-114%20passing-brightgreen) ![Coverage](https://img.shields.io/badge/server%20line%20coverage-95.7%25-brightgreen) ![Browser checks](https://img.shields.io/badge/browser%20checks-16%2F16%20%2B%203%20AI-brightgreen) [![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](LICENSE)
+[![CI](https://github.com/mct122/estimate-manager/actions/workflows/ci.yml/badge.svg)](https://github.com/mct122/estimate-manager/actions/workflows/ci.yml) ![API tests](https://img.shields.io/badge/API%20tests-134%20passing-brightgreen) ![Coverage](https://img.shields.io/badge/server%20line%20coverage-97.0%25-brightgreen) ![Browser checks](https://img.shields.io/badge/browser%20checks-16%2F16%20%2B%209%20EN%2FJA%20%2B%203%20AI-brightgreen) [![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](LICENSE)
 
 案件の明細・税額・進捗をまとめて管理し、A4の見積書として印刷できる、個人事業主や小規模チーム向けのアプリです。顧客のメールを貼るとClaudeが見積の明細を下書きする **AI下書き機能** があります。
 
@@ -33,6 +33,17 @@
 - **ガードレール**：メール本文は `<request>` タグ内の「データ」としてClaudeに渡し、指示としては扱いません。下書きはClaude・デモどちらの場合も、フォームが受け付ける値（数量は1以上の整数、単価は0以上、文字数上限、最大30行）に補正します。APIエラー・拒否・解析失敗は502/422の分かりやすいメッセージで返します。
 - コード：[`src/lib/ai-estimate.ts`](src/lib/ai-estimate.ts)、[`src/lib/demo-drafter.ts`](src/lib/demo-drafter.ts)、[`src/app/api/estimates/draft/route.ts`](src/app/api/estimates/draft/route.ts)。テストは偽のSDKクライアントを使うため、CIにキーは不要です。
 
+## 英語／日本語の切り替え
+
+初期表示は**英語**です。ヘッダーの **EN / 日本語** タブで、一覧・フォーム・入力エラー・AIパネル・印刷用の見積書・金額表記（`¥1,234` / `1,234 円`）がまとめて切り替わります。選んだ言語はブラウザに保存され、入力途中のフォーム内容は切り替えても消えません。AI下書きも選んだ言語で出力します（Claudeには出力言語を指定し、デモモードは全ルールに英語・日本語の文言を用意）。
+
+| English | 日本語 |
+| --- | --- |
+| ![英語の見積書一覧](docs/screenshots/i18n-list-en.png) | ![日本語の見積書一覧](docs/screenshots/i18n-list-ja.png) |
+
+- コード：[`src/lib/i18n.ts`](src/lib/i18n.ts)（辞書は1か所、キーは型で管理）、[`src/components/LanguageProvider.tsx`](src/components/LanguageProvider.tsx)
+- テスト：両言語のキーとプレースホルダーが一致すること、英語に日本語が混ざらないこと、画面やコンポーネントに日本語の直書きがないことを検査します。[ブラウザ確認9項目](docs/evidence/i18n-check.cjs)で、初期言語・切り替え・再読み込み後の保持・入力内容の保持・入力エラーとAI下書きの言語を確認しています。
+
 ## 画面と主な流れ
 
 新規作成（またはメールからAI下書き） → 明細の調整と金額確認 → 保存 → 検索・編集 → ステータス変更／下書きへの複製 → プレビューと印刷。
@@ -53,7 +64,7 @@
 - **設計判断**：SQLite・単一のNext.jsプロジェクト・印刷CSSという小さな構成を選び、理由を[判断記録](docs/adr/001-local-scope.md)に残す
 - **実装と修復**：絞り込みと更新の不整合、備考の型検証不足、長い明細の印刷はみ出し、保存ボタン連打による二重保存を再現して修正
 - **AI機能**：「AIが下書き、人が確認して保存」の流れ、Structured Outputsのスキーマ、入出力のガードレール、キー不要のデモモードを設計
-- **検証**：APIとユニットのテスト114件、Chromeでの画面検証16項目とAI下書きの確認、再起動後のデータ確認（[完成基準](docs/final-review.md)）
+- **検証**：APIとユニットのテスト134件、Chromeでの画面検証16項目と言語切り替え9項目、AI下書きの確認、再起動後のデータ確認（[完成基準](docs/final-review.md)）
 - **AIの使い方**：コード・文書・検証の作業にAIアシスタントを使い、要件と受け入れ条件の決定、完了の判断は自分で行う
 
 ## 技術構成
@@ -96,7 +107,7 @@ npm run test:browser
 
 ## 確認した品質
 
-最新の全体実行は2026-12-13 UTCで、クリーンインストール・型チェック・本番ビルド、APIとユニットのテスト **114件**（サーバー側コード `lib/` とAPIルートの行カバレッジ **95.7%**、分岐89.4%）、Chromeの画面 **16項目**、AI下書きの **3**サンプル確認、再起動 **1項目**が成功し、`npm audit` は0件でした。GitHub Actions でも、`main` へのプッシュとプルリクエストごとに型チェック・カバレッジしきい値つきのテスト・本番ビルドを実行しています。画面検証はローカルで実施しています。[完成基準と最終レビュー](docs/final-review.md)、[テスト記録](docs/testing.md)を参照してください。
+最新の全体実行は2026-12-14 UTCで、型チェック・本番ビルド、APIとユニットのテスト **134件**（サーバー側コード `lib/` とAPIルートの行カバレッジ **97.0%**、分岐90.5%）、Chromeの画面 **16項目**と英語／日本語 **9項目**、再起動 **1項目**が成功し（AI下書きの **3**サンプル確認は2026-12-13に実施）、`npm audit` は0件でした。GitHub Actions でも、`main` へのプッシュとプルリクエストごとに型チェック・カバレッジしきい値つきのテスト・本番ビルドを実行しています。画面検証はローカルで実施しています。[完成基準と最終レビュー](docs/final-review.md)、[テスト記録](docs/testing.md)を参照してください。
 
 ## 制約と出典
 

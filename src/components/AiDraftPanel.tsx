@@ -3,13 +3,14 @@
 import { useEffect, useState } from 'react'
 import type { DraftResult, EstimateDraft } from '@/lib/ai-estimate'
 import { SAMPLE_REQUESTS } from '@/lib/sample-requests'
-
+import { useI18n } from './LanguageProvider'
 
 export default function AiDraftPanel({
   onApply,
 }: {
   onApply: (draft: EstimateDraft) => void
 }) {
+  const { t, lang } = useI18n()
   const [open, setOpen] = useState(false)
   const [text, setText] = useState('')
   const [loading, setLoading] = useState(false)
@@ -33,63 +34,61 @@ export default function AiDraftPanel({
       const res = await fetch('/api/estimates/draft', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ text }),
+        // lang selects the language of demo-mode rows and of error messages.
+        body: JSON.stringify({ text, lang }),
       })
       const data = await res.json()
       if (!res.ok) {
-        setError(data.error || '下書きの作成に失敗しました')
+        setError(data.error || t('ai.error'))
         return
       }
       const result = data as DraftResult
       onApply(result.draft)
       setApplied(result)
     } catch {
-      setError('下書きの作成に失敗しました。接続を確認して再度お試しください')
+      setError(t('ai.networkError'))
     } finally {
       setLoading(false)
     }
   }
 
   return (
-    <section className="ai-panel no-print" aria-label="AIで明細を下書き">
+    <section className="ai-panel no-print" aria-label={t('ai.region')}>
       <button
         type="button"
         className="ai-panel-toggle"
         aria-expanded={open}
         onClick={() => setOpen((v) => !v)}
       >
-        ✨ メールや案件メモから明細をAIで下書き {open ? '▲' : '▼'}
+        {t('ai.toggle')} {open ? '▲' : '▼'}
       </button>
       {open && (
         <div className="ai-panel-body">
           <p className="ai-panel-help">
-            顧客からのメールや案件の説明を貼り付けると、案件名・顧客名・明細行を下書きしてフォームに入れます。
-            保存前に必ず内容を確認・修正してください。
-            {mode === 'demo' && (
-              <span className="ai-badge">デモモード（ルールベース・APIキー不要）</span>
-            )}
-            {mode === 'claude' && <span className="ai-badge ai-badge-live">Claude API</span>}
+            {t('ai.help')}
+            {mode === 'demo' && <span className="ai-badge">{t('ai.badgeDemo')}</span>}
+            {mode === 'claude' && <span className="ai-badge ai-badge-live">{t('ai.badgeLive')}</span>}
           </p>
           <div className="ai-samples">
             {SAMPLE_REQUESTS.map((sample) => (
               <button
-                key={sample.label}
+                key={sample.key}
                 type="button"
                 className="btn btn-secondary btn-sm"
                 onClick={() => setText(sample.text)}
               >
-                例: {sample.label}
+                {t('ai.samplePrefix', { label: t(sample.key) })}
               </button>
             ))}
           </div>
           <textarea
             className="form-textarea"
-            aria-label="案件の説明・メール本文"
+            aria-label={t('ai.inputLabel')}
             rows={7}
             maxLength={8000}
             value={text}
             onChange={(e) => setText(e.target.value)}
-            placeholder="例: 5ページのコーポレートサイトをスマホ対応でリニューアルしたい…"
+            placeholder={t('ai.placeholder')}
           />
           {error && (
             <div className="feedback feedback-error" role="alert">
@@ -102,17 +101,19 @@ export default function AiDraftPanel({
             disabled={loading || !text.trim()}
             onClick={() => void run()}
           >
-            {loading ? '下書き中…' : '明細を下書きする'}
+            {loading ? t('ai.running') : t('ai.run')}
           </button>
           {applied && (
             <div className="ai-result" role="status">
               <strong>
-                {applied.draft.items.length}件の明細をフォームに入れました
-                {applied.mode === 'claude' ? `（${applied.model}）` : '（デモモード）'}。
+                {t('ai.filled', { count: applied.draft.items.length })}
+                {applied.mode === 'claude'
+                  ? t('ai.byModel', { model: applied.model ?? '' })
+                  : t('ai.byDemo')}
               </strong>
               {applied.draft.assumptions.length > 0 && (
                 <>
-                  <div>顧客に確認したい点:</div>
+                  <div>{t('ai.confirm')}</div>
                   <ul>
                     {applied.draft.assumptions.map((a) => (
                       <li key={a}>{a}</li>

@@ -76,27 +76,30 @@ async function stop() {
   base = `http://127.0.0.1:${port}`
   await start()
   const evidence = path.join(temp, 'screenshots')
-  const checker = spawn(
-    process.execPath,
-    [path.join(repo, 'docs/evidence/browser-check.cjs')],
-    {
-      cwd: temp,
-      env: {
-        ...process.env,
-        INVOICE_BROWSER_TESTS: 'synthetic-only',
-        INVOICE_TEST_BASE_URL: base,
-        INVOICE_EVIDENCE_DIR: evidence,
-        PLAYWRIGHT_MODULE: path.join(root, 'node_modules/playwright'),
+  // UI flows (in Japanese), then the English / Japanese toggle.
+  for (const script of ['browser-check.cjs', 'i18n-check.cjs']) {
+    const checker = spawn(
+      process.execPath,
+      [path.join(repo, 'docs/evidence', script)],
+      {
+        cwd: temp,
+        env: {
+          ...process.env,
+          INVOICE_BROWSER_TESTS: 'synthetic-only',
+          INVOICE_TEST_BASE_URL: base,
+          INVOICE_EVIDENCE_DIR: evidence,
+          PLAYWRIGHT_MODULE: path.join(root, 'node_modules/playwright'),
+        },
+        windowsHide: true,
+        stdio: 'inherit',
       },
-      windowsHide: true,
-      stdio: 'inherit',
-    },
-  )
-  const code = await new Promise((resolve, reject) => {
-    checker.once('error', reject)
-    checker.once('exit', resolve)
-  })
-  if (code !== 0) throw new Error('Browser checks failed')
+    )
+    const code = await new Promise((resolve, reject) => {
+      checker.once('error', reject)
+      checker.once('exit', resolve)
+    })
+    if (code !== 0) throw new Error(`Browser checks failed: ${script}`)
+  }
   const before = await (await fetch(base + '/api/invoices')).json()
   await stop()
   await start()
