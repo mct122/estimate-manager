@@ -8,6 +8,19 @@ import type { MessageKey } from '@/lib/i18n'
 import { CURRENCIES, type Currency } from '@/lib/currency'
 import type { CurrencySummary } from '@/lib/summary'
 import PipelineSummary, { parseSummary } from '@/components/PipelineSummary'
+import {
+  DEFAULT_PER_PAGE,
+  defaultOrder,
+  pageCount,
+  type SortKey,
+  type SortOrder,
+} from '@/lib/list-query'
+
+const SORTABLE: { key: SortKey; label: MessageKey; align?: 'right' }[] = [
+  { key: 'title', label: 'list.col.title' },
+  { key: 'client', label: 'list.col.client' },
+  { key: 'total', label: 'list.col.total', align: 'right' },
+]
 
 type EstimateStatus = 'draft' | 'sent' | 'won' | 'lost'
 
@@ -42,6 +55,10 @@ export default function HomePage() {
   const [filterStatus, setFilterStatus] = useState<FilterStatus>('')
   const [searchText, setSearchText] = useState('')
   const [filterCurrency, setFilterCurrency] = useState<'' | Currency>('')
+  const [sort, setSort] = useState<SortKey>('created')
+  const [order, setOrder] = useState<SortOrder>('desc')
+  const [page, setPage] = useState(1)
+  const [total, setTotal] = useState(0)
 
   const [error, setError] = useState('')
   const [notice, setNotice] = useState('')
@@ -86,18 +103,63 @@ export default function HomePage() {
       if (filterStatus) params.set('status', filterStatus)
       if (filterCurrency) params.set('currency', filterCurrency)
       if (searchText.trim()) params.set('client_name', searchText.trim())
-      const url = `/api/estimates${params.toString() ? '?' + params.toString() : ''}`
+      params.set('sort', sort)
+      params.set('order', order)
+      params.set('page', String(page))
+      params.set('per_page', String(DEFAULT_PER_PAGE))
+      const url = `/api/estimates?${params.toString()}`
       const res = await fetch(url, { signal: controller.signal })
       if (!res.ok) throw new Error('fetch failed')
       const data: Estimate[] = await res.json()
-      if (!controller.signal.aborted) setEstimates(data)
+      const header = Number(res.headers.get('X-Total-Count'))
+      const count = Number.isFinite(header) && header >= data.length ? header : data.length
+      if (controller.signal.aborted) return
+      // A delete can empty the last page: step back to the new last page.
+      if (data.length === 0 && count > 0 && page > 1) {
+        setPage(pageCount(count, DEFAULT_PER_PAGE))
+        return
+      }
+      setEstimates(data)
+      setTotal(count)
     } catch {
       if (!controller.signal.aborted)
         setError('list.fetchError')
     } finally {
       if (!controller.signal.aborted) setLoading(false)
     }
-  }, [filterStatus, filterCurrency, searchText])
+  }, [filterStatus, filterCurrency, searchText, sort, order, page])
+
+  // Any change to what is shown starts again from page 1.
+  const changeStatus = (value: FilterStatus) => { setFilterStatus(value); setPage(1) }
+  const changeCurrency = (value: '' | Currency) => { setFilterCurrency(value); setPage(1) }
+  const changeSearch = (value: string) => { setSearchText(value); setPage(1) }
+  const changeSort = (key: SortKey) => {
+    setOrder(key === sort ? (order === 'asc' ? 'desc' : 'asc') : defaultOrder(key))
+    setSort(key)
+    setPage(1)
+  }
+  const pages = pageCount(total, DEFAULT_PER_PAGE)
+  const from = total === 0 ? 0 : (page - 1) * DEFAULT_PER_PAGE + 1
+  const to = Math.min(total, (page - 1) * DEFAULT_PER_PAGE + estimates.length)
+
+  const sortHeader = (key: SortKey, label: MessageKey, align?: 'right') => (
+    <th
+      key={key}
+      aria-sort={sort === key ? (order === 'asc' ? 'ascending' : 'descending') : 'none'}
+      style={align ? { textAlign: align } : undefined}
+    >
+      <button
+        type="button"
+        className={`sort-button${sort === key ? ' active' : ''}`}
+        onClick={() => changeSort(key)}
+      >
+        {t(label)}
+        <span className="sort-icon" aria-hidden="true">
+          {sort === key ? (order === 'asc' ? '▲' : '▼') : '↕'}
+        </span>
+      </button>
+    </th>
+  )
 
   const refresh = useRef(fetchEstimates)
   refresh.current = fetchEstimates
@@ -210,7 +272,7 @@ export default function HomePage() {
                 key={tab.value}
                 className={`filter-tab${filterStatus === tab.value ? ' active' : ''}`}
                 aria-pressed={filterStatus === tab.value}
-                onClick={() => setFilterStatus(tab.value)}
+                onClick={() => changeStatus(tab.value)}
               >
                 {t(tab.label)}
               </button>
@@ -220,7 +282,7 @@ export default function HomePage() {
             className="currency-filter"
             aria-label={t('list.currency')}
             value={filterCurrency}
-            onChange={(e) => setFilterCurrency(e.target.value as '' | Currency)}
+            onChange={(e) => changeCurrency(e.target.value as '' | Currency)}
           >
             <option value="">{t('list.currencyAll')}</option>
             {CURRENCIES.map((c) => (
@@ -235,7 +297,7 @@ export default function HomePage() {
             aria-label={t('list.search')}
             placeholder={t('list.searchPlaceholder')}
             value={searchText}
-            onChange={(e) => setSearchText(e.target.value)}
+            onChange={(e) => changeSearch(e.target.value)}
           />
         </div>
 
@@ -253,11 +315,9 @@ export default function HomePage() {
             <table>
               <thead>
                 <tr>
-                  <th>{t('list.col.title')}</th>
-                  <th>{t('list.col.client')}</th>
-                  <th>{t('list.col.total')}</th>
+                  {SORTABLE.map((c) => sortHeader(c.key, c.label, c.align))}
                   <th>{t('list.col.status')}</th>
-                  <th>{t('list.col.created')}</th>
+                  {sortHeader('created', 'list.col.created')}
                   <th>{t('list.col.actions')}</th>
                 </tr>
               </thead>
@@ -327,6 +387,34 @@ export default function HomePage() {
               </tbody>
             </table>
           </div>
+        )}
+        {!error && total > 0 && (
+          <nav className="pager" aria-label={t('list.pagination')}>
+            <p className="pager-count" aria-live="polite">
+              {t('list.showing', { from, to, total })}
+            </p>
+            {pages > 1 && (
+              <div className="pager-buttons">
+                <button
+                  type="button"
+                  className="btn btn-secondary btn-sm"
+                  disabled={page <= 1 || loading}
+                  onClick={() => setPage(page - 1)}
+                >
+                  {t('list.prev')}
+                </button>
+                <span className="pager-page">{t('list.pageOf', { page, pages })}</span>
+                <button
+                  type="button"
+                  className="btn btn-secondary btn-sm"
+                  disabled={page >= pages || loading}
+                  onClick={() => setPage(page + 1)}
+                >
+                  {t('list.next')}
+                </button>
+              </div>
+            )}
+          </nav>
         )}
       </div>
     </main>

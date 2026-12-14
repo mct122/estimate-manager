@@ -2,6 +2,7 @@ import { validateBody } from '@/lib/estimate-validation'
 import { NextRequest, NextResponse } from 'next/server'
 import getDb, { getEstimateWithItems, EstimateRow, EstimateStatus } from '@/lib/db'
 import { isCurrency, taxLines } from '@/lib/currency'
+import { parseListQuery } from '@/lib/list-query'
 
 const VALID_STATUSES: EstimateStatus[] = ['draft', 'sent', 'won', 'lost']
 
@@ -58,14 +59,29 @@ export async function GET(request: NextRequest) {
       params.push(`%${clientNameParam.replace(/[\\%_]/g, '\\$&')}%`)
     }
 
-    if (conditions.length > 0) {
-      sql += ' WHERE ' + conditions.join(' AND ')
+    const listQuery = parseListQuery(searchParams)
+    if ('error' in listQuery) {
+      return NextResponse.json({ error: listQuery.error }, { status: 400 })
     }
-    sql += ' ORDER BY created_at DESC'
 
-    const estimates = db.prepare(sql).all(...params) as unknown as EstimateRow[]
+    const where = conditions.length > 0 ? ' WHERE ' + conditions.join(' AND ') : ''
+    sql += where + ' ORDER BY ' + listQuery.orderBy
+    const pageParams: number[] = []
+    if (listQuery.page) {
+      sql += ' LIMIT ? OFFSET ?'
+      pageParams.push(listQuery.page.perPage, (listQuery.page.page - 1) * listQuery.page.perPage)
+    }
 
-    return NextResponse.json(estimates)
+    const estimates = db.prepare(sql).all(...params, ...pageParams) as unknown as EstimateRow[]
+    const { n: total } = db
+      .prepare('SELECT COUNT(*) AS n FROM estimates' + where)
+      .get(...params) as { n: number }
+
+    // The body stays a plain array; the match count travels in a header so
+    // older callers that read the whole list keep working.
+    return NextResponse.json(estimates, {
+      headers: { 'X-Total-Count': String(total) },
+    })
   } catch (error) {
     console.error('[GET /api/estimates]', error)
     return NextResponse.json(

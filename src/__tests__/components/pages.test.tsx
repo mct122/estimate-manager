@@ -134,6 +134,78 @@ describe('Estimate list page', () => {
     assert.ok(section.textContent!.includes('結果が出た2件中 1件受注'));
   });
 
+  it('sorts by a column header and pages through long lists', async () => {
+    const page = (n: number) =>
+      Array.from({ length: n === 3 ? 5 : 20 }, (_, i) => ({ ...rows[0], id: (n - 1) * 20 + i + 1, title: `Project ${(n - 1) * 20 + i + 1}` }));
+    const calls = fakeFetch((url) => {
+      if (url.startsWith('/api/estimates/summary')) return json([]);
+      const p = Number(new URL(url, 'http://localhost').searchParams.get('page') ?? 1);
+      return new Response(JSON.stringify(page(p)), { headers: { 'Content-Type': 'application/json', 'X-Total-Count': '45' } });
+    });
+    const listParams = () => new URL(calls.filter((c) => !c.url.startsWith('/api/estimates/summary')).at(-1)!.url, 'http://localhost').searchParams;
+    render(wrap(<HomePage />));
+    await settle();
+    assert.equal(listParams().get('sort'), 'created');
+    assert.equal(listParams().get('order'), 'desc');
+    assert.equal(listParams().get('per_page'), '20');
+    const pager = screen.getByRole('navigation', { name: 'Pages' });
+    assert.ok(pager.textContent!.includes('Showing 1–20 of 45'));
+    assert.ok(pager.textContent!.includes('Page 1 of 3'));
+    assert.equal(within(pager).getByRole('button', { name: 'Previous' }).hasAttribute('disabled'), true);
+    assert.equal(screen.getByRole('columnheader', { name: /Created/ }).getAttribute('aria-sort'), 'descending');
+
+    fireEvent.click(within(pager).getByRole('button', { name: 'Next' }));
+    await settle();
+    assert.equal(listParams().get('page'), '2');
+    fireEvent.click(within(pager).getByRole('button', { name: 'Next' }));
+    await settle();
+    assert.ok(pager.textContent!.includes('Showing 41–45 of 45'));
+    assert.equal(within(pager).getByRole('button', { name: 'Next' }).hasAttribute('disabled'), true);
+
+    fireEvent.click(screen.getByRole('button', { name: /Total/ }));
+    await settle();
+    assert.equal(listParams().get('sort'), 'total');
+    assert.equal(listParams().get('order'), 'desc');
+    assert.equal(listParams().get('page'), '1', 'a new sort starts on page 1');
+    assert.equal(screen.getByRole('columnheader', { name: /Total/ }).getAttribute('aria-sort'), 'descending');
+    fireEvent.click(screen.getByRole('button', { name: /Total/ }));
+    await settle();
+    assert.equal(listParams().get('order'), 'asc', 'a second click flips the order');
+    fireEvent.click(screen.getByRole('button', { name: /Client/ }));
+    await settle();
+    assert.equal(listParams().get('sort'), 'client');
+    assert.equal(listParams().get('order'), 'asc', 'text columns start A to Z');
+
+    fireEvent.click(within(screen.getByRole('navigation', { name: 'Pages' })).getByRole('button', { name: 'Next' }));
+    await settle();
+    fireEvent.click(screen.getByRole('button', { name: 'Won' }));
+    await settle();
+    assert.equal(listParams().get('page'), '1', 'a new filter starts on page 1');
+  });
+
+  it('steps back a page when the last page becomes empty', async () => {
+    let total = 21;
+    const calls = fakeFetch((url, init) => {
+      if (init?.method === 'DELETE') { total = 20; return new Response(null, { status: 204 }); }
+      if (url.startsWith('/api/estimates/summary')) return json([]);
+      const p = Number(new URL(url, 'http://localhost').searchParams.get('page') ?? 1);
+      const body = p === 1 ? Array.from({ length: 20 }, (_, i) => ({ ...rows[0], id: i + 1, title: `P${i + 1}` })) : total > 20 ? [{ ...rows[0], id: 21, title: 'Last one' }] : [];
+      return new Response(JSON.stringify(body), { headers: { 'X-Total-Count': String(total) } });
+    });
+    window.confirm = () => true;
+    render(wrap(<HomePage />));
+    await settle();
+    fireEvent.click(screen.getByRole('button', { name: 'Next' }));
+    await settle();
+    assert.ok(screen.getByText('Last one'));
+    fireEvent.click(screen.getByRole('button', { name: 'Delete' }));
+    await settle();
+    await settle();
+    const lists = calls.filter((c) => !c.init?.method && !c.url.startsWith('/api/estimates/summary'));
+    assert.equal(new URL(lists.at(-1)!.url, 'http://localhost').searchParams.get('page'), '1');
+    assert.ok(screen.getByRole('navigation', { name: 'Pages' }).textContent!.includes('Showing 1–20 of 20'));
+  });
+
   it('leads with the AI draft call to action', async () => {
     fakeFetch(() => json(rows));
     render(wrap(<HomePage />));

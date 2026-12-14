@@ -234,6 +234,36 @@ const percentile = (values, p) => {
     assert.ok(metrics.listPageRenderMs.max < 3000, `list render ${metrics.listPageRenderMs.max} ms`)
   })
 
+  await test('300+ estimates: 20 rows a page, pages and column sort match the API', async () => {
+    await page.goto(base + '/')
+    await page.getByText('Load 299').waitFor()
+    assert.equal(await page.locator('table tbody tr').count(), 20)
+    const head = await api.get(base + '/api/estimates?page=1&per_page=20')
+    const total = Number(head.headers()['x-total-count'])
+    assert.ok(total >= 300, `total ${total}`)
+    const pager = page.locator('nav.pager')
+    assert.ok((await pager.locator('.pager-count').innerText()).includes(String(total)))
+    // Newest first, 20 a page: page 2 is the batch saved just before the last one.
+    let t = Date.now()
+    await pager.locator('.pager-buttons button').last().click()
+    await page.getByText('Load 279', { exact: true }).waitFor()
+    metrics.pageChangeMs = Date.now() - t
+    const titles = await page.locator('table tbody tr .title-link').allInnerTexts()
+    assert.equal(titles.length, 20)
+    assert.ok(titles.every((x) => /^Load 2[67]\d$/.test(x)), titles.join(', '))
+    // Sorting by total starts again on page 1, largest first, same order as the API.
+    t = Date.now()
+    await page.locator('thead th').nth(2).locator('button').click()
+    await page.waitForFunction(() => document.querySelector('thead th:nth-child(3)')?.getAttribute('aria-sort') === 'descending')
+    const expected = await (await api.get(base + '/api/estimates?sort=total&order=desc&page=1&per_page=20')).json()
+    await page.locator('table tbody tr .title-link').first().filter({ hasText: expected[0].title }).waitFor()
+    metrics.sortMs = Date.now() - t
+    assert.deepEqual(
+      await page.locator('table tbody tr .title-link').allInnerTexts(),
+      expected.map((r) => r.title),
+    )
+  })
+
   await test('50 simultaneous saves all succeed with consistent totals', async () => {
     const before = (await (await api.get(base + '/api/estimates')).json()).length
     const started = Date.now()
