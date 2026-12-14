@@ -2,7 +2,7 @@
 
 日本語 | [English](README.md)
 
-[![CI](https://github.com/mct122/estimate-manager/actions/workflows/ci.yml/badge.svg)](https://github.com/mct122/estimate-manager/actions/workflows/ci.yml) ![Unit + integration tests](https://img.shields.io/badge/unit%20%2B%20integration%20tests-171%20passing-brightgreen) ![Coverage](https://img.shields.io/badge/line%20coverage-97.8%25-brightgreen) ![System tests](https://img.shields.io/badge/system%20tests-44%2F44%20Chrome%20%2B%20Edge-brightgreen) ![Accessibility](https://img.shields.io/badge/axe%20WCAG%202.1%20AA-0%20violations-brightgreen) [![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](LICENSE)
+[![CI](https://github.com/mct122/estimate-manager/actions/workflows/ci.yml/badge.svg)](https://github.com/mct122/estimate-manager/actions/workflows/ci.yml) ![Unit + integration tests](https://img.shields.io/badge/unit%20%2B%20integration%20tests-172%20passing-brightgreen) ![Coverage](https://img.shields.io/badge/line%20coverage-97.8%25-brightgreen) ![System tests](https://img.shields.io/badge/system%20tests-44%2F44%20Chrome%20%2B%20Edge-brightgreen) ![Accessibility](https://img.shields.io/badge/axe%20WCAG%202.1%20AA-0%20violations-brightgreen) [![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](LICENSE)
 
 案件の明細・税額・進捗をまとめて管理し、A4の見積書として印刷できる、個人事業主や小規模チーム向けのアプリです。顧客のメールを貼るとClaudeが見積の明細を下書きする **AI下書き機能** があります。
 
@@ -66,7 +66,7 @@
 - **設計判断**：SQLite・単一のNext.jsプロジェクト・印刷CSSという小さな構成を選び、理由を[判断記録](docs/adr/001-local-scope.md)に残す
 - **実装と修復**：絞り込みと更新の不整合、備考の型検証不足、長い明細の印刷はみ出し、保存ボタン連打による二重保存を再現して修正
 - **AI機能**：「AIが下書き、人が確認して保存」の流れ、Structured Outputsのスキーマ、入出力のガードレール、キー不要のデモモードを設計
-- **検証**：[テスト計画書](docs/test-plan.md)を作り、単体・結合テスト171件（API・ロジック・画面部品）と総合テスト44項目（Chrome・Edge、アクセシビリティ、セキュリティ、性能、再起動）を実施。見つかった不具合5件を修正し[テスト結果報告書](docs/test-report.md)にまとめる
+- **検証**：[テスト計画書](docs/test-plan.md)を作り、単体・結合テスト172件（API・ロジック・画面部品）と総合テスト44項目（Chrome・Edge、アクセシビリティ、セキュリティ、性能、再起動）を実施。見つかった不具合6件を修正し[テスト結果報告書](docs/test-report.md)にまとめる
 - **AIの使い方**：コード・文書・検証の作業にAIアシスタントを使い、要件と受け入れ条件の決定、完了の判断は自分で行う
 
 ## 技術構成
@@ -114,13 +114,13 @@ node ../docs/evidence/smoke-check.cjs   # 公開デモへの読み取り専用�
 
 | レベル | 内容 | 結果 |
 | --- | --- | --- |
-| 単体・結合 | API、検証、計算、AI下書き、レート制限、言語切り替え、画面部品（jsdom） | **171件**成功、行カバレッジ **97.8%**（分岐90.9%） |
+| 単体・結合 | API、検証、計算、AI下書き、レート制限、言語切り替え、画面部品（jsdom） | **172件**成功、行カバレッジ **97.8%**（分岐90.9%） |
 | 総合（画面） | 作成・編集・検索・印刷・言語切り替え・キーボード操作・再起動 | Chrome / Edge 各 **44項目**成功 |
 | アクセシビリティ | axeでWCAG 2.1 A/AA、4画面×英語・日本語 | 違反 **0件** |
 | セキュリティ | XSS、SQLらしき入力、不正・巨大な入力、セキュリティヘッダー | すべて成功 |
 | 性能 | 見積300件で一覧取得p95、描画時間、同時保存50件 | 一覧p95 5ms、描画最大171ms、同時保存50件すべて正確 |
 
-修正した不具合は、表の見出しのコントラスト不足、明細入力欄のフォーカス表示なし、英語画面に日本語のサーバーエラーが出る件、AI下書きのレート制限なし、セキュリティヘッダーなしの5件です。GitHub Actions でも、`main` へのプッシュとプルリクエストごとに型チェック・カバレッジしきい値つきのテスト・本番ビルドを実行しています。総合テストはローカルで実施しています。[完成基準と最終レビュー](docs/final-review.md)、[テスト記録](docs/testing.md)も参照してください。
+修正した不具合は、表の見出しのコントラスト不足、明細入力欄のフォーカス表示なし、英語画面に日本語のサーバーエラーが出る件、AI下書きのレート制限なし、セキュリティヘッダーなし、公開デモで見つかった英語下書きの読み取り漏れの6件です。GitHub Actions でも、`main` へのプッシュとプルリクエストごとに型チェック・カバレッジしきい値つきのテスト・本番ビルドを実行しています。総合テストはローカルで実施しています。[完成基準と最終レビュー](docs/final-review.md)、[テスト記録](docs/testing.md)も参照してください。
 
 ## 制約と出典
 

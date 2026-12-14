@@ -34,6 +34,7 @@ const RULES: Rule[] = [
   { pattern: /決済|支払|stripe|payment|checkout|カート|(?<![A-Za-z])EC(?![A-Za-z])/i, description: { ja: '決済機能連携（人日）', en: 'Payment integration (person-days)' }, unit_price: 80_000, quantity: 5 },
   { pattern: /管理画面|管理者|admin|dashboard|ダッシュボード/i, description: { ja: '管理画面開発（人日）', en: 'Admin dashboard (person-days)' }, unit_price: 70_000, quantity: 6 },
   { pattern: /スマホ|スマートフォン|モバイル|レスポンシブ|mobile|responsive|iOS|Android/i, description: { ja: 'スマートフォン対応（人日）', en: 'Mobile-friendly layout (person-days)' }, unit_price: 65_000, quantity: 3 },
+  { pattern: /問い合わせ|問合せ|contact form|inquiry form|enquiry form/i, description: { ja: 'お問い合わせフォーム（人日）', en: 'Contact form (person-days)' }, unit_price: 65_000, quantity: 2 },
   { pattern: /CMS|WordPress|お知らせ|ブログ|blog|news/i, description: { ja: 'CMS構築・更新機能（人日）', en: 'CMS and content updates (person-days)' }, unit_price: 65_000, quantity: 4 },
   { pattern: /移行|migration|インポート|import|CSV/i, description: { ja: 'データ移行（人日）', en: 'Data migration (person-days)' }, unit_price: 70_000, quantity: 3 },
   { pattern: /クラウド|cloud|インフラ|infra|ホスティング|hosting|vercel|(?<![A-Za-z])AWS(?![A-Za-z])/i, description: { ja: 'インフラ構築（人日）', en: 'Infrastructure setup (person-days)' }, unit_price: 75_000, quantity: 3 },
@@ -109,7 +110,8 @@ export function demoDraft(text: string, lang: Lang = 'ja'): RawDraft {
   const items: RawDraft['items'] = []
   const assumptions: string[] = [TEXT.demoNote[lang]]
 
-  const pages = firstMatch(text, /([0-9０-９]+)\s*(?:ページ|頁|pages?)/i)
+  // Accepts "5 pages", "5-page site" and "5ページ".
+  const pages = firstMatch(text, /([0-9０-９]+)[\s-]*(?:ページ|頁|pages?)/i)
   if (pages) items.push({ description: TEXT.pages[lang], quantity: pages, unit_price: PAGE_PRICE })
 
   for (const rule of RULES) {
