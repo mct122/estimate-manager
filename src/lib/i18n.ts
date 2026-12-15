@@ -15,6 +15,13 @@ export function isLang(value: unknown): value is Lang {
   return value === 'en' || value === 'ja'
 }
 
+/** The language named by `?lang=en|ja` in a query string (for shared links), or null. */
+export function langFromQuery(search: string | URLSearchParams): Lang | null {
+  const params = typeof search === 'string' ? new URLSearchParams(search) : search
+  const value = params.get('lang')?.trim().toLowerCase()
+  return isLang(value) ? value : null
+}
+
 const en = {
   'app.title': 'Estimate Manager',
   'lang.label': 'Language',

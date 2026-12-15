@@ -332,6 +332,60 @@ const chromeText = (page) =>
     await toggle('EN').click()
   })
 
+  // Deep link from the README: /estimates/new?sample=<slug> pastes a sample and drafts it (demo mode).
+  async function openDeepLink(query) {
+    const saves = []
+    const onRequest = (r) => {
+      if (r.method() !== 'GET' && !r.url().endsWith('/api/estimates/draft')) saves.push(r.method() + ' ' + r.url())
+    }
+    page.on('request', onRequest)
+    await page.goto(base + '/estimates/new' + query)
+    await page.locator('.ai-result').waitFor()
+    page.off('request', onRequest)
+    return saves
+  }
+
+  await test('deep link ?sample=english-request drafts the sample in English, with sources, and saves nothing', async () => {
+    const before = (await (await page.request.get(base + '/api/estimates')).json()).length
+    const saves = await openDeepLink('?sample=english-request')
+    assert.match(await page.locator('.ai-result-title').innerText(), /Filled \d+ line items into the form\./)
+    assert.ok(await page.locator('.ai-result-title').evaluate((el) => el === document.activeElement), 'focus on the result heading')
+    const region = page.getByRole('region', { name: 'Your text, with the phrases behind each row highlighted' })
+    assert.match(await region.innerText(), /Northwind Trading Inc\./)
+    assert.ok((await page.locator('mark.ai-mark').allInnerTexts()).includes('Stripe'))
+    const items = await page.getByLabel(/^Line \d+ item$/).evaluateAll((els) => els.map((e) => e.value))
+    assert.ok(items.some((v) => v.startsWith('Payment integration')), JSON.stringify(items))
+    for (const v of items) assert.doesNotMatch(v, CJK, v)
+    assert.doesNotMatch(await chromeText(page), CJK)
+    assert.deepEqual(saves, [])
+    assert.equal((await (await page.request.get(base + '/api/estimates')).json()).length, before, 'nothing saved')
+    await page.screenshot({ path: path.join(out, 'deeplink-en.png') })
+  })
+
+  await test('deep link ?sample=inquiry-email&lang=ja opens in Japanese and drafts Japanese rows', async () => {
+    const saves = await openDeepLink('?sample=inquiry-email&lang=ja')
+    assert.equal(await page.locator('html').getAttribute('lang'), 'ja')
+    assert.equal(await toggle('日本語').getAttribute('aria-pressed'), 'true')
+    assert.match(await page.locator('.ai-result-title').innerText(), /\d+件の明細をフォームに入れました/)
+    assert.ok(await page.locator('.ai-result-title').evaluate((el) => el === document.activeElement))
+    await page.getByRole('region', { name: '入力した文章（各行の根拠を強調表示）' }).waitFor()
+    const items = await page.getByLabel(/^明細 \d+ 品目名$/).evaluateAll((els) => els.map((e) => e.value))
+    assert.ok(items.some((v) => v.startsWith('ページ制作')), JSON.stringify(items))
+    assert.deepEqual(saves, [])
+    await page.screenshot({ path: path.join(out, 'deeplink-ja.png') })
+    await toggle('EN').click()
+  })
+
+  await test('deep link with an unknown or empty sample opens the normal empty form', async () => {
+    for (const query of ['?sample=no-such-sample', '?sample=']) {
+      await page.goto(base + '/estimates/new' + query)
+      await page.locator('.ai-badge').waitFor()
+      assert.equal(await page.getByLabel('Project description or email').inputValue(), '', query)
+      assert.equal(await page.locator('.ai-result').count(), 0, query)
+      assert.equal(await page.locator('.feedback-error').count(), 0, query)
+    }
+  })
+
   await test('a duplicate is named in the UI language: "Copy of" in English, [複製] in Japanese', async () => {
     const title = 'Copy check: landing page'
     const made = await page.request.post(base + '/api/estimates', {

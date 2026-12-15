@@ -56,7 +56,7 @@ async function stop() {
   if (!fs.existsSync(path.join(root, '.next/BUILD_ID')))
     throw new Error('Run npm run build first')
   // next.config.ts (and the header list it imports) is read again by next start.
-  for (const entry of ['.next', 'package.json', 'next.config.ts', 'lib/security-headers.ts'])
+  for (const entry of ['.next', 'package.json', 'next.config.ts', 'lib/security-headers.ts', 'lib/sample-slugs.ts'])
     fs.cpSync(path.join(root, entry), path.join(temp, entry), {
       recursive: true,
       filter: (p) => !p.includes(path.sep + 'cache'),

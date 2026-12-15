@@ -1,5 +1,6 @@
 import type { NextConfig } from 'next'
 import { SECURITY_HEADERS } from './lib/security-headers'
+import { SAMPLE_SLUGS } from './lib/sample-slugs'
 
 /**
  * The app was first built around "invoices"; it was renamed to "estimates" on
@@ -11,6 +12,17 @@ export const LEGACY_API_REWRITES = [
   { source: '/api/invoices', destination: '/api/estimates' },
   { source: '/api/invoices/:path*', destination: '/api/estimates/:path*' },
 ]
+
+/**
+ * Deep link /estimates/new?sample=<slug> (README "Try it in 60 seconds"): served by a page
+ * prerendered per sample, so the sample text is in the HTML and painted at once. The address
+ * bar keeps the query link; unknown values fall through to the normal empty form.
+ */
+export const SAMPLE_REWRITE = {
+  source: '/estimates/new',
+  has: [{ type: 'query' as const, key: 'sample', value: `(?<slug>${SAMPLE_SLUGS.join('|')})` }],
+  destination: '/estimates/new/sample/:slug',
+}
 
 const nextConfig: NextConfig = {
   poweredByHeader: false,
@@ -37,7 +49,7 @@ const nextConfig: NextConfig = {
     return [{ source: '/invoices/:path*', destination: '/estimates/:path*', permanent: true }]
   },
   async rewrites() {
-    return LEGACY_API_REWRITES
+    return { beforeFiles: [SAMPLE_REWRITE], afterFiles: LEGACY_API_REWRITES, fallback: [] }
   },
 }
 

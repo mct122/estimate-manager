@@ -58,7 +58,8 @@ describe('Legacy /api/invoices alias', () => {
   it('rewrites every old API path to the estimates handlers and marks it deprecated', async () => {
     const { default: config, LEGACY_API_REWRITES } = await import('../../next.config');
     const rewrites = await config.rewrites!();
-    assert.deepEqual(rewrites, LEGACY_API_REWRITES);
+    assert.ok(!Array.isArray(rewrites));
+    assert.deepEqual(rewrites.afterFiles, LEGACY_API_REWRITES);
     assert.deepEqual(LEGACY_API_REWRITES, [
       { source: '/api/invoices', destination: '/api/estimates' },
       { source: '/api/invoices/:path*', destination: '/api/estimates/:path*' },

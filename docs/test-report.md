@@ -1,15 +1,15 @@
 # Test Report
 
-Estimate Manager · run on 2026-12-15 (UTC; latest run: section 23) · plan: [test plan](test-plan.md)
+Estimate Manager · run on 2026-12-15 (UTC; latest run: section 24) · plan: [test plan](test-plan.md)
 
 ## 1. Summary
 
 | Level | Result |
 | --- | --- |
-| Unit + integration (`npm run test:coverage`) | **358 / 358 passed** in 65 suites, 0 skipped. Line coverage **98.7%** (branch 93.2%, functions 96.3%) across `lib/`, API routes, components and the list page (latest run, section 23) |
-| System, Chrome 158 (`npm run test:browser`) | **66 / 66 passed**: 18 UI flows, 16 English/Japanese, currency, printed estimate, copy names and draft sources, 31 quality (incl. the row "…" menu), 1 restart |
-| System, Edge 159 (`BROWSER_CHANNEL=msedge`) | **66 / 66 passed** (same checks) |
-| Accessibility (axe-core 4.14, WCAG 2.1 A/AA) | **0 violations** on 4 screens × 2 languages plus the AI panel's drafting state and its source view, and the list with a row menu open (desktop and 375 px), both languages, in both browsers |
+| Unit + integration (`npm run test:coverage`) | **382 / 382 passed** in 69 suites, 0 skipped. Line coverage **98.7%** (branch 93.6%, functions 96.4%) across `lib/`, API routes, components and the list page (latest run, section 24) |
+| System, Chrome 158 (`npm run test:browser`) | **71 / 71 passed**: 18 UI flows, 19 English/Japanese, currency, printed estimate, copy names, draft sources and the sample deep link, 33 quality (incl. the row "…" menu and the deep-linked draft), 1 restart |
+| System, Edge 159 (`BROWSER_CHANNEL=msedge`) | **71 / 71 passed** (same checks) |
+| Accessibility (axe-core 4.14, WCAG 2.1 A/AA) | **0 violations** on 4 screens × 2 languages plus the AI panel's drafting state and its source view, and the list with a row menu open (desktop and 375 px), and the deep-linked draft, both languages, in both browsers |
 | Type check, production build, `npm audit` | passed; 0 known vulnerabilities |
 | Deployed demo smoke test (read-only) | **8 / 8** after the final deploy (the first post-deploy run found defect 6, fixed; see section 6) |
 
@@ -35,6 +35,8 @@ Note: jsdom 31 declares Node ≥ 24.15; the component tests pass on 24.12 here, 
 | `__tests__/components/estimate-form.test.tsx` | Unit (frontend) | 11 | live totals, dash for invalid numbers, validation, single save on double click, PUT on edit, server and network errors, AI draft fill |
 | `__tests__/components/pages.test.tsx` | Unit (frontend) | 12 | list page (filters, search, empty vs error, delete confirm, status change) and AI panel (modes, samples, language, errors) |
 | `__tests__/components/row-actions-menu.test.tsx` | Unit (frontend) | 12 | the list row's "…" menu: button attributes, keyboard (open, arrows, Home/End, Esc, Tab), focus return, click outside, one menu open, Delete confirm, Duplicate, Japanese name, on-screen placement, busy state (added in section 23) |
+| `__tests__/lib/sample-deeplink.test.ts` | Unit | 9 | `?sample=<slug>` and `?lang=` parsing: unique URL-safe slugs, known samples, case and spaces, unknown / empty / missing, next to `lang=ja`; one prerendered page per slug and the rewrite matching only exact known slugs (added in section 24) |
+| `__tests__/components/sample-deeplink.test.tsx` | Unit (frontend) | 15 | the deep link on the new-estimate form: the sample text in the server-rendered HTML and kept in the same box until the highlights arrive; demo mode drafts once through the real draft route (EN, JA via `?lang=ja`, JA from the saved choice) with sources and focus on the result heading and no save; live modes (Claude, local model) and an unreadable mode only paste the text; unknown / empty / missing samples give the empty form; a failed draft shows the error (added in section 24) |
 | `docs/evidence/browser-check.cjs` | System | 16 | UI flows in a real browser incl. 320/375 px and A4 print |
 | `docs/evidence/i18n-check.cjs` | System | 9 | default English, switching, persistence, input kept, messages, AI drafts |
 | `docs/evidence/quality-check.cjs` | System | 18 | headers, XSS, SQL-like input, malformed input, 404s, axe × 8, keyboard-only flow, visible focus, performance, 50 parallel saves, page errors |
@@ -271,3 +273,34 @@ Scores did not drop. LCP is 13–127 ms later, the cost of the web font (text is
 | Mobile (default) | 97 → **100** (97, 91, 99 → 99, 100, 100) | 100 → 100 | 100 → 100 | 0.025 → 0.025 | 1218 → 1211 ms | 152 → 82 ms |
 
 Scores did not drop and CLS is unchanged. The mobile CLS of 0.025 is the same on `main` (it is not from this change). The mobile spread on `main` comes from Total Blocking Time on a shared PC; one fewer button pair per row is a slightly smaller DOM.
+
+## 24. Review round 17 (2026-12-15): "Try it in 60 seconds" deep link
+
+- **Why**: a visitor from the README had to find the new-estimate page, pick a sample and press the button before seeing the point of the app.
+- **Change**: `/estimates/new?sample=<slug>` opens the new-estimate form with that sample request pasted. Slugs are new, stable and URL-safe: `inquiry-email`, `app-requirements`, `english-request` (`src/lib/sample-slugs.ts`; the samples themselves are unchanged and not localized). In demo mode the draft runs at once through the same route and code as a manual run (the free rule-based drafter, no paid API), and the page shows the source view with highlighted phrases, the rows with "from" text and the filled form, exactly as after pressing the button. Focus moves to the result heading ("Filled N line items into the form", `tabindex="-1"`, so it is not in the Tab order) and the existing `role="status"` region announces the draft. With Claude or a local model the text is only pasted and the app waits for a click; if the mode cannot be read, nothing is drafted. Unknown or empty values open the normal empty form with no error. Nothing is saved until Save is pressed. `?lang=en|ja` (any page) picks the language and remembers it like the toggle, so the Japanese README link opens in Japanese with Japanese rows.
+- **Performance fix found by Lighthouse before merge**: the first version read the query in the browser only, so the pasted text appeared after the scripts ran and became the Largest Contentful Paint (mobile LCP **2.8 s** instead of 1.2 s, Performance 72–96 instead of 97–98). Known slugs are now rewritten (`next.config.ts`, `beforeFiles`, the address bar keeps the link) to one page per sample prerendered at build time (`src/app/estimates/new/sample/[slug]/page.tsx`), so the sample text is in the HTML and painted with the first frame. The highlights are later drawn into the same box, so there is no new LCP candidate and no layout shift. Other spellings (letter case, spaces) still work through the browser-side fallback. The page stays static.
+- **Design**: unchanged. The only new style is a focus outline on the result heading after a deep-linked draft (same accent outline as other focus rings; an outline never moves the layout).
+- **Tests**:
+  - New `sample-deeplink.test.ts` (9): slugs, query parsing (known, case and spaces, unknown, empty, missing, next to `lang=ja`), `?lang=` parsing, one static page per slug, the rewrite pattern matches only exact known slugs.
+  - New `sample-deeplink.test.tsx` (15): demo mode drafts once through the real draft route (English; Japanese via `?lang=ja`; Japanese from the saved choice), with the source view, rows, focus on the result heading and no save request; Claude and local-model modes and an unreadable mode make no draft request; unknown, empty and missing samples give the empty form with no error; a failed draft shows the error and leaves focus alone; the sample text is in the server-rendered HTML and stays in the same box until the highlights arrive.
+  - `legacy-migration.test.ts`: the old API aliases are now read from `rewrites().afterFiles`.
+  - `i18n-check.cjs` (+3): the English and the Japanese deep links in a real browser (result text, focus, highlighted phrases, rows in the right language, no request other than the draft, estimate count unchanged), and unknown / empty samples.
+  - `quality-check.cjs` (+2): for each language, focus on the result heading and in view, the status region, axe 0 violations, and layout shift measured against the same page without the sample (Chrome, English 0.0019 vs 0.0019; Japanese 0.049 vs 0.060: the deep link adds none).
+- **Results** (local, Windows 11): **382 / 382** unit and integration tests in 69 suites (`npm run test:coverage`), line coverage **98.72%** (branch 93.57%, functions 96.43%); type check and production build passed (new-estimate first-load JS 126 kB, unchanged; the three sample pages are static, 126 kB); system tests **71 / 71** in Chrome 158 and **71 / 71** in Edge 159 (18 UI, 19 English/Japanese, 33 quality, 1 restart); axe 0 violations on every checked screen in both languages and both browsers, including the deep-linked draft. Raw results: [Chrome](evidence/results-chrome/) · [Edge](evidence/results-edge/).
+
+### Lighthouse (13.8.0, local production builds in demo mode)
+
+`origin/main` and this branch served side by side with the same seed data and measured alternately, 3 runs each (median shown; Performance lists every run). CPU load was between 0% and 13% at the start and end of each batch.
+
+| Page | Preset | Performance before → after (runs) | Accessibility | CLS before → after | LCP before → after | TBT before → after |
+| --- | --- | --- | --- | --- | --- | --- |
+| List `/` | Desktop | 100 → 100 (all runs) | 100 → 100 | 0.0002 → 0.0002 | 294 → 294 ms | 0 → 0 ms |
+| List `/` | Mobile | 100 → 100 (100, 100, 99 → 100, 100, 100) | 100 → 100 | 0.025 → 0.025 | 1209 → 1210 ms | 60 → 79 ms |
+| `/estimates/new?sample=english-request` | Desktop | 100 → 100 (99, 100, 100 → 100, 100, 100) | 100 → 100 | 0.0018 → 0.0019 | 292 → 290 ms | 0 → 0 ms |
+| `/estimates/new?sample=english-request` | Mobile | 99 → 99 (99, 99, 99 → 98, 99, 100) | 100 → 100 | 0.0035 → 0.0036 | 1210 → 1210 ms | 110 → 97 ms |
+| `/estimates/new?sample=inquiry-email&lang=ja` | Desktop | 100 → 95 (100, 100, 100 → 95, 94, 100) | 100 → 100 | 0.0018 → 0.047 | 289 → 299 ms | 0 → 171 ms |
+| `/estimates/new?sample=inquiry-email&lang=ja` | Mobile | 100 → 88 (99, 100, 100 → 88, 89, 85) | 100 → 100 | 0.0035 → 0 (0.123, 0, 0) | 1210 → 1211 ms | 89 → 449 ms |
+| `/estimates/new?lang=ja` (no sample) | Mobile | 99 → 90 (100, 99, 99 → 66, 90, 95) | 100 → 100 | 0.0035 → 0.118 | 1208 → 1216 ms | 92 → 297 ms |
+
+The English deep link and the list score the same as `main`. The Japanese rows are not like for like: `main` ignores `?lang=ja` and stays in English, while this branch switches the page to Japanese after load. The last row isolates that switch (no sample, no draft): it costs as much as the whole Japanese deep link, so the cost is the existing client-side language switch (the static HTML is English; the Japanese text and font slices arrive after hydration), which every visitor with Japanese saved already gets on `main`. Removing it needs the language on the server (for example a cookie) or fixed heights for the chips and buttons, which would change the look; it is left as a follow-up.
+

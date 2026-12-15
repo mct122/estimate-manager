@@ -2,7 +2,7 @@
 
 import { useEffect, useId, useRef, useState } from 'react'
 import type { DraftMode, DraftResult, EstimateDraft } from '@/lib/ai-estimate'
-import { SAMPLE_REQUESTS } from '@/lib/sample-requests'
+import { SAMPLE_REQUESTS, sampleFromQuery, type SampleRequest } from '@/lib/sample-requests'
 import type { Currency } from '@/lib/currency'
 import { sourceSegments, type SourceSpan } from '@/lib/draft-sources'
 import { useI18n } from './LanguageProvider'
@@ -15,13 +15,16 @@ const JAPANESE_TEXT = /[\u3040-\u30ff\u4e00-\u9fff]/
 export default function AiDraftPanel({
   onApply,
   currency = 'JPY',
+  sample,
 }: {
   onApply: (draft: EstimateDraft) => void
   /** Currency the drafted unit prices are in (the form's current currency). */
   currency?: Currency
+  /** Deep-linked sample (from the prerendered sample page): in the HTML from the first paint. */
+  sample?: SampleRequest
 }) {
   const { t, lang } = useI18n()
-  const [text, setText] = useState('')
+  const [text, setText] = useState(sample?.text ?? '')
   const [loading, setLoading] = useState(false)
   const [error, setError] = useState('')
   const [mode, setMode] = useState<DraftMode | null>(null)
@@ -31,6 +34,14 @@ export default function AiDraftPanel({
   // Rows whose source phrases are highlighted (hover or focus on a row or a phrase).
   const [active, setActive] = useState<number[]>([])
   const sourceBox = useRef<HTMLDivElement>(null)
+  const resultTitle = useRef<HTMLElement>(null)
+  // Deep link (?sample=<slug>): the sample text waiting to be drafted once the mode is known.
+  const [linkedSample, setLinkedSample] = useState<string | null>(sample?.text ?? null)
+  // The linked sample, shown read-only in the source box until its draft lands (or will not
+  // come), so the text is painted once and the highlights are added to the same box later.
+  const [preview, setPreview] = useState<string | null>(sample ? sample.text.trim() : null)
+  // Set when a deep-linked draft lands, so focus moves to its heading once.
+  const focusResult = useRef(false)
   const uid = useId()
   const rowId = (index: number) => `${uid}-row-${index}`
 
@@ -39,10 +50,46 @@ export default function AiDraftPanel({
     fetch('/api/estimates/draft')
       .then((res) => res.json())
       .then((data) => setMode(data.mode === 'claude' || data.mode === 'ollama' ? data.mode : 'demo'))
-      .catch(() => setMode(null))
+      .catch(() => {
+        setMode(null)
+        setPreview(null)
+      })
   }, [mode])
 
-  const run = async () => {
+  // A link like /estimates/new?sample=inquiry-email pastes that sample. Exact slugs are served by
+  // the prerendered sample page (the prop); this also catches other spellings (case, spaces).
+  // Unknown or empty: nothing.
+  useEffect(() => {
+    if (sample) return
+    const linked = sampleFromQuery(window.location.search)
+    if (!linked) return
+    setText(linked.text)
+    setLinkedSample(linked.text)
+    setPreview(linked.text.trim())
+    // Read once on mount.
+  }, [])
+
+  // Demo mode drafts the linked sample at once (free, rule-based). Live modes would call a
+  // paid or slow model, so they only fill the text and wait for the button.
+  useEffect(() => {
+    if (linkedSample === null || mode === null) return
+    setLinkedSample(null)
+    if (mode !== 'demo') {
+      setPreview(null)
+      return
+    }
+    focusResult.current = true
+    void run(linkedSample)
+    // run reads the current lang and currency; it is left out of the dependencies so this runs once.
+  }, [linkedSample, mode])
+
+  useEffect(() => {
+    if (!applied || !focusResult.current) return
+    focusResult.current = false
+    resultTitle.current?.focus()
+  }, [applied])
+
+  const run = async (input: string = text) => {
     if (loading) return
     setError('')
     setLoading(true)
@@ -51,10 +98,11 @@ export default function AiDraftPanel({
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         // lang selects the language of rows and error messages; currency the unit prices.
-        body: JSON.stringify({ text, lang, currency }),
+        body: JSON.stringify({ text: input, lang, currency }),
       })
       const data = await res.json()
       if (!res.ok) {
+        focusResult.current = false
         setError(data.error || t('ai.error'))
         return
       }
@@ -62,11 +110,13 @@ export default function AiDraftPanel({
       onApply(result.draft)
       setApplied(result)
       setActive([])
-      setSourceText(text.trim())
+      setSourceText(input.trim())
     } catch {
+      focusResult.current = false
       setError(t('ai.networkError'))
     } finally {
       setLoading(false)
+      setPreview(null)
     }
   }
 
@@ -78,6 +128,7 @@ export default function AiDraftPanel({
         )
       : []
   const showSources = sourceText !== null && !loading && applied !== null
+  const boxText = showSources ? (sourceText ?? '') : (preview ?? '')
   /** "from: “a”, “b”" with each quote marked as Japanese when it is, so it is read (and tested) as such. */
   const fromText = (spans: SourceSpan[]) => {
     const [before, after] = t('ai.sourceFrom', { quotes: SLOT }).split(SLOT)
@@ -138,24 +189,26 @@ export default function AiDraftPanel({
               onClick={() => {
                 setText(sample.text)
                 setSourceText(null)
+                setLinkedSample(null)
+                setPreview(null)
               }}
             >
               {t('ai.samplePrefix', { label: t(sample.key) })}
             </button>
           ))}
         </div>
-        {showSources ? (
+        {showSources || preview !== null ? (
           // Same box size as the text field, so nothing moves when it is swapped in.
           <div
             ref={sourceBox}
             className="ai-source"
             role="region"
             aria-label={t('ai.sourceText')}
-            lang={JAPANESE_TEXT.test(sourceText ?? '') ? 'ja' : undefined}
+            lang={JAPANESE_TEXT.test(boxText) ? 'ja' : undefined}
             tabIndex={0}
             data-testid="ai-source"
           >
-            {sourceSegments(sourceText ?? '', sources).map((segment) =>
+            {sourceSegments(boxText, showSources ? sources : []).map((segment) =>
               segment.items.length === 0 ? (
                 <span key={segment.start}>{segment.text}</span>
               ) : (
@@ -195,7 +248,7 @@ export default function AiDraftPanel({
           <button
             type="button"
             className="btn btn-accent btn-lg"
-            disabled={loading || !text.trim()}
+            disabled={loading || !text.trim() || preview !== null}
             onClick={() => void run()}
           >
             {loading ? t('ai.running') : t('ai.run')}
@@ -234,7 +287,8 @@ export default function AiDraftPanel({
             </div>
           ) : applied ? (
             <div className="ai-result" role="status">
-              <strong>
+              {/* Focus target after a deep-linked draft (tabIndex -1: not in the Tab order). */}
+              <strong ref={resultTitle} className="ai-result-title" tabIndex={-1}>
                 {t('ai.filled', { count: applied.draft.items.length })}
                 {applied.mode === 'claude'
                   ? t('ai.byModel', { model: applied.model ?? '' })

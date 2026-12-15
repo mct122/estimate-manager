@@ -1,5 +1,5 @@
 {
-  "date": "2026-12-14T23:34:08.180Z",
+  "date": "2026-12-15T02:05:10.837Z",
   "browser": "158.0.8127.108",
   "results": [
     {
@@ -119,6 +119,14 @@
       "pass": true
     },
     {
+      "name": "deep link ?sample=english-request: focus on the result heading, no added layout shift, axe 0 [en]",
+      "pass": true
+    },
+    {
+      "name": "deep link ?sample=inquiry-email&lang=ja: focus on the result heading, no added layout shift, axe 0 [ja]",
+      "pass": true
+    },
+    {
       "name": "accessibility (axe, WCAG 2.1 AA): new form while drafting [en]",
       "pass": true
     },
@@ -130,21 +138,21 @@
   "metrics": {
     "estimates": 315,
     "listApiMs": {
-      "p50": 9,
-      "p95": 11,
-      "max": 13
+      "p50": 7,
+      "p95": 9,
+      "max": 10
     },
     "searchApiMs": {
-      "p50": 8,
-      "p95": 10
+      "p50": 6,
+      "p95": 8
     },
     "listPageRenderMs": {
-      "p50": 189,
-      "max": 198
+      "p50": 146,
+      "max": 152
     },
-    "pageChangeMs": 130,
-    "sortMs": 156,
-    "burst50Ms": 400,
+    "pageChangeMs": 110,
+    "sortMs": 121,
+    "burst50Ms": 387,
     "draftMotion": {
       "rows": 7,
       "timing": [
@@ -235,6 +243,22 @@
         150,
         150
       ]
+    },
+    "deepLink_en": {
+      "focused": "ai-result-title",
+      "inViewport": true,
+      "status": "status",
+      "lang": "en",
+      "shifts": 0.0019186253547668456,
+      "baseline": 0.0019323269526163739
+    },
+    "deepLink_ja": {
+      "focused": "ai-result-title",
+      "inViewport": true,
+      "status": "status",
+      "lang": "ja",
+      "shifts": 0.04853257204691569,
+      "baseline": 0.06000382138358222
     }
   },
   "a11y": [
@@ -305,6 +329,16 @@
     },
     {
       "page": "AI draft sources",
+      "lang": "ja",
+      "violations": []
+    },
+    {
+      "page": "deep link ?sample=english-request",
+      "lang": "en",
+      "violations": []
+    },
+    {
+      "page": "deep link ?sample=inquiry-email&lang=ja",
       "lang": "ja",
       "violations": []
     },

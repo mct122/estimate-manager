@@ -531,6 +531,54 @@ const percentile = (values, p) => {
     })
   }
 
+  // Deep link (?sample=<slug>): drafted on load with no input, so every layout shift counts.
+  const shiftsOn = async (url) => {
+    const ctx = await browser.newContext({ viewport: { width: 1280, height: 900 } })
+    const p = await ctx.newPage()
+    p.on('pageerror', (e) => pageErrors.push(e.message))
+    await p.addInitScript(() => {
+      window.__shifts = []
+      new PerformanceObserver((list) => {
+        for (const e of list.getEntries()) window.__shifts.push(e.value)
+      }).observe({ type: 'layout-shift', buffered: true })
+    })
+    await p.goto(base + url)
+    return { ctx, p, total: () => p.evaluate(() => window.__shifts.reduce((sum, v) => sum + v, 0)) }
+  }
+  for (const [lang, query] of [['en', '?sample=english-request'], ['ja', '?sample=inquiry-email&lang=ja']]) {
+    await test(`deep link ${query}: focus on the result heading, no added layout shift, axe 0 [${lang}]`, async () => {
+      // The page is static and English; Japanese is applied after load, which can move the form a
+      // little on any page. Measure that alone first, so the check is on what the deep link adds.
+      const plain = await shiftsOn('/estimates/new' + (lang === 'ja' ? '?lang=ja' : ''))
+      await plain.p.locator('.ai-badge').waitFor()
+      await plain.p.waitForTimeout(700)
+      const baseline = await plain.total()
+      await plain.ctx.close()
+      const { ctx, p, total } = await shiftsOn('/estimates/new' + query)
+      await p.locator('.ai-result').waitFor()
+      await p.waitForTimeout(700) // row animation and total count-up finish
+      const state = await p.evaluate(() => ({
+        focused: document.activeElement?.className,
+        inViewport: document.activeElement.getBoundingClientRect().top >= 0,
+        status: document.querySelector('.ai-result')?.getAttribute('role'),
+        lang: document.documentElement.lang,
+      }))
+      state.shifts = await total()
+      state.baseline = baseline
+      metrics['deepLink_' + lang] = state
+      assert.equal(state.focused, 'ai-result-title')
+      assert.ok(state.inViewport)
+      assert.equal(state.status, 'status', 'the draft is announced by the live region')
+      assert.equal(state.lang, lang)
+      if (lang === 'en') assert.ok(state.shifts < 0.01, `layout shift: ${state.shifts}`)
+      assert.ok(state.shifts - baseline < 0.01, `layout shift added by the deep link: ${state.shifts} vs ${baseline} without it`)
+      const { violations } = await new AxeBuilder({ page: p }).withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa']).analyze()
+      a11y.push({ page: 'deep link ' + query, lang, violations: violations.map((v) => ({ id: v.id, impact: v.impact, help: v.help, nodes: v.nodes.map((n) => ({ target: n.target.join(' '), summary: n.failureSummary })) })) })
+      assert.deepEqual(violations.map((v) => `${v.id} (${v.impact}): ${v.help} ${JSON.stringify(v.nodes.map((n) => [n.target.join(' '), n.failureSummary]))}`), [])
+      await ctx.close()
+    })
+  }
+
   await test('accessibility (axe, WCAG 2.1 AA): new form while drafting [en]', async () => {
     const { ctx, p } = await draftInContext('no-preference', 3000)
     await p.getByRole('button', { name: 'Draft line items', exact: true }).click()

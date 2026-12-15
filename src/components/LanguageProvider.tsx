@@ -7,6 +7,7 @@ import {
   LANG_STORAGE_KEY,
   formatYen,
   isLang,
+  langFromQuery,
   translate,
   type Lang,
   type MessageKey,
@@ -28,7 +29,18 @@ export function LanguageProvider({ children }: { children: React.ReactNode }) {
   const [lang, setLangState] = useState<Lang>(DEFAULT_LANG)
 
   // The choice is remembered in this browser only (no account needed).
+  // A shared link can name the language (?lang=ja); that wins and is remembered.
   useEffect(() => {
+    const linked = langFromQuery(window.location.search)
+    if (linked) {
+      setLangState(linked)
+      try {
+        window.localStorage.setItem(LANG_STORAGE_KEY, linked)
+      } catch {
+        // Ignore: the language still applies to this page view.
+      }
+      return
+    }
     try {
       const saved = window.localStorage.getItem(LANG_STORAGE_KEY)
       if (isLang(saved)) setLangState(saved)

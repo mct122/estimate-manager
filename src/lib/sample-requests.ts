@@ -1,8 +1,18 @@
 // Sample inputs so demo visitors can try the feature in one click.
 import type { MessageKey } from './i18n'
+import type { SampleSlug } from './sample-slugs'
 
-export const SAMPLE_REQUESTS: { key: MessageKey; label: string; text: string }[] = [
+export type SampleRequest = {
+  /** Stable, URL-friendly id for deep links: /estimates/new?sample=<slug>. */
+  slug: SampleSlug
+  key: MessageKey
+  label: string
+  text: string
+}
+
+export const SAMPLE_REQUESTS: SampleRequest[] = [
   {
+    slug: 'inquiry-email',
     key: 'ai.sample.email',
     label: '問い合わせメール',
     text: `件名: コーポレートサイトリニューアルのご相談
@@ -15,6 +25,7 @@ export const SAMPLE_REQUESTS: { key: MessageKey; label: string; text: string }[]
 3月末までに公開できると助かります。`,
   },
   {
+    slug: 'app-requirements',
     key: 'ai.sample.app',
     label: '業務アプリの要件',
     text: `社内の備品貸出を管理するWebアプリを作りたいです。
@@ -23,6 +34,7 @@ export const SAMPLE_REQUESTS: { key: MessageKey; label: string; text: string }[]
 AWSで動かしたいと考えています。`,
   },
   {
+    slug: 'english-request',
     key: 'ai.sample.english',
     label: 'English request',
     text: `Hi, this is Emma from Northwind Trading Inc.
@@ -30,3 +42,19 @@ We need a small e-commerce site with Stripe payment, an admin dashboard
 for orders, and a mobile-friendly design. About 8 pages.`,
   },
 ]
+
+/**
+ * The sample named by `?sample=<slug>` in a query string, or null when the
+ * parameter is missing, empty or unknown (the page then opens as usual).
+ */
+export function sampleFromQuery(search: string | URLSearchParams): SampleRequest | null {
+  const params = typeof search === 'string' ? new URLSearchParams(search) : search
+  const slug = params.get('sample')?.trim().toLowerCase()
+  if (!slug) return null
+  return SAMPLE_REQUESTS.find((sample) => sample.slug === slug) ?? null
+}
+
+/** The sample with this exact slug, or null. */
+export function sampleBySlug(slug: string): SampleRequest | null {
+  return SAMPLE_REQUESTS.find((sample) => sample.slug === slug) ?? null
+}
