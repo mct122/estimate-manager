@@ -58,10 +58,12 @@
   --shadow-lift: 0 2px 4px rgba(60, 40, 20, 0.05), 0 12px 32px rgba(60, 40, 20, 0.09);
   --focus: 0 0 0 3px rgba(181, 71, 27, 0.35);
 
-  /* Type: Plus Jakarta Sans for Latin, Noto Sans JP for Japanese (both self-hosted
-     by next/font, see app/layout.tsx), then system fonts while they load. */
-  --font-sans: var(--font-latin, 'Segoe UI'), var(--font-ja, 'Hiragino Sans'), system-ui, -apple-system,
-    'Segoe UI', 'Helvetica Neue', 'Hiragino Sans', 'Noto Sans JP', 'Noto Sans CJK JP', Meiryo, sans-serif;
+  /* Type: Plus Jakarta Sans for Latin (self-hosted by next/font, see app/layout.tsx) comes first,
+     so Latin letters and digits always use it. It has no Japanese glyphs, so Japanese text falls
+     through to the device's system fonts: Hiragino on Apple devices, Yu Gothic or Meiryo on
+     Windows, Noto Sans CJK JP on Android and Linux. No Japanese web font is downloaded. */
+  --font-sans: var(--font-latin, 'Segoe UI'), 'Hiragino Sans', 'Hiragino Kaku Gothic ProN', 'Yu Gothic UI',
+    'Yu Gothic', Meiryo, 'Noto Sans CJK JP', sans-serif;
   --space-1: 4px;
   --space-2: 8px;
   --space-3: 12px;
@@ -1685,6 +1687,12 @@ textarea:focus-visible {
   .summary,
   .pager {
     display: none !important;
+  }
+  :root {
+    /* On paper, Windows uses Yu Gothic rather than Yu Gothic UI: the UI face has narrow
+       proportional kana and a half-width middle dot, which look cramped on a formal estimate. */
+    --font-sans: var(--font-latin, 'Segoe UI'), 'Hiragino Sans', 'Hiragino Kaku Gothic ProN', 'Yu Gothic',
+      Meiryo, 'Noto Sans CJK JP', sans-serif;
   }
   body {
     background: #fff;

@@ -1,5 +1,5 @@
 {
-  "date": "2026-12-15T02:39:12.271Z",
+  "date": "2026-12-15T03:08:55.792Z",
   "browser": "159.0.4402.55",
   "results": [
     {
@@ -138,21 +138,21 @@
   "metrics": {
     "estimates": 315,
     "listApiMs": {
-      "p50": 6,
-      "p95": 7,
-      "max": 7
+      "p50": 3,
+      "p95": 5,
+      "max": 5
     },
     "searchApiMs": {
-      "p50": 5,
-      "p95": 6
+      "p50": 4,
+      "p95": 4
     },
     "listPageRenderMs": {
-      "p50": 106,
-      "max": 121
+      "p50": 74,
+      "max": 84
     },
-    "pageChangeMs": 61,
-    "sortMs": 77,
-    "burst50Ms": 242,
+    "pageChangeMs": 80,
+    "sortMs": 112,
+    "burst50Ms": 249,
     "draftMotion": {
       "rows": 7,
       "timing": [
@@ -227,7 +227,7 @@
           }
         ]
       ],
-      "early": "CA$1,826",
+      "early": "CA$1,823",
       "final": "CA$20,045",
       "shiftsWithoutInput": 0
     },
@@ -257,8 +257,8 @@
       "inViewport": true,
       "status": "status",
       "lang": "ja",
-      "shifts": 0.009871579551696779,
-      "baseline": 0.05709333837297227
+      "shifts": 0,
+      "baseline": 0.02621215712229411
     }
   },
   "a11y": [
