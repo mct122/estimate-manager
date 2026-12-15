@@ -1,21 +1,16 @@
 import type { Metadata } from 'next'
-import { Noto_Sans_JP, Plus_Jakarta_Sans } from 'next/font/google'
+import { Plus_Jakarta_Sans } from 'next/font/google'
 import { AppFooter, AppHeader, HtmlRoot, LanguageProvider } from '@/components/LanguageProvider'
 import './globals.css'
 
-// Fonts are downloaded at build time and served from this app (no request to Google at runtime).
-// Plus Jakarta Sans covers Latin text and is preloaded. Noto Sans JP is not preloaded: its CSS is
-// split into small unicode-range files, so a browser fetches only the slices for the Japanese
-// characters actually on screen, and nothing at all while the page is in English.
+// Plus Jakarta Sans is downloaded at build time and served from this app (no request to Google at
+// runtime); it covers Latin text and is preloaded. Japanese has no web font: its glyphs fall
+// through to the device's own Japanese fonts (see --font-sans in globals.css), so a Japanese page
+// downloads no extra font files and its text is not repainted when a font arrives.
 const latin = Plus_Jakarta_Sans({
   subsets: ['latin'],
   display: 'swap',
   variable: '--font-latin',
-})
-const japanese = Noto_Sans_JP({
-  preload: false,
-  display: 'swap',
-  variable: '--font-ja',
 })
 
 export const metadata: Metadata = {
@@ -29,7 +24,7 @@ export default function RootLayout({
   children: React.ReactNode
 }) {
   return (
-    <HtmlRoot className={`${latin.variable} ${japanese.variable}`}>
+    <HtmlRoot className={latin.variable}>
       <body>
         <LanguageProvider>
           <AppHeader />

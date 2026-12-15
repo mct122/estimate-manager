@@ -571,9 +571,9 @@ const percentile = (values, p) => {
       assert.equal(state.status, 'status', 'the draft is announced by the live region')
       assert.equal(state.lang, lang)
       // Both languages are prerendered in their own language, so there is no switch after load.
-      // Japanese keeps a small shift when the Noto Sans JP slices replace the system font (the
-      // font is not preloaded, by design; the same happens on every Japanese page).
-      assert.ok(state.shifts < (lang === 'en' ? 0.01 : 0.02), `layout shift: ${state.shifts}`)
+      // Japanese text uses the device's own fonts (no Japanese web font), so nothing is repainted
+      // when a font arrives; only the Latin web font swaps in, as on the English page.
+      assert.ok(state.shifts < 0.01, `layout shift: ${state.shifts}`)
       assert.ok(state.shifts - baseline < 0.01, `layout shift added by the deep link: ${state.shifts} vs ${baseline} without it`)
       const { violations } = await new AxeBuilder({ page: p }).withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa']).analyze()
       a11y.push({ page: 'deep link ' + query, lang, violations: violations.map((v) => ({ id: v.id, impact: v.impact, help: v.help, nodes: v.nodes.map((n) => ({ target: n.target.join(' '), summary: n.failureSummary })) })) })
