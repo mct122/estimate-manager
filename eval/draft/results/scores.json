@@ -1,0 +1,1378 @@
+{
+  "totals": {
+    "emails": 20,
+    "failed": 0,
+    "expected": 51,
+    "found": 41,
+    "missed": 10,
+    "drafted": 84,
+    "extra": 10,
+    "forbidden": 1,
+    "split": 11,
+    "emailsWithForbidden": 1,
+    "unitOk": 28,
+    "qtyScored": 41,
+    "qtyOk": 31,
+    "priceOk": 38
+  },
+  "byLanguage": {
+    "en": {
+      "emails": 10,
+      "failed": 0,
+      "expected": 27,
+      "found": 20,
+      "missed": 7,
+      "drafted": 46,
+      "extra": 6,
+      "forbidden": 0,
+      "split": 6,
+      "emailsWithForbidden": 0,
+      "unitOk": 13,
+      "qtyScored": 20,
+      "qtyOk": 15,
+      "priceOk": 20
+    },
+    "ja": {
+      "emails": 10,
+      "failed": 0,
+      "expected": 24,
+      "found": 21,
+      "missed": 3,
+      "drafted": 38,
+      "extra": 4,
+      "forbidden": 1,
+      "split": 5,
+      "emailsWithForbidden": 1,
+      "unitOk": 15,
+      "qtyScored": 21,
+      "qtyOk": 16,
+      "priceOk": 18
+    }
+  },
+  "emails": [
+    {
+      "id": "e01",
+      "lang": "en",
+      "currency": "CAD",
+      "ok": true,
+      "expected": 1,
+      "drafted": 4,
+      "found": 1,
+      "missed": [],
+      "unitOk": 1,
+      "qtyScored": 1,
+      "qtyOk": 1,
+      "priceOk": 1,
+      "rows": [
+        {
+          "description": "Design of 5 pages (Home, Menu, About, Catering, Contact) (人日)",
+          "kind": "matched"
+        },
+        {
+          "description": "Frontend development for 5 pages (人日)",
+          "kind": "split"
+        },
+        {
+          "description": "Backend development for 5 pages (人日)",
+          "kind": "split"
+        },
+        {
+          "description": "Testing of 5 pages (人日)",
+          "kind": "split"
+        }
+      ],
+      "extra": 0,
+      "forbidden": 0,
+      "items": [
+        {
+          "expected": "5 website pages",
+          "row": {
+            "description": "Design of 5 pages (Home, Menu, About, Catering, Contact) (人日)",
+            "quantity": 5,
+            "unit_price": 800
+          },
+          "unit": "day",
+          "unitOk": true,
+          "qtyOk": true,
+          "priceOk": true
+        }
+      ]
+    },
+    {
+      "id": "e02",
+      "lang": "en",
+      "currency": "CAD",
+      "ok": true,
+      "expected": 4,
+      "drafted": 4,
+      "found": 4,
+      "missed": [],
+      "unitOk": 3,
+      "qtyScored": 4,
+      "qtyOk": 2,
+      "priceOk": 4,
+      "rows": [
+        {
+          "description": "Online booking page embedding existing scheduling tool (frontend development)",
+          "kind": "matched"
+        },
+        {
+          "description": "Writing 4 blog articles per month for 6 months",
+          "kind": "matched"
+        },
+        {
+          "description": "Migrating 40 existing FAQ entries from the old site to the new one (content migration)",
+          "kind": "matched"
+        },
+        {
+          "description": "Setting up website analytics with a monthly traffic dashboard (backend setup and frontend development)",
+          "kind": "matched"
+        }
+      ],
+      "extra": 0,
+      "forbidden": 0,
+      "items": [
+        {
+          "expected": "booking page embed + styling",
+          "row": {
+            "description": "Online booking page embedding existing scheduling tool (frontend development)",
+            "quantity": 5,
+            "unit_price": 800
+          },
+          "unit": "page",
+          "unitOk": true,
+          "qtyOk": false,
+          "priceOk": true
+        },
+        {
+          "expected": "blog articles, 4/month for 6 months",
+          "row": {
+            "description": "Writing 4 blog articles per month for 6 months",
+            "quantity": 24,
+            "unit_price": 800
+          },
+          "unit": "month",
+          "unitOk": true,
+          "qtyOk": false,
+          "priceOk": true
+        },
+        {
+          "expected": "migrate 40 FAQ entries",
+          "row": {
+            "description": "Migrating 40 existing FAQ entries from the old site to the new one (content migration)",
+            "quantity": 40,
+            "unit_price": 25
+          },
+          "unit": "unit",
+          "unitOk": true,
+          "qtyOk": true,
+          "priceOk": true
+        },
+        {
+          "expected": "analytics setup + monthly dashboard",
+          "row": {
+            "description": "Setting up website analytics with a monthly traffic dashboard (backend setup and frontend development)",
+            "quantity": 3,
+            "unit_price": 800
+          },
+          "unit": "month",
+          "unitOk": false,
+          "qtyOk": true,
+          "priceOk": true
+        }
+      ]
+    },
+    {
+      "id": "e03",
+      "lang": "en",
+      "currency": "CAD",
+      "ok": true,
+      "expected": 2,
+      "drafted": 5,
+      "found": 2,
+      "missed": [],
+      "unitOk": 2,
+      "qtyScored": 2,
+      "qtyOk": 2,
+      "priceOk": 2,
+      "rows": [
+        {
+          "description": "Backend Performance Optimization (Person-days)",
+          "kind": "matched"
+        },
+        {
+          "description": "Mobile Checkout Bug Fixes (Person-days)",
+          "kind": "matched"
+        },
+        {
+          "description": "Redesign of Product Page Template (Person-days)",
+          "kind": "optional"
+        },
+        {
+          "description": "Testing and Quality Assurance (Person-days)",
+          "kind": "optional"
+        },
+        {
+          "description": "Project Management (Person-days)",
+          "kind": "optional"
+        }
+      ],
+      "extra": 0,
+      "forbidden": 0,
+      "items": [
+        {
+          "expected": "store speed investigation / fix",
+          "row": {
+            "description": "Backend Performance Optimization (Person-days)",
+            "quantity": 5,
+            "unit_price": 800
+          },
+          "unit": "day",
+          "unitOk": true,
+          "qtyOk": true,
+          "priceOk": true
+        },
+        {
+          "expected": "mobile checkout bug fix",
+          "row": {
+            "description": "Mobile Checkout Bug Fixes (Person-days)",
+            "quantity": 3,
+            "unit_price": 800
+          },
+          "unit": "day",
+          "unitOk": true,
+          "qtyOk": true,
+          "priceOk": true
+        }
+      ]
+    },
+    {
+      "id": "e04",
+      "lang": "en",
+      "currency": "CAD",
+      "ok": true,
+      "expected": 3,
+      "drafted": 9,
+      "found": 3,
+      "missed": [],
+      "unitOk": 2,
+      "qtyScored": 3,
+      "qtyOk": 3,
+      "priceOk": 3,
+      "rows": [
+        {
+          "description": "Research and Planning (Weeks)",
+          "kind": "matched"
+        },
+        {
+          "description": "Backend Development (Person-Days)",
+          "kind": "matched"
+        },
+        {
+          "description": "Frontend Development (Person-Days)",
+          "kind": "split"
+        },
+        {
+          "description": "Database Design and Setup (Person-Days)",
+          "kind": "matched"
+        },
+        {
+          "description": "API Development (Person-Days)",
+          "kind": "split"
+        },
+        {
+          "description": "User Interface Design (Person-Days)",
+          "kind": "split"
+        },
+        {
+          "description": "Testing and Quality Assurance (Person-Days)",
+          "kind": "optional"
+        },
+        {
+          "description": "Project Management (Person-Days)",
+          "kind": "optional"
+        },
+        {
+          "description": "Maintenance and Support (Months)",
+          "kind": "optional"
+        }
+      ],
+      "extra": 0,
+      "forbidden": 0,
+      "items": [
+        {
+          "expected": "discovery / platform decision",
+          "row": {
+            "description": "Research and Planning (Weeks)",
+            "quantity": 2,
+            "unit_price": 800
+          },
+          "unit": null,
+          "unitOk": false,
+          "qtyOk": true,
+          "priceOk": true
+        },
+        {
+          "expected": "UI / UX design",
+          "row": {
+            "description": "Database Design and Setup (Person-Days)",
+            "quantity": 5,
+            "unit_price": 800
+          },
+          "unit": "day",
+          "unitOk": true,
+          "qtyOk": true,
+          "priceOk": true
+        },
+        {
+          "expected": "app development",
+          "row": {
+            "description": "Backend Development (Person-Days)",
+            "quantity": 10,
+            "unit_price": 800
+          },
+          "unit": "day",
+          "unitOk": true,
+          "qtyOk": true,
+          "priceOk": true
+        }
+      ]
+    },
+    {
+      "id": "e05",
+      "lang": "en",
+      "currency": "CAD",
+      "ok": true,
+      "expected": 2,
+      "drafted": 1,
+      "found": 1,
+      "missed": [
+        "content changes, 3 h/month"
+      ],
+      "unitOk": 0,
+      "qtyScored": 1,
+      "qtyOk": 1,
+      "priceOk": 1,
+      "rows": [
+        {
+          "description": "Monthly WordPress site maintenance (15 pages) (人日)",
+          "kind": "matched"
+        }
+      ],
+      "extra": 0,
+      "forbidden": 0,
+      "items": [
+        {
+          "expected": "monthly maintenance x 12",
+          "row": {
+            "description": "Monthly WordPress site maintenance (15 pages) (人日)",
+            "quantity": 12,
+            "unit_price": 800
+          },
+          "unit": "day",
+          "unitOk": false,
+          "qtyOk": true,
+          "priceOk": true
+        },
+        {
+          "expected": "content changes, 3 h/month",
+          "row": null,
+          "unit": null,
+          "unitOk": null,
+          "qtyOk": null,
+          "priceOk": null
+        }
+      ]
+    },
+    {
+      "id": "e06",
+      "lang": "en",
+      "currency": "CAD",
+      "ok": true,
+      "expected": 6,
+      "drafted": 10,
+      "found": 5,
+      "missed": [
+        "import ~200 products"
+      ],
+      "unitOk": 3,
+      "qtyScored": 5,
+      "qtyOk": 2,
+      "priceOk": 5,
+      "rows": [
+        {
+          "description": "Design of product listing and detail pages (screens)",
+          "kind": "matched"
+        },
+        {
+          "description": "Design of cart and checkout pages (screens)",
+          "kind": "matched"
+        },
+        {
+          "description": "Design of customer account pages (screens)",
+          "kind": "matched"
+        },
+        {
+          "description": "Design of admin area (screens)",
+          "kind": "matched"
+        },
+        {
+          "description": "Frontend development (person-days)",
+          "kind": "optional"
+        },
+        {
+          "description": "Backend/API development (person-days)",
+          "kind": "optional"
+        },
+        {
+          "description": "Integration of payment gateway (person-days)",
+          "kind": "matched"
+        },
+        {
+          "description": "Testing (person-days)",
+          "kind": "optional"
+        },
+        {
+          "description": "Project management (person-months)",
+          "kind": "optional"
+        },
+        {
+          "description": "Maintenance for 3 months (person-months)",
+          "kind": "extra"
+        }
+      ],
+      "extra": 1,
+      "forbidden": 0,
+      "items": [
+        {
+          "expected": "site UI design",
+          "row": {
+            "description": "Design of cart and checkout pages (screens)",
+            "quantity": 3,
+            "unit_price": 800
+          },
+          "unit": "screen",
+          "unitOk": true,
+          "qtyOk": false,
+          "priceOk": true
+        },
+        {
+          "expected": "import ~200 products",
+          "row": null,
+          "unit": null,
+          "unitOk": null,
+          "qtyOk": null,
+          "priceOk": null
+        },
+        {
+          "expected": "product listing + detail",
+          "row": {
+            "description": "Design of product listing and detail pages (screens)",
+            "quantity": 5,
+            "unit_price": 800
+          },
+          "unit": "screen",
+          "unitOk": true,
+          "qtyOk": false,
+          "priceOk": true
+        },
+        {
+          "expected": "cart + checkout + payments",
+          "row": {
+            "description": "Integration of payment gateway (person-days)",
+            "quantity": 5,
+            "unit_price": 800
+          },
+          "unit": "day",
+          "unitOk": true,
+          "qtyOk": true,
+          "priceOk": true
+        },
+        {
+          "expected": "customer accounts",
+          "row": {
+            "description": "Design of customer account pages (screens)",
+            "quantity": 4,
+            "unit_price": 800
+          },
+          "unit": "screen",
+          "unitOk": false,
+          "qtyOk": true,
+          "priceOk": true
+        },
+        {
+          "expected": "admin: orders + stock",
+          "row": {
+            "description": "Design of admin area (screens)",
+            "quantity": 2,
+            "unit_price": 800
+          },
+          "unit": "screen",
+          "unitOk": false,
+          "qtyOk": false,
+          "priceOk": true
+        }
+      ]
+    },
+    {
+      "id": "e07",
+      "lang": "en",
+      "currency": "CAD",
+      "ok": true,
+      "expected": 2,
+      "drafted": 4,
+      "found": 0,
+      "missed": [
+        "landing page (1 page)",
+        "email signup form"
+      ],
+      "unitOk": 0,
+      "qtyScored": 0,
+      "qtyOk": 0,
+      "priceOk": 0,
+      "rows": [
+        {
+          "description": "Frontend development (person-days)",
+          "kind": "extra"
+        },
+        {
+          "description": "Backend development (person-days)",
+          "kind": "extra"
+        },
+        {
+          "description": "Testing (person-days)",
+          "kind": "optional"
+        },
+        {
+          "description": "Project management (person-days)",
+          "kind": "optional"
+        }
+      ],
+      "extra": 2,
+      "forbidden": 0,
+      "items": [
+        {
+          "expected": "landing page (1 page)",
+          "row": null,
+          "unit": null,
+          "unitOk": null,
+          "qtyOk": null,
+          "priceOk": null
+        },
+        {
+          "expected": "email signup form",
+          "row": null,
+          "unit": null,
+          "unitOk": null,
+          "qtyOk": null,
+          "priceOk": null
+        }
+      ]
+    },
+    {
+      "id": "e08",
+      "lang": "en",
+      "currency": "CAD",
+      "ok": true,
+      "expected": 3,
+      "drafted": 3,
+      "found": 3,
+      "missed": [],
+      "unitOk": 1,
+      "qtyScored": 3,
+      "qtyOk": 3,
+      "priceOk": 3,
+      "rows": [
+        {
+          "description": "Setting up the website for two languages (English and French)",
+          "kind": "matched"
+        },
+        {
+          "description": "Building French versions of 12 pages from translated text",
+          "kind": "matched"
+        },
+        {
+          "description": "Implementing a language switcher in the header",
+          "kind": "matched"
+        }
+      ],
+      "extra": 0,
+      "forbidden": 0,
+      "items": [
+        {
+          "expected": "bilingual setup (i18n)",
+          "row": {
+            "description": "Setting up the website for two languages (English and French)",
+            "quantity": 2,
+            "unit_price": 800
+          },
+          "unit": null,
+          "unitOk": false,
+          "qtyOk": true,
+          "priceOk": true
+        },
+        {
+          "expected": "French versions of 12 pages",
+          "row": {
+            "description": "Building French versions of 12 pages from translated text",
+            "quantity": 12,
+            "unit_price": 800
+          },
+          "unit": "page",
+          "unitOk": true,
+          "qtyOk": true,
+          "priceOk": true
+        },
+        {
+          "expected": "language switcher",
+          "row": {
+            "description": "Implementing a language switcher in the header",
+            "quantity": 1,
+            "unit_price": 400
+          },
+          "unit": null,
+          "unitOk": false,
+          "qtyOk": true,
+          "priceOk": true
+        }
+      ]
+    },
+    {
+      "id": "e09",
+      "lang": "en",
+      "currency": "JPY",
+      "ok": true,
+      "expected": 3,
+      "drafted": 5,
+      "found": 0,
+      "missed": [
+        "8 tour pages (English)",
+        "inquiry form",
+        "admin screen for tour prices"
+      ],
+      "unitOk": 0,
+      "qtyScored": 0,
+      "qtyOk": 0,
+      "priceOk": 0,
+      "rows": [
+        {
+          "description": "フロントエンド開発（人日）",
+          "kind": "extra"
+        },
+        {
+          "description": "フォーム開発（人日）",
+          "kind": "extra"
+        },
+        {
+          "description": "バックエンド開発（人日）",
+          "kind": "extra"
+        },
+        {
+          "description": "テスト（人日）",
+          "kind": "optional"
+        },
+        {
+          "description": "プロジェクト管理（人日）",
+          "kind": "optional"
+        }
+      ],
+      "extra": 3,
+      "forbidden": 0,
+      "items": [
+        {
+          "expected": "8 tour pages (English)",
+          "row": null,
+          "unit": null,
+          "unitOk": null,
+          "qtyOk": null,
+          "priceOk": null
+        },
+        {
+          "expected": "inquiry form",
+          "row": null,
+          "unit": null,
+          "unitOk": null,
+          "qtyOk": null,
+          "priceOk": null
+        },
+        {
+          "expected": "admin screen for tour prices",
+          "row": null,
+          "unit": null,
+          "unitOk": null,
+          "qtyOk": null,
+          "priceOk": null
+        }
+      ]
+    },
+    {
+      "id": "e10",
+      "lang": "en",
+      "currency": "JPY",
+      "ok": true,
+      "expected": 1,
+      "drafted": 1,
+      "found": 1,
+      "missed": [],
+      "unitOk": 1,
+      "qtyScored": 1,
+      "qtyOk": 1,
+      "priceOk": 1,
+      "rows": [
+        {
+          "description": "Frontend Bug Fixes (人日)",
+          "kind": "matched"
+        }
+      ],
+      "extra": 0,
+      "forbidden": 0,
+      "items": [
+        {
+          "expected": "layout bug fixes, ~20 hours",
+          "row": {
+            "description": "Frontend Bug Fixes (人日)",
+            "quantity": 2,
+            "unit_price": 70000
+          },
+          "unit": "day",
+          "unitOk": true,
+          "qtyOk": true,
+          "priceOk": true
+        }
+      ]
+    },
+    {
+      "id": "j01",
+      "lang": "ja",
+      "currency": "JPY",
+      "ok": true,
+      "expected": 1,
+      "drafted": 5,
+      "found": 1,
+      "missed": [],
+      "unitOk": 1,
+      "qtyScored": 1,
+      "qtyOk": 1,
+      "priceOk": 1,
+      "rows": [
+        {
+          "description": "コンテンツ作成（ページ）",
+          "kind": "matched"
+        },
+        {
+          "description": "フロントエンド開発（人日）",
+          "kind": "extra"
+        },
+        {
+          "description": "レスポンシブデザイン適用",
+          "kind": "optional"
+        },
+        {
+          "description": "テスト（人日）",
+          "kind": "optional"
+        },
+        {
+          "description": "保守・メンテナンス（月）",
+          "kind": "extra"
+        }
+      ],
+      "extra": 2,
+      "forbidden": 0,
+      "items": [
+        {
+          "expected": "会社概要サイト 5ページ程度",
+          "row": {
+            "description": "コンテンツ作成（ページ）",
+            "quantity": 5,
+            "unit_price": 50000
+          },
+          "unit": "page",
+          "unitOk": true,
+          "qtyOk": true,
+          "priceOk": true
+        }
+      ]
+    },
+    {
+      "id": "j02",
+      "lang": "ja",
+      "currency": "JPY",
+      "ok": true,
+      "expected": 4,
+      "drafted": 4,
+      "found": 2,
+      "missed": [
+        "LPデザイン 1ページ",
+        "LPコーディング 1ページ"
+      ],
+      "unitOk": 2,
+      "qtyScored": 2,
+      "qtyOk": 2,
+      "priceOk": 2,
+      "rows": [
+        {
+          "description": "トップページデザイン（ページ）",
+          "kind": "extra"
+        },
+        {
+          "description": "トップページコーディング（人日）",
+          "kind": "extra"
+        },
+        {
+          "description": "バナー制作（枚）",
+          "kind": "matched"
+        },
+        {
+          "description": "Instagram投稿用画像制作（枚）",
+          "kind": "matched"
+        }
+      ],
+      "extra": 2,
+      "forbidden": 0,
+      "items": [
+        {
+          "expected": "LPデザイン 1ページ",
+          "row": null,
+          "unit": null,
+          "unitOk": null,
+          "qtyOk": null,
+          "priceOk": null
+        },
+        {
+          "expected": "LPコーディング 1ページ",
+          "row": null,
+          "unit": null,
+          "unitOk": null,
+          "qtyOk": null,
+          "priceOk": null
+        },
+        {
+          "expected": "バナー 3種類",
+          "row": {
+            "description": "バナー制作（枚）",
+            "quantity": 3,
+            "unit_price": 30000
+          },
+          "unit": "unit",
+          "unitOk": true,
+          "qtyOk": true,
+          "priceOk": true
+        },
+        {
+          "expected": "Instagram用画像 10枚",
+          "row": {
+            "description": "Instagram投稿用画像制作（枚）",
+            "quantity": 10,
+            "unit_price": 20000
+          },
+          "unit": "unit",
+          "unitOk": true,
+          "qtyOk": true,
+          "priceOk": true
+        }
+      ]
+    },
+    {
+      "id": "j03",
+      "lang": "ja",
+      "currency": "JPY",
+      "ok": true,
+      "expected": 2,
+      "drafted": 4,
+      "found": 2,
+      "missed": [],
+      "unitOk": 0,
+      "qtyScored": 2,
+      "qtyOk": 0,
+      "priceOk": 1,
+      "rows": [
+        {
+          "description": "月1回のプラグイン更新（人日）",
+          "kind": "matched"
+        },
+        {
+          "description": "月1回のバックアップ作成（人日）",
+          "kind": "split"
+        },
+        {
+          "description": "月2時間程度の軽微な修正（人日）",
+          "kind": "matched"
+        },
+        {
+          "description": "保守期間（ヶ月）",
+          "kind": "split"
+        }
+      ],
+      "extra": 0,
+      "forbidden": 0,
+      "items": [
+        {
+          "expected": "保守 12ヶ月（更新・バックアップ）",
+          "row": {
+            "description": "月1回のプラグイン更新（人日）",
+            "quantity": 1,
+            "unit_price": 50000
+          },
+          "unit": "day",
+          "unitOk": false,
+          "qtyOk": false,
+          "priceOk": true
+        },
+        {
+          "expected": "軽微な修正 月2時間",
+          "row": {
+            "description": "月2時間程度の軽微な修正（人日）",
+            "quantity": 1,
+            "unit_price": 50000
+          },
+          "unit": "day",
+          "unitOk": false,
+          "qtyOk": false,
+          "priceOk": false
+        }
+      ]
+    },
+    {
+      "id": "j04",
+      "lang": "ja",
+      "currency": "JPY",
+      "ok": true,
+      "expected": 1,
+      "drafted": 1,
+      "found": 1,
+      "missed": [],
+      "unitOk": 1,
+      "qtyScored": 1,
+      "qtyOk": 1,
+      "priceOk": 1,
+      "rows": [
+        {
+          "description": "サービス開発相談（人日）",
+          "kind": "matched"
+        }
+      ],
+      "extra": 0,
+      "forbidden": 0,
+      "items": [
+        {
+          "expected": "相談・要件定義",
+          "row": {
+            "description": "サービス開発相談（人日）",
+            "quantity": 2,
+            "unit_price": 70000
+          },
+          "unit": "day",
+          "unitOk": true,
+          "qtyOk": true,
+          "priceOk": true
+        }
+      ]
+    },
+    {
+      "id": "j05",
+      "lang": "ja",
+      "currency": "JPY",
+      "ok": true,
+      "expected": 3,
+      "drafted": 3,
+      "found": 3,
+      "missed": [],
+      "unitOk": 2,
+      "qtyScored": 3,
+      "qtyOk": 3,
+      "priceOk": 3,
+      "rows": [
+        {
+          "description": "カートエラー修正（フロントエンド開発（人日））",
+          "kind": "matched"
+        },
+        {
+          "description": "商品ページ画像修正（フロントエンド開発（人日））",
+          "kind": "matched"
+        },
+        {
+          "description": "セール用バナー作成（デザイン）",
+          "kind": "matched"
+        }
+      ],
+      "extra": 0,
+      "forbidden": 0,
+      "items": [
+        {
+          "expected": "カートのエラー調査・修正",
+          "row": {
+            "description": "カートエラー修正（フロントエンド開発（人日））",
+            "quantity": 2,
+            "unit_price": 70000
+          },
+          "unit": "day",
+          "unitOk": true,
+          "qtyOk": true,
+          "priceOk": true
+        },
+        {
+          "expected": "商品ページの画像崩れ修正",
+          "row": {
+            "description": "商品ページ画像修正（フロントエンド開発（人日））",
+            "quantity": 1,
+            "unit_price": 70000
+          },
+          "unit": "day",
+          "unitOk": true,
+          "qtyOk": true,
+          "priceOk": true
+        },
+        {
+          "expected": "セール用バナー 2枚",
+          "row": {
+            "description": "セール用バナー作成（デザイン）",
+            "quantity": 2,
+            "unit_price": 50000
+          },
+          "unit": null,
+          "unitOk": false,
+          "qtyOk": true,
+          "priceOk": true
+        }
+      ]
+    },
+    {
+      "id": "j06",
+      "lang": "ja",
+      "currency": "CAD",
+      "ok": true,
+      "expected": 2,
+      "drafted": 6,
+      "found": 2,
+      "missed": [],
+      "unitOk": 1,
+      "qtyScored": 2,
+      "qtyOk": 1,
+      "priceOk": 1,
+      "rows": [
+        {
+          "description": "トップページ制作（スクリーン）",
+          "kind": "matched"
+        },
+        {
+          "description": "メニューページ制作（スクリーン）",
+          "kind": "split"
+        },
+        {
+          "description": "アクセスページ制作（スクリーン）",
+          "kind": "split"
+        },
+        {
+          "description": "予約ページ制作（外部リンクのみ）",
+          "kind": "split"
+        },
+        {
+          "description": "英語と日本語の翻訳",
+          "kind": "matched"
+        },
+        {
+          "description": "プロジェクト管理",
+          "kind": "optional"
+        }
+      ],
+      "extra": 0,
+      "forbidden": 0,
+      "items": [
+        {
+          "expected": "メニューサイト 3ページ",
+          "row": {
+            "description": "トップページ制作（スクリーン）",
+            "quantity": 1,
+            "unit_price": 800
+          },
+          "unit": "page",
+          "unitOk": true,
+          "qtyOk": false,
+          "priceOk": true
+        },
+        {
+          "expected": "英語・日本語の2言語対応",
+          "row": {
+            "description": "英語と日本語の翻訳",
+            "quantity": 1,
+            "unit_price": 0
+          },
+          "unit": null,
+          "unitOk": false,
+          "qtyOk": true,
+          "priceOk": false
+        }
+      ]
+    },
+    {
+      "id": "j07",
+      "lang": "ja",
+      "currency": "JPY",
+      "ok": true,
+      "expected": 3,
+      "drafted": 5,
+      "found": 2,
+      "missed": [
+        "Excelデータ移行 約3,000件"
+      ],
+      "unitOk": 2,
+      "qtyScored": 2,
+      "qtyOk": 2,
+      "priceOk": 2,
+      "rows": [
+        {
+          "description": "フロントエンド開発（人日）",
+          "kind": "matched"
+        },
+        {
+          "description": "バックエンド開発（人日）",
+          "kind": "optional"
+        },
+        {
+          "description": "CSV出力機能開発（人日）",
+          "kind": "matched"
+        },
+        {
+          "description": "テスト（人日）",
+          "kind": "optional"
+        },
+        {
+          "description": "プロジェクト管理（人日）",
+          "kind": "optional"
+        }
+      ],
+      "extra": 0,
+      "forbidden": 0,
+      "items": [
+        {
+          "expected": "画面開発 8画面",
+          "row": {
+            "description": "フロントエンド開発（人日）",
+            "quantity": 10,
+            "unit_price": 70000
+          },
+          "unit": "day",
+          "unitOk": true,
+          "qtyOk": true,
+          "priceOk": true
+        },
+        {
+          "expected": "Excelデータ移行 約3,000件",
+          "row": null,
+          "unit": null,
+          "unitOk": null,
+          "qtyOk": null,
+          "priceOk": null
+        },
+        {
+          "expected": "CSV出力",
+          "row": {
+            "description": "CSV出力機能開発（人日）",
+            "quantity": 3,
+            "unit_price": 70000
+          },
+          "unit": "day",
+          "unitOk": true,
+          "qtyOk": true,
+          "priceOk": true
+        }
+      ]
+    },
+    {
+      "id": "j08",
+      "lang": "ja",
+      "currency": "JPY",
+      "ok": true,
+      "expected": 2,
+      "drafted": 2,
+      "found": 2,
+      "missed": [],
+      "unitOk": 1,
+      "qtyScored": 2,
+      "qtyOk": 1,
+      "priceOk": 2,
+      "rows": [
+        {
+          "description": "ロゴデザイン案作成（3案）",
+          "kind": "matched"
+        },
+        {
+          "description": "選択されたデザインブラッシュアップ",
+          "kind": "matched"
+        }
+      ],
+      "extra": 0,
+      "forbidden": 0,
+      "items": [
+        {
+          "expected": "ロゴ 3案提案",
+          "row": {
+            "description": "ロゴデザイン案作成（3案）",
+            "quantity": 3,
+            "unit_price": 50000
+          },
+          "unit": "unit",
+          "unitOk": true,
+          "qtyOk": true,
+          "priceOk": true
+        },
+        {
+          "expected": "1案のブラッシュアップ",
+          "row": {
+            "description": "選択されたデザインブラッシュアップ",
+            "quantity": 2,
+            "unit_price": 50000
+          },
+          "unit": null,
+          "unitOk": false,
+          "qtyOk": false,
+          "priceOk": true
+        }
+      ]
+    },
+    {
+      "id": "j09",
+      "lang": "ja",
+      "currency": "CAD",
+      "ok": true,
+      "expected": 3,
+      "drafted": 3,
+      "found": 3,
+      "missed": [],
+      "unitOk": 2,
+      "qtyScored": 3,
+      "qtyOk": 3,
+      "priceOk": 2,
+      "rows": [
+        {
+          "description": "クラウドサーバー移行（人日）",
+          "kind": "matched"
+        },
+        {
+          "description": "SSL設定（人日）",
+          "kind": "matched"
+        },
+        {
+          "description": "保守（人月）",
+          "kind": "matched"
+        }
+      ],
+      "extra": 0,
+      "forbidden": 0,
+      "items": [
+        {
+          "expected": "サーバー移行",
+          "row": {
+            "description": "クラウドサーバー移行（人日）",
+            "quantity": 5,
+            "unit_price": 800
+          },
+          "unit": "day",
+          "unitOk": true,
+          "qtyOk": true,
+          "priceOk": true
+        },
+        {
+          "expected": "SSL設定",
+          "row": {
+            "description": "SSL設定（人日）",
+            "quantity": 2,
+            "unit_price": 800
+          },
+          "unit": "day",
+          "unitOk": true,
+          "qtyOk": true,
+          "priceOk": true
+        },
+        {
+          "expected": "移行後保守 6ヶ月",
+          "row": {
+            "description": "保守（人月）",
+            "quantity": 6,
+            "unit_price": 2400
+          },
+          "unit": null,
+          "unitOk": false,
+          "qtyOk": true,
+          "priceOk": false
+        }
+      ]
+    },
+    {
+      "id": "j10",
+      "lang": "ja",
+      "currency": "JPY",
+      "ok": true,
+      "expected": 3,
+      "drafted": 5,
+      "found": 3,
+      "missed": [],
+      "unitOk": 3,
+      "qtyScored": 3,
+      "qtyOk": 2,
+      "priceOk": 3,
+      "rows": [
+        {
+          "description": "物件検索ページの開発（人日）",
+          "kind": "matched"
+        },
+        {
+          "description": "物件詳細ページテンプレートの作成（ページ）",
+          "kind": "matched"
+        },
+        {
+          "description": "問い合わせフォームの作成（人日）",
+          "kind": "matched"
+        },
+        {
+          "description": "物件データ入力の支援（人日）",
+          "kind": "forbidden"
+        },
+        {
+          "description": "既存デザインの適用（人日）",
+          "kind": "optional"
+        }
+      ],
+      "extra": 0,
+      "forbidden": 1,
+      "items": [
+        {
+          "expected": "物件検索ページ（絞り込み）",
+          "row": {
+            "description": "物件検索ページの開発（人日）",
+            "quantity": 5,
+            "unit_price": 70000
+          },
+          "unit": "day",
+          "unitOk": true,
+          "qtyOk": true,
+          "priceOk": true
+        },
+        {
+          "expected": "物件詳細テンプレート",
+          "row": {
+            "description": "物件詳細ページテンプレートの作成（ページ）",
+            "quantity": 10,
+            "unit_price": 50000
+          },
+          "unit": "page",
+          "unitOk": true,
+          "qtyOk": false,
+          "priceOk": true
+        },
+        {
+          "expected": "問い合わせフォーム",
+          "row": {
+            "description": "問い合わせフォームの作成（人日）",
+            "quantity": 2,
+            "unit_price": 70000
+          },
+          "unit": "day",
+          "unitOk": true,
+          "qtyOk": true,
+          "priceOk": true
+        }
+      ]
+    }
+  ]
+}

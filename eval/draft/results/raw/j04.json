@@ -1,0 +1,25 @@
+{
+  "id": "j04",
+  "ok": true,
+  "model": "qwen2.5:7b-instruct",
+  "draft": {
+    "title": "サービス開発相談",
+    "client_name": "",
+    "items": [
+      {
+        "description": "サービス開発相談（人日）",
+        "quantity": 2,
+        "unit_price": 70000
+      }
+    ],
+    "assumptions": [
+      "具体的なサービス内容や規模は未定",
+      "予算は未定",
+      "相談時間は2人日程度"
+    ]
+  },
+  "seconds": 24.2,
+  "lang": "ja",
+  "currency": "JPY",
+  "modelOutput": "{\n  \"title\": \"サービス開発相談\",\n  \"client_name\": \"\",\n  \"items\": [\n    {\n      \"description\": \"サービス開発相談（人日）\",\n      \"quantity\": 2,\n      \"unit_price\": 70000,\n      \"source_quotes\": []\n    }\n  ],\n  \"assumptions\": [\n    \"具体的なサービス内容や規模は未定\",\n    \"予算は未定\",\n    \"相談時間は2人日程度\"\n  ]\n}"
+}

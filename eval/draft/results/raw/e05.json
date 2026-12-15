@@ -1,0 +1,25 @@
+{
+  "id": "e05",
+  "ok": true,
+  "model": "qwen2.5:7b-instruct",
+  "draft": {
+    "title": "Monthly Maintenance for Harbourline Accounting WordPress Site",
+    "client_name": "Harbourline Accounting",
+    "items": [
+      {
+        "description": "Monthly WordPress site maintenance (15 pages) (人日)",
+        "quantity": 12,
+        "unit_price": 800
+      }
+    ],
+    "assumptions": [
+      "The WordPress site has 15 pages.",
+      "Maintenance includes plugin and core updates, weekly backups, and up to 3 hours of small content changes per month.",
+      "The project duration is 12 months."
+    ]
+  },
+  "seconds": 35.1,
+  "lang": "en",
+  "currency": "CAD",
+  "modelOutput": "{\n  \"title\": \"Monthly Maintenance for Harbourline Accounting WordPress Site\",\n  \"client_name\": \"Harbourline Accounting\",\n  \"items\": [\n    {\n      \"description\": \"Monthly WordPress site maintenance (15 pages) (人日)\",\n      \"quantity\": 12,\n      \"unit_price\": 800,\n      \"source_quotes\": [\"plugin and core updates\", \"weekly backups\", \"3 hours of small content changes per month\"]\n    }\n  ],\n  \"assumptions\": [\n    \"The WordPress site has 15 pages.\",\n    \"Maintenance includes plugin and core updates, weekly backups, and up to 3 hours of small content changes per month.\",\n    \"The project duration is 12 months.\"\n  ]\n}"
+}

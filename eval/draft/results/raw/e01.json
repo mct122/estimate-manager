@@ -1,0 +1,39 @@
+{
+  "id": "e01",
+  "ok": true,
+  "model": "qwen2.5:7b-instruct",
+  "draft": {
+    "title": "Website Development for Maple Lane Bakery",
+    "client_name": "Maple Lane Bakery",
+    "items": [
+      {
+        "description": "Design of 5 pages (Home, Menu, About, Catering, Contact) (人日)",
+        "quantity": 5,
+        "unit_price": 800
+      },
+      {
+        "description": "Frontend development for 5 pages (人日)",
+        "quantity": 10,
+        "unit_price": 800
+      },
+      {
+        "description": "Backend development for 5 pages (人日)",
+        "quantity": 5,
+        "unit_price": 800
+      },
+      {
+        "description": "Testing of 5 pages (人日)",
+        "quantity": 5,
+        "unit_price": 800
+      }
+    ],
+    "assumptions": [
+      "The website will have 5 pages: Home, Menu, About, Catering, and Contact.",
+      "No logo or photo design is required."
+    ]
+  },
+  "seconds": 62.4,
+  "lang": "en",
+  "currency": "CAD",
+  "modelOutput": "{\n  \"title\": \"Website Development for Maple Lane Bakery\",\n  \"client_name\": \"Maple Lane Bakery\",\n  \"items\": [\n    {\n      \"description\": \"Design of 5 pages (Home, Menu, About, Catering, Contact) (人日)\",\n      \"quantity\": 5,\n      \"unit_price\": 800,\n      \"source_quotes\": [\"5 pages\"]\n    },\n    {\n      \"description\": \"Frontend development for 5 pages (人日)\",\n      \"quantity\": 10,\n      \"unit_price\": 800,\n      \"source_quotes\": [\"5 pages\"]\n    },\n    {\n      \"description\": \"Backend development for 5 pages (人日)\",\n      \"quantity\": 5,\n      \"unit_price\": 800,\n      \"source_quotes\": [\"5 pages\"]\n    },\n    {\n      \"description\": \"Testing of 5 pages (人日)\",\n      \"quantity\": 5,\n      \"unit_price\": 800,\n      \"source_quotes\": [\"5 pages\"]\n    }\n  ],\n  \"assumptions\": [\n    \"The website will have 5 pages: Home, Menu, About, Catering, and Contact.\",\n    \"No logo or photo design is required.\"\n  ]\n}"
+}

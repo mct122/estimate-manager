@@ -1,0 +1,66 @@
+{
+  "id": "e04",
+  "ok": true,
+  "model": "qwen2.5:7b-instruct",
+  "draft": {
+    "title": "Application Development Estimate for Lakeview Rowing Club",
+    "client_name": "Lakeview Rowing Club",
+    "items": [
+      {
+        "description": "Research and Planning (Weeks)",
+        "quantity": 2,
+        "unit_price": 800
+      },
+      {
+        "description": "Backend Development (Person-Days)",
+        "quantity": 10,
+        "unit_price": 800
+      },
+      {
+        "description": "Frontend Development (Person-Days)",
+        "quantity": 15,
+        "unit_price": 800
+      },
+      {
+        "description": "Database Design and Setup (Person-Days)",
+        "quantity": 5,
+        "unit_price": 800
+      },
+      {
+        "description": "API Development (Person-Days)",
+        "quantity": 5,
+        "unit_price": 800
+      },
+      {
+        "description": "User Interface Design (Person-Days)",
+        "quantity": 5,
+        "unit_price": 800
+      },
+      {
+        "description": "Testing and Quality Assurance (Person-Days)",
+        "quantity": 5,
+        "unit_price": 800
+      },
+      {
+        "description": "Project Management (Person-Days)",
+        "quantity": 5,
+        "unit_price": 800
+      },
+      {
+        "description": "Maintenance and Support (Months)",
+        "quantity": 3,
+        "unit_price": 800
+      }
+    ],
+    "assumptions": [
+      "The application will be a web app for members to book boats, view the regatta calendar, and pay fees.",
+      "The backend and frontend development will be estimated based on a basic feature set.",
+      "Testing will include basic functionality and usability testing.",
+      "Project management will include regular check-ins and updates."
+    ]
+  },
+  "seconds": 102.1,
+  "lang": "en",
+  "currency": "CAD",
+  "modelOutput": "{\n  \"title\": \"Application Development Estimate for Lakeview Rowing Club\",\n  \"client_name\": \"Lakeview Rowing Club\",\n  \"items\": [\n    {\n      \"description\": \"Research and Planning (Weeks)\",\n      \"quantity\": 2,\n      \"unit_price\": 800,\n      \"source_quotes\": []\n    },\n    {\n      \"description\": \"Backend Development (Person-Days)\",\n      \"quantity\": 10,\n      \"unit_price\": 800,\n      \"source_quotes\": []\n    },\n    {\n      \"description\": \"Frontend Development (Person-Days)\",\n      \"quantity\": 15,\n      \"unit_price\": 800,\n      \"source_quotes\": []\n    },\n    {\n      \"description\": \"Database Design and Setup (Person-Days)\",\n      \"quantity\": 5,\n      \"unit_price\": 800,\n      \"source_quotes\": []\n    },\n    {\n      \"description\": \"API Development (Person-Days)\",\n      \"quantity\": 5,\n      \"unit_price\": 800,\n      \"source_quotes\": []\n    },\n    {\n      \"description\": \"User Interface Design (Person-Days)\",\n      \"quantity\": 5,\n      \"unit_price\": 800,\n      \"source_quotes\": []\n    },\n    {\n      \"description\": \"Testing and Quality Assurance (Person-Days)\",\n      \"quantity\": 5,\n      \"unit_price\": 800,\n      \"source_quotes\": []\n    },\n    {\n      \"description\": \"Project Management (Person-Days)\",\n      \"quantity\": 5,\n      \"unit_price\": 800,\n      \"source_quotes\": []\n    },\n    {\n      \"description\": \"Maintenance and Support (Months)\",\n      \"quantity\": 3,\n      \"unit_price\": 800,\n      \"source_quotes\": []\n    }\n  ],\n  \"assumptions\": [\n    \"The application will be a web app for members to book boats, view the regatta calendar, and pay fees.\",\n    \"The backend and frontend development will be estimated based on a basic feature set.\",\n    \"Testing will include basic functionality and usability testing.\",\n    \"Project management will include regular check-ins and updates.\"\n  ]\n}"
+}

@@ -1,0 +1,41 @@
+{
+  "id": "j03",
+  "ok": true,
+  "model": "qwen2.5:7b-instruct",
+  "draft": {
+    "title": "架空クリニックのWordPressサイト保守",
+    "client_name": "",
+    "items": [
+      {
+        "description": "月1回のプラグイン更新（人日）",
+        "quantity": 1,
+        "unit_price": 50000
+      },
+      {
+        "description": "月1回のバックアップ作成（人日）",
+        "quantity": 1,
+        "unit_price": 50000
+      },
+      {
+        "description": "月2時間程度の軽微な修正（人日）",
+        "quantity": 1,
+        "unit_price": 50000
+      },
+      {
+        "description": "保守期間（ヶ月）",
+        "quantity": 12,
+        "unit_price": 0
+      }
+    ],
+    "assumptions": [
+      "月1回のプラグイン更新",
+      "月1回のバックアップ作成",
+      "月2時間程度の軽微な修正",
+      "保守期間は12ヶ月"
+    ]
+  },
+  "seconds": 52.6,
+  "lang": "ja",
+  "currency": "JPY",
+  "modelOutput": "{\n  \"title\": \"架空クリニックのWordPressサイト保守\",\n  \"client_name\": \"\",\n  \"items\": [\n    {\n      \"description\": \"月1回のプラグイン更新（人日）\",\n      \"quantity\": 1,\n      \"unit_price\": 50000,\n      \"source_quotes\": [\"月1回のプラグイン更新\"]\n    },\n    {\n      \"description\": \"月1回のバックアップ作成（人日）\",\n      \"quantity\": 1,\n      \"unit_price\": 50000,\n      \"source_quotes\": [\"バックアップ\"]\n    },\n    {\n      \"description\": \"月2時間程度の軽微な修正（人日）\",\n      \"quantity\": 0,\n      \"unit_price\": 50000,\n      \"source_quotes\": [\"軽微な修正（月2時間程度）\"]\n    },\n    {\n      \"description\": \"保守期間（ヶ月）\",\n      \"quantity\": 12,\n      \"unit_price\": 0,\n      \"source_quotes\": []\n    }\n  ],\n  \"assumptions\": [\n    \"月1回のプラグイン更新\",\n    \"月1回のバックアップ作成\",\n    \"月2時間程度の軽微な修正\",\n    \"保守期間は12ヶ月\"\n  ]\n}"
+}

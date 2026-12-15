@@ -1,0 +1,46 @@
+{
+  "id": "e03",
+  "ok": true,
+  "model": "qwen2.5:7b-instruct",
+  "draft": {
+    "title": "Online Store Optimization and Redesign",
+    "client_name": "Ferngrove Supply Co",
+    "items": [
+      {
+        "description": "Backend Performance Optimization (Person-days)",
+        "quantity": 5,
+        "unit_price": 800
+      },
+      {
+        "description": "Mobile Checkout Bug Fixes (Person-days)",
+        "quantity": 3,
+        "unit_price": 800
+      },
+      {
+        "description": "Redesign of Product Page Template (Person-days)",
+        "quantity": 4,
+        "unit_price": 800
+      },
+      {
+        "description": "Testing and Quality Assurance (Person-days)",
+        "quantity": 2,
+        "unit_price": 800
+      },
+      {
+        "description": "Project Management (Person-days)",
+        "quantity": 2,
+        "unit_price": 800
+      }
+    ],
+    "assumptions": [
+      "The backend performance optimization will involve identifying and resolving bottlenecks.",
+      "Mobile checkout issues will be diagnosed and fixed.",
+      "The product page template redesign will be based on current design and user feedback.",
+      "The budget is not specified, but the work will be completed within a reasonable timeframe."
+    ]
+  },
+  "seconds": 64.7,
+  "lang": "en",
+  "currency": "CAD",
+  "modelOutput": "{\n  \"title\": \"Online Store Optimization and Redesign\",\n  \"client_name\": \"Ferngrove Supply Co\",\n  \"items\": [\n    {\n      \"description\": \"Backend Performance Optimization (Person-days)\",\n      \"quantity\": 5,\n      \"unit_price\": 800,\n      \"source_quotes\": [\"need someone to look at it asap\"]\n    },\n    {\n      \"description\": \"Mobile Checkout Bug Fixes (Person-days)\",\n      \"quantity\": 3,\n      \"unit_price\": 800,\n      \"source_quotes\": [\"checkout breaks on mobile sometimes\"]\n    },\n    {\n      \"description\": \"Redesign of Product Page Template (Person-days)\",\n      \"quantity\": 4,\n      \"unit_price\": 800,\n      \"source_quotes\": [\"maybe redo the product page template if u think its needed\"]\n    },\n    {\n      \"description\": \"Testing and Quality Assurance (Person-days)\",\n      \"quantity\": 2,\n      \"unit_price\": 800,\n      \"source_quotes\": []\n    },\n    {\n      \"description\": \"Project Management (Person-days)\",\n      \"quantity\": 2,\n      \"unit_price\": 800,\n      \"source_quotes\": []\n    }\n  ],\n  \"assumptions\": [\n    \"The backend performance optimization will involve identifying and resolving bottlenecks.\",\n    \"Mobile checkout issues will be diagnosed and fixed.\",\n    \"The product page template redesign will be based on current design and user feedback.\",\n    \"The budget is not specified, but the work will be completed within a reasonable timeframe.\"\n  ]\n}"
+}

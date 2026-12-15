@@ -1,0 +1,123 @@
+{
+  "date": "2026-12-15T11:49:24.409Z",
+  "drafter": "src/lib/ai-estimate.ts draftEstimate (AI_PROVIDER=ollama), unchanged",
+  "request": "OpenAI-compatible /v1/chat/completions, streaming, temperature 0, json_schema output; the app sets no seed",
+  "ollamaVersion": "0.40.22",
+  "model": "qwen2.5:7b-instruct",
+  "digest": "845dbda0ea48ed749caafd9e6037047aa19acfcfd82e704d7ca97d631a0b697e",
+  "details": {
+    "parent_model": "",
+    "format": "gguf",
+    "family": "qwen2",
+    "families": [
+      "qwen2"
+    ],
+    "parameter_size": "7.6B",
+    "quantization_level": "Q4_K_M",
+    "context_length": 32768,
+    "embedding_length": 3584,
+    "runner": "ggml"
+  },
+  "runs": [
+    {
+      "id": "e01",
+      "ok": true,
+      "seconds": 62.4
+    },
+    {
+      "id": "e02",
+      "ok": true,
+      "seconds": 65.2
+    },
+    {
+      "id": "e03",
+      "ok": true,
+      "seconds": 64.7
+    },
+    {
+      "id": "e04",
+      "ok": true,
+      "seconds": 102.1
+    },
+    {
+      "id": "e05",
+      "ok": true,
+      "seconds": 35.1
+    },
+    {
+      "id": "e06",
+      "ok": true,
+      "seconds": 129
+    },
+    {
+      "id": "e07",
+      "ok": true,
+      "seconds": 50.3
+    },
+    {
+      "id": "e08",
+      "ok": true,
+      "seconds": 50.5
+    },
+    {
+      "id": "e09",
+      "ok": true,
+      "seconds": 60.2
+    },
+    {
+      "id": "e10",
+      "ok": true,
+      "seconds": 31.1
+    },
+    {
+      "id": "j01",
+      "ok": true,
+      "seconds": 73.8
+    },
+    {
+      "id": "j02",
+      "ok": true,
+      "seconds": 54.9
+    },
+    {
+      "id": "j03",
+      "ok": true,
+      "seconds": 52.6
+    },
+    {
+      "id": "j04",
+      "ok": true,
+      "seconds": 24.2
+    },
+    {
+      "id": "j05",
+      "ok": true,
+      "seconds": 57.6
+    },
+    {
+      "id": "j06",
+      "ok": true,
+      "seconds": 72.3
+    },
+    {
+      "id": "j07",
+      "ok": true,
+      "seconds": 67.8
+    },
+    {
+      "id": "j08",
+      "ok": true,
+      "seconds": 37.7
+    },
+    {
+      "id": "j09",
+      "ok": true,
+      "seconds": 39.9
+    },
+    {
+      "id": "j10",
+      "ok": true,
+      "seconds": 79
+    }
+  ]
+}

@@ -1,0 +1,70 @@
+{
+  "id": "e06",
+  "ok": true,
+  "model": "qwen2.5:7b-instruct",
+  "draft": {
+    "title": "Estimate for E-commerce Site Development for Ridgeback Outfitters",
+    "client_name": "Ridgeback Outfitters",
+    "items": [
+      {
+        "description": "Design of product listing and detail pages (screens)",
+        "quantity": 5,
+        "unit_price": 800
+      },
+      {
+        "description": "Design of cart and checkout pages (screens)",
+        "quantity": 3,
+        "unit_price": 800
+      },
+      {
+        "description": "Design of customer account pages (screens)",
+        "quantity": 4,
+        "unit_price": 800
+      },
+      {
+        "description": "Design of admin area (screens)",
+        "quantity": 2,
+        "unit_price": 800
+      },
+      {
+        "description": "Frontend development (person-days)",
+        "quantity": 20,
+        "unit_price": 800
+      },
+      {
+        "description": "Backend/API development (person-days)",
+        "quantity": 15,
+        "unit_price": 800
+      },
+      {
+        "description": "Integration of payment gateway (person-days)",
+        "quantity": 5,
+        "unit_price": 800
+      },
+      {
+        "description": "Testing (person-days)",
+        "quantity": 10,
+        "unit_price": 800
+      },
+      {
+        "description": "Project management (person-months)",
+        "quantity": 1,
+        "unit_price": 3000
+      },
+      {
+        "description": "Maintenance for 3 months (person-months)",
+        "quantity": 1,
+        "unit_price": 3000
+      }
+    ],
+    "assumptions": [
+      "The number of screens for each feature is estimated based on the provided scope.",
+      "The timeline for the project is 3 months from the start of development.",
+      "The brand guide will be used for the design of the site."
+    ]
+  },
+  "seconds": 129,
+  "lang": "en",
+  "currency": "CAD",
+  "modelOutput": "{\n  \"title\": \"Estimate for E-commerce Site Development for Ridgeback Outfitters\",\n  \"client_name\": \"Ridgeback Outfitters\",\n  \"items\": [\n    {\n      \"description\": \"Design of product listing and detail pages (screens)\",\n      \"quantity\": 5,\n      \"unit_price\": 800,\n      \"source_quotes\": [\"product listing with filters\", \"product detail page\"]\n    },\n    {\n      \"description\": \"Design of cart and checkout pages (screens)\",\n      \"quantity\": 3,\n      \"unit_price\": 800,\n      \"source_quotes\": [\"cart and checkout with card payments\"]\n    },\n    {\n      \"description\": \"Design of customer account pages (screens)\",\n      \"quantity\": 4,\n      \"unit_price\": 800,\n      \"source_quotes\": [\"customer accounts (order history, saved addresses)\"]\n    },\n    {\n      \"description\": \"Design of admin area (screens)\",\n      \"quantity\": 2,\n      \"unit_price\": 800,\n      \"source_quotes\": [\"admin area to manage orders and stock\"]\n    },\n    {\n      \"description\": \"Frontend development (person-days)\",\n      \"quantity\": 20,\n      \"unit_price\": 800,\n      \"source_quotes\": [\"product listing with filters\", \"product detail page\", \"cart and checkout with card payments\", \"customer accounts (order history, saved addresses)\", \"admin area to manage orders and stock\"]\n    },\n    {\n      \"description\": \"Backend/API development (person-days)\",\n      \"quantity\": 15,\n      \"unit_price\": 800,\n      \"source_quotes\": [\"product listing with filters\", \"product detail page\", \"cart and checkout with card payments\", \"customer accounts (order history, saved addresses)\", \"admin area to manage orders and stock\"]\n    },\n    {\n      \"description\": \"Integration of payment gateway (person-days)\",\n      \"quantity\": 5,\n      \"unit_price\": 800,\n      \"source_quotes\": [\"cart and checkout with card payments\"]\n    },\n    {\n      \"description\": \"Testing (person-days)\",\n      \"quantity\": 10,\n      \"unit_price\": 800,\n      \"source_quotes\": []\n    },\n    {\n      \"description\": \"Project management (person-months)\",\n      \"quantity\": 1,\n      \"unit_price\": 3000,\n      \"source_quotes\": []\n    },\n    {\n      \"description\": \"Maintenance for 3 months (person-months)\",\n      \"quantity\": 1,\n      \"unit_price\": 3000,\n      \"source_quotes\": [\"launch in 3 months\"]\n    }\n  ],\n  \"assumptions\": [\n    \"The number of screens for each feature is estimated based on the provided scope.\",\n    \"The timeline for the project is 3 months from the start of development.\",\n    \"The brand guide will be used for the design of the site.\"\n  ]\n}"
+}

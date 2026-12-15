@@ -1,0 +1,40 @@
+{
+  "id": "e07",
+  "ok": true,
+  "model": "qwen2.5:7b-instruct",
+  "draft": {
+    "title": "Landing Page Development for Product Launch",
+    "client_name": "Brightwater Labs",
+    "items": [
+      {
+        "description": "Frontend development (person-days)",
+        "quantity": 2,
+        "unit_price": 800
+      },
+      {
+        "description": "Backend development (person-days)",
+        "quantity": 1,
+        "unit_price": 800
+      },
+      {
+        "description": "Testing (person-days)",
+        "quantity": 1,
+        "unit_price": 800
+      },
+      {
+        "description": "Project management (person-days)",
+        "quantity": 1,
+        "unit_price": 800
+      }
+    ],
+    "assumptions": [
+      "The landing page will be a single page with a form for email signups.",
+      "The deadline for the landing page is March 3.",
+      "Copy for the landing page will be provided by the client."
+    ]
+  },
+  "seconds": 50.3,
+  "lang": "en",
+  "currency": "CAD",
+  "modelOutput": "{\n  \"title\": \"Landing Page Development for Product Launch\",\n  \"client_name\": \"Brightwater Labs\",\n  \"items\": [\n    {\n      \"description\": \"Frontend development (person-days)\",\n      \"quantity\": 2,\n      \"unit_price\": 800,\n      \"source_quotes\": [\"One page, with a form to collect email signups\"]\n    },\n    {\n      \"description\": \"Backend development (person-days)\",\n      \"quantity\": 1,\n      \"unit_price\": 800,\n      \"source_quotes\": [\"One page, with a form to collect email signups\"]\n    },\n    {\n      \"description\": \"Testing (person-days)\",\n      \"quantity\": 1,\n      \"unit_price\": 800,\n      \"source_quotes\": [\"One page, with a form to collect email signups\"]\n    },\n    {\n      \"description\": \"Project management (person-days)\",\n      \"quantity\": 1,\n      \"unit_price\": 800,\n      \"source_quotes\": []\n    }\n  ],\n  \"assumptions\": [\n    \"The landing page will be a single page with a form for email signups.\",\n    \"The deadline for the landing page is March 3.\",\n    \"Copy for the landing page will be provided by the client.\"\n  ]\n}"
+}

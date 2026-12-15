@@ -1,0 +1,50 @@
+{
+  "id": "j06",
+  "ok": true,
+  "model": "qwen2.5:7b-instruct",
+  "draft": {
+    "title": "日本食レストラン向けウェブサイト制作",
+    "client_name": "",
+    "items": [
+      {
+        "description": "トップページ制作（スクリーン）",
+        "quantity": 1,
+        "unit_price": 800
+      },
+      {
+        "description": "メニューページ制作（スクリーン）",
+        "quantity": 1,
+        "unit_price": 800
+      },
+      {
+        "description": "アクセスページ制作（スクリーン）",
+        "quantity": 1,
+        "unit_price": 800
+      },
+      {
+        "description": "予約ページ制作（外部リンクのみ）",
+        "quantity": 1,
+        "unit_price": 400
+      },
+      {
+        "description": "英語と日本語の翻訳",
+        "quantity": 1,
+        "unit_price": 0
+      },
+      {
+        "description": "プロジェクト管理",
+        "quantity": 1,
+        "unit_price": 0
+      }
+    ],
+    "assumptions": [
+      "ページ構成はトップ、メニュー、アクセスの3ページとします。",
+      "予約ページは外部リンクのみで、独自の予約システムは不要とします。",
+      "翻訳はクライアントが提供するものとします。"
+    ]
+  },
+  "seconds": 72.3,
+  "lang": "ja",
+  "currency": "CAD",
+  "modelOutput": "{\n  \"title\": \"日本食レストラン向けウェブサイト制作\",\n  \"client_name\": \"\",\n  \"items\": [\n    {\n      \"description\": \"トップページ制作（スクリーン）\",\n      \"quantity\": 1,\n      \"unit_price\": 800,\n      \"source_quotes\": [\"3ページ：トップ\"]\n    },\n    {\n      \"description\": \"メニューページ制作（スクリーン）\",\n      \"quantity\": 1,\n      \"unit_price\": 800,\n      \"source_quotes\": [\"3ページ：メニュー\"]\n    },\n    {\n      \"description\": \"アクセスページ制作（スクリーン）\",\n      \"quantity\": 1,\n      \"unit_price\": 800,\n      \"source_quotes\": [\"3ページ：アクセス\"]\n    },\n    {\n      \"description\": \"予約ページ制作（外部リンクのみ）\",\n      \"quantity\": 1,\n      \"unit_price\": 400,\n      \"source_quotes\": [\"予約は外部の予約サービスへのリンクを置くだけで十分です\"]\n    },\n    {\n      \"description\": \"英語と日本語の翻訳\",\n      \"quantity\": 1,\n      \"unit_price\": 0,\n      \"source_quotes\": [\"翻訳はこちらで用意します\"]\n    },\n    {\n      \"description\": \"プロジェクト管理\",\n      \"quantity\": 1,\n      \"unit_price\": 0,\n      \"source_quotes\": []\n    }\n  ],\n  \"assumptions\": [\n    \"ページ構成はトップ、メニュー、アクセスの3ページとします。\",\n    \"予約ページは外部リンクのみで、独自の予約システムは不要とします。\",\n    \"翻訳はクライアントが提供するものとします。\"\n  ]\n}"
+}

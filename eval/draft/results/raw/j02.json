@@ -1,0 +1,39 @@
+{
+  "id": "j02",
+  "ok": true,
+  "model": "qwen2.5:7b-instruct",
+  "draft": {
+    "title": "架空食品株式会社のウェブサイト制作",
+    "client_name": "架空食品株式会社",
+    "items": [
+      {
+        "description": "トップページデザイン（ページ）",
+        "quantity": 1,
+        "unit_price": 70000
+      },
+      {
+        "description": "トップページコーディング（人日）",
+        "quantity": 2,
+        "unit_price": 80000
+      },
+      {
+        "description": "バナー制作（枚）",
+        "quantity": 3,
+        "unit_price": 30000
+      },
+      {
+        "description": "Instagram投稿用画像制作（枚）",
+        "quantity": 10,
+        "unit_price": 20000
+      }
+    ],
+    "assumptions": [
+      "写真素材はクライアントが提供",
+      "デザインとコーディングは別々の作業とみなす"
+    ]
+  },
+  "seconds": 54.9,
+  "lang": "ja",
+  "currency": "JPY",
+  "modelOutput": "{\n  \"title\": \"架空食品株式会社のウェブサイト制作\",\n  \"client_name\": \"架空食品株式会社\",\n  \"items\": [\n    {\n      \"description\": \"トップページデザイン（ページ）\",\n      \"quantity\": 1,\n      \"unit_price\": 70000,\n      \"source_quotes\": [\"LP 1ページのデザイン\"]\n    },\n    {\n      \"description\": \"トップページコーディング（人日）\",\n      \"quantity\": 2,\n      \"unit_price\": 80000,\n      \"source_quotes\": [\"LP 1ページのコーディング\"]\n    },\n    {\n      \"description\": \"バナー制作（枚）\",\n      \"quantity\": 3,\n      \"unit_price\": 30000,\n      \"source_quotes\": [\"バナー 3種類\"]\n    },\n    {\n      \"description\": \"Instagram投稿用画像制作（枚）\",\n      \"quantity\": 10,\n      \"unit_price\": 20000,\n      \"source_quotes\": [\"Instagram投稿用の画像 10枚\"]\n    }\n  ],\n  \"assumptions\": [\n    \"写真素材はクライアントが提供\",\n    \"デザインとコーディングは別々の作業とみなす\"\n  ]\n}"
+}

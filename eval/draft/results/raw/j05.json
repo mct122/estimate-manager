@@ -1,0 +1,35 @@
+{
+  "id": "j05",
+  "ok": true,
+  "model": "qwen2.5:7b-instruct",
+  "draft": {
+    "title": "ECサイトの修正とバナー作成",
+    "client_name": "架空雑貨店",
+    "items": [
+      {
+        "description": "カートエラー修正（フロントエンド開発（人日））",
+        "quantity": 2,
+        "unit_price": 70000
+      },
+      {
+        "description": "商品ページ画像修正（フロントエンド開発（人日））",
+        "quantity": 1,
+        "unit_price": 70000
+      },
+      {
+        "description": "セール用バナー作成（デザイン）",
+        "quantity": 2,
+        "unit_price": 50000
+      }
+    ],
+    "assumptions": [
+      "カートエラーはスマートフォン専用の問題である可能性があります。",
+      "画像修正は一時的な問題であると仮定します。",
+      "バナーのデザインは基本的なものとします。"
+    ]
+  },
+  "seconds": 57.6,
+  "lang": "ja",
+  "currency": "JPY",
+  "modelOutput": "{\n  \"title\": \"ECサイトの修正とバナー作成\",\n  \"client_name\": \"架空雑貨店\",\n  \"items\": [\n    {\n      \"description\": \"カートエラー修正（フロントエンド開発（人日））\",\n      \"quantity\": 2,\n      \"unit_price\": 70000,\n      \"source_quotes\": [\"ECサイトのカートでエラーが出てて\"]\n    },\n    {\n      \"description\": \"商品ページ画像修正（フロントエンド開発（人日））\",\n      \"quantity\": 1,\n      \"unit_price\": 70000,\n      \"source_quotes\": [\"商品ページの画像が崩れます\"]\n    },\n    {\n      \"description\": \"セール用バナー作成（デザイン）\",\n      \"quantity\": 2,\n      \"unit_price\": 50000,\n      \"source_quotes\": [\"来月セールをやるのでバナーを作ってほしいです（2枚）\"]\n    }\n  ],\n  \"assumptions\": [\n    \"カートエラーはスマートフォン専用の問題である可能性があります。\",\n    \"画像修正は一時的な問題であると仮定します。\",\n    \"バナーのデザインは基本的なものとします。\"\n  ]\n}"
+}

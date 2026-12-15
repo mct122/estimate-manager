@@ -6,7 +6,7 @@
 
 [日本語](README.ja.md) | English
 
-[![CI](https://github.com/mct122/estimate-manager/actions/workflows/ci.yml/badge.svg)](https://github.com/mct122/estimate-manager/actions/workflows/ci.yml) ![Unit + integration tests](https://img.shields.io/badge/unit%20%2B%20integration%20tests-393%20passing-brightgreen) ![Coverage](https://img.shields.io/badge/line%20coverage-98.8%25-brightgreen) ![System tests](https://img.shields.io/badge/system%20tests-73%2F73%20in%20Chrome%20%2B%20Edge%20CI-brightgreen) ![Accessibility](https://img.shields.io/badge/axe%20WCAG%202.1%20AA-0%20violations-brightgreen) [![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](LICENSE)
+[![CI](https://github.com/mct122/estimate-manager/actions/workflows/ci.yml/badge.svg)](https://github.com/mct122/estimate-manager/actions/workflows/ci.yml) ![Unit + integration tests](https://img.shields.io/badge/unit%20%2B%20integration%20tests-406%20passing-brightgreen) ![Coverage](https://img.shields.io/badge/line%20coverage-98.8%25-brightgreen) ![System tests](https://img.shields.io/badge/system%20tests-73%2F73%20in%20Chrome%20%2B%20Edge%20CI-brightgreen) ![Accessibility](https://img.shields.io/badge/axe%20WCAG%202.1%20AA-0%20violations-brightgreen) [![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](LICENSE)
 
 An estimate (見積書) tool for freelancers and small teams: line items, tax, order status and A4 printing in one place, plus an **AI draft** that turns a client email into estimate line items with Claude.
 
@@ -62,6 +62,21 @@ Measured once on **5 fictional emails** with a **small local model** (qwen2.5:7b
 | Vague request | 186.6 s | 4 / 5 | 4 |
 
 All 5 replies were valid JSON. Read by hand, 18 of 22 expected items were usable as drafted and about 9 rows needed adding, changing or removing; the model also left two client names empty and once priced "2 hours a month" as 24 person-days. At 1.5 to 4.7 minutes per draft it is a free fallback, not a replacement for the demo or for Claude. The measurement also found a real bug (Node's `fetch` gives up after 300 s without headers), fixed in this version.
+
+## AI draft quality: 20 emails, scored per field
+
+A larger, field-by-field check of the same local-model path: **20 fictional emails** (10 English, 10 Japanese; CAD and JPY; short, messy, multi-item, ambiguous, with and without quantities). Expected line items, units, quantities, sane price ranges and excluded work were written and committed **before** the run; a unit-tested scorer compares the drafts. One run, `qwen2.5:7b-instruct` (Q4_K_M) on Ollama 0.40.22, temperature 0 as in the app. Details, rules, raw outputs and a hand reading: [docs/draft-eval.md](docs/draft-eval.md).
+
+| Field | All (n = 20) | English | Japanese |
+| --- | ---: | ---: | ---: |
+| Expected items found (recall) | 41 / 51 (80%) | 20 / 27 (74%) | 21 / 24 (88%) |
+| Unit right (of found) | 28 / 41 (68%) | 13 / 20 (65%) | 15 / 21 (71%) |
+| Quantity right (of found) | 31 / 41 (76%) | 15 / 20 (75%) | 16 / 21 (76%) |
+| Unit price in range (of found) | 38 / 41 (93%) | 20 / 20 (100%) | 18 / 21 (86%) |
+| Unrequested rows | 10 / 84 (12%) | 6 / 46 (13%) | 4 / 38 (11%) |
+| Rows the email excluded | 1 | 0 | 1 |
+
+**The results are weak.** Every reply was valid JSON, but units and quantities are often wrong, 4 of the 10 English drafts slipped into Japanese (one entirely), and 5 Japanese drafts left a stated client name empty. It is a rough first pass that a person must correct, which is how the app is built (nothing is saved without review). n = 20 is small: per-language numbers rest on 10 emails each. **The live Claude path is not tested here, because it is a paid API.**
 
 ## Design: warm and friendly, one terracotta accent
 
@@ -137,7 +152,7 @@ This is a personal project, so I handled everything from planning to verificatio
 - **Design decisions**: Chose a small setup (SQLite, a single Next.js project, print CSS) and recorded the reasons in a [decision record](docs/adr/001-local-scope.md)
 - **Implementation and repair**: Reproduced and fixed the filter/update mismatch, missing note validation, print overflow for long line items, and duplicate saves from repeated clicks on the save button
 - **AI feature**: Designed the draft-then-review flow, the structured-output schema, the input/output guardrails and the key-free demo mode
-- **Verification**: Wrote the [test plan](docs/test-plan.md) and ran it: 393 unit and integration tests (backend and React components), 73 system tests in Chrome and Edge including accessibility, security and performance, and a read-only check of the deployed demo ([test report](docs/test-report.md))
+- **Verification**: Wrote the [test plan](docs/test-plan.md) and ran it: 406 unit and integration tests (backend and React components), 73 system tests in Chrome and Edge including accessibility, security and performance, and a read-only check of the deployed demo ([test report](docs/test-report.md))
 
 ## Key Decisions
 
@@ -147,7 +162,7 @@ This is a personal project, so I handled everything from planning to verificatio
 | English first, with an in-page EN / 日本語 switch and CAD / JPY | The audience is in Canada; the original users were in Japan | Dictionary parity tests, a scan for hard-coded Japanese, browser checks in both languages and both currencies |
 | A written test plan with exit criteria, plus a smoke check of the live demo | Green unit tests alone missed a real bug | The live smoke check caught English emails losing their page count; fixed with a regression test |
 | No paid API calls for the public demo or for evaluation | Keep the demo free to run and safe to share | Rule-based demo mode, a rate limit on live mode, and an honest "not measured yet" for Claude's output quality |
-| Every change passes CI before it merges | Small, safe releases | Type check, 393 tests with a 90% coverage gate, the build, and the system tests in Chrome and Edge |
+| Every change passes CI before it merges | Small, safe releases | Type check, 406 tests with a 90% coverage gate, the build, and the system tests in Chrome and Edge |
 
 ## Tech Stack
 
@@ -194,7 +209,7 @@ Testing follows a written **[test plan](docs/test-plan.md)** (unit, integration,
 
 | Level | Result |
 | --- | --- |
-| Unit + integration | **393 / 393** passed: API routes with SQLite, libraries, and React components (jsdom + Testing Library); line coverage **98.8%** (branch 93.6%) |
+| Unit + integration | **406 / 406** passed: API routes with SQLite, libraries, and React components (jsdom + Testing Library); line coverage **98.8%** (branch 93.6%) |
 | System (Playwright) | **73 / 73** in **Chrome and Edge**: 18 UI flows, 20 English/Japanese, currency, printed-estimate, draft-source, sample deep-link and `?lang=ja` checks, 34 quality checks (incl. motion, reduced motion, layout stability, axe on the source view and on the deep-linked draft, `?lang=ja` pages at 375 px with no layout shift, and the row "…" menu with real keys, at 375 px and with axe while open), 1 restart check. Both browsers run in CI on every pull request |
 | Accessibility | axe-core, WCAG 2.1 A/AA: **0 violations** on every screen in both languages; keyboard-only flow and visible focus checked |
 | Lighthouse (desktop, local build) | performance **100** on the list, new-estimate and preview pages; list CLS 0.120 → **0** after this round's fix; accessibility 100 ([details](docs/test-report.md#lighthouse-1380-desktop-preset-local-production-build-in-demo-mode)) |
