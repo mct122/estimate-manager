@@ -55,12 +55,14 @@ describe('detectTextLang and draftLang', () => {
 describe('languageMismatch', () => {
   it('flags any Japanese row in an English draft', () => {
     assert.equal(languageMismatch(en, 'en'), false);
-    assert.equal(languageMismatch({ items: [...en.items, { description: 'Bug fixes (人日)', quantity: 1, unit_price: 1 }] }, 'en'), true);
+    assert.equal(languageMismatch({ items: [...en.items, { description: 'バグ修正 (person-days)', quantity: 1, unit_price: 1 }] }, 'en'), true);
+    assert.equal(languageMismatch({ items: [{ description: 'Bug fixes (人日)', quantity: 1, unit_price: 1 }] }, 'en'), false, 'a unit label is normalised, not retried');
   });
   it('flags a Japanese draft when most rows have no Japanese', () => {
     assert.equal(languageMismatch(ja, 'ja'), false);
     assert.equal(languageMismatch({ items: [{ description: 'LP制作', quantity: 1, unit_price: 1 }, { description: 'CSV', quantity: 1, unit_price: 1 }] }, 'ja'), false);
     assert.equal(languageMismatch(en, 'ja'), true);
+    assert.equal(languageMismatch({ items: [{ description: 'Design（人日）', quantity: 1, unit_price: 1 }] }, 'ja'), true, 'a Japanese unit label alone does not make a row Japanese');
   });
   it('has a stricter rule for each language', () => {
     assert.match(strictLanguageRule('en'), /English only/);
@@ -93,13 +95,13 @@ describe('draftEstimate language retry', () => {
     const calls: Record<string, any>[] = [];
     const result = await draftEstimate('We need a website with a contact form.', { env, lang: 'en', client: claude([ja], calls) });
     assert.equal(calls.length, 2, 'only one retry');
-    assert.deepEqual(result.draft.items, ja.items);
+    assert.equal(result.draft.items[0].description, 'デザイン (person-days)', 'the unit label is normalised, the Japanese word is not');
     assert.deepEqual(result.warnings, ['languageMismatch']);
   });
 
   it('keeps the first draft, flagged, when the retry fails', async () => {
     const result = await quietly(() => draftEstimate('We need a website with a contact form.', { env, lang: 'en', client: claude([ja, new Error('down')]) }));
-    assert.deepEqual(result.draft.items, ja.items);
+    assert.equal(result.draft.items[0].description, 'デザイン (person-days)');
     assert.deepEqual(result.warnings, ['languageMismatch']);
   });
 
@@ -135,5 +137,17 @@ describe('draftEstimate client name fallback', () => {
     assert.equal(named.draft.client_name, '架空工房株式会社');
     const none = await draftEstimate('名刺のデザインをお願いします。', { env, client: claude([ja]) });
     assert.equal(none.draft.client_name, '');
+  });
+});
+
+describe('draftEstimate unit labels', () => {
+  it("normalises both providers' unit labels before the language check", async () => {
+    const leaked = { ...en, items: [{ description: 'Bug fixes (人日)', quantity: 2, unit_price: 800 }] };
+    const calls: Record<string, any>[] = [];
+    const result = await draftEstimate('Please fix the layout bugs on our dashboard.', { env: { ANTHROPIC_API_KEY: 'k' }, lang: 'en', client: claude([leaked], calls) });
+    assert.equal(result.draft.items[0].description, 'Bug fixes (person-days)');
+    assert.equal(calls.length, 1, 'a unit label alone does not cost a retry');
+    const local2 = await draftEstimate('保守を12ヶ月お願いします。', { env: { AI_PROVIDER: 'ollama' }, fetch: local([{ ...ja, items: [{ description: '保守（ヶ月）', quantity: 12, unit_price: 20000 }] }]) });
+    assert.equal(local2.draft.items[0].description, '保守（月）');
   });
 });

@@ -9,6 +9,7 @@ import { DEFAULT_LANG, isLang, type Lang } from './i18n'
 import { isCurrency, type Currency } from './currency'
 import { locateQuote, validateSpans, type SourceSpan } from './draft-sources'
 import { findClientName } from './client-name'
+import { normalizeUnits, withoutUnitLabel } from './units'
 
 // ============================================================
 // AI estimate drafting
@@ -271,9 +272,10 @@ export function draftLang(text: string, uiLang: Lang): Lang {
  * True when drafted rows are not in the draft language: in English, any row
  * with Japanese characters; in Japanese, more than half of the rows with none
  * (short Latin terms such as "LP" or "CSV" inside Japanese rows are fine).
+ * A trailing unit label is not counted: it is normalised separately.
  */
 export function languageMismatch(draft: Pick<EstimateDraft, 'items'>, lang: Lang): boolean {
-  const japaneseRows = draft.items.filter((item) => JAPANESE_CHAR.test(item.description)).length
+  const japaneseRows = draft.items.filter((item) => JAPANESE_CHAR.test(withoutUnitLabel(item.description))).length
   return lang === 'en' ? japaneseRows > 0 : japaneseRows * 2 < draft.items.length
 }
 
@@ -287,7 +289,7 @@ export function strictLanguageRule(lang: Lang): string {
 type ModelAnswer = { raw: z.infer<typeof DraftSchema>; model: string }
 
 /**
- * The checks shared by every model: sanitise, retry once with a stricter
+ * The checks shared by every model: sanitise, normalise unit labels, retry once with a stricter
  * instruction when the rows are in the wrong language (keep the answer and
  * flag it if they still are, or if the retry fails), and fill an empty
  * client name from the request's own signature or company line.
@@ -299,12 +301,12 @@ async function checkedDraft(
   ask: (strict: boolean) => Promise<ModelAnswer>,
 ): Promise<DraftResult> {
   let answer = await ask(false)
-  let draft = sanitizeDraft(answer.raw, lang)
+  let draft = normalizeUnits(sanitizeDraft(answer.raw, lang), lang)
   const warnings: DraftWarning[] = []
   if (languageMismatch(draft, lang)) {
     try {
       const retry = await ask(true)
-      draft = sanitizeDraft(retry.raw, lang)
+      draft = normalizeUnits(sanitizeDraft(retry.raw, lang), lang)
       answer = retry
     } catch (error) {
       console.error('[draftEstimate] language retry failed; keeping the first draft', error)

@@ -27,7 +27,13 @@ const labels = JSON.parse(fs.readFileSync(path.join(evalDir, 'labels.json'), 'ut
 }
 const only = process.env.EVAL_ONLY?.split(',')
 
-const env = { AI_PROVIDER: 'ollama', OLLAMA_BASE_URL: process.env.OLLAMA_BASE_URL, OLLAMA_MODEL: process.env.OLLAMA_MODEL }
+const env = {
+  AI_PROVIDER: 'ollama',
+  OLLAMA_BASE_URL: process.env.OLLAMA_BASE_URL,
+  OLLAMA_MODEL: process.env.OLLAMA_MODEL,
+  // A longer wait only helps when another job shares the local server; the request is the same.
+  OLLAMA_TIMEOUT_MS: process.env.OLLAMA_TIMEOUT_MS,
+}
 const config = localModelConfig(env)
 if (/cloud/i.test(config.model)) throw new Error('Local models only')
 const origin = new URL(config.baseUrl).origin
