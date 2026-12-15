@@ -6,7 +6,7 @@
 
 [日本語](README.ja.md) | English
 
-[![CI](https://github.com/mct122/estimate-manager/actions/workflows/ci.yml/badge.svg)](https://github.com/mct122/estimate-manager/actions/workflows/ci.yml) ![Unit + integration tests](https://img.shields.io/badge/unit%20%2B%20integration%20tests-387%20passing-brightgreen) ![Coverage](https://img.shields.io/badge/line%20coverage-98.7%25-brightgreen) ![System tests](https://img.shields.io/badge/system%20tests-71%2F71%20in%20Chrome%20%2B%20Edge%20CI-brightgreen) ![Accessibility](https://img.shields.io/badge/axe%20WCAG%202.1%20AA-0%20violations-brightgreen) [![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](LICENSE)
+[![CI](https://github.com/mct122/estimate-manager/actions/workflows/ci.yml/badge.svg)](https://github.com/mct122/estimate-manager/actions/workflows/ci.yml) ![Unit + integration tests](https://img.shields.io/badge/unit%20%2B%20integration%20tests-393%20passing-brightgreen) ![Coverage](https://img.shields.io/badge/line%20coverage-98.8%25-brightgreen) ![System tests](https://img.shields.io/badge/system%20tests-73%2F73%20in%20Chrome%20%2B%20Edge%20CI-brightgreen) ![Accessibility](https://img.shields.io/badge/axe%20WCAG%202.1%20AA-0%20violations-brightgreen) [![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](LICENSE)
 
 An estimate (見積書) tool for freelancers and small teams: line items, tax, order status and A4 printing in one place, plus an **AI draft** that turns a client email into estimate line items with Claude.
 
@@ -91,14 +91,14 @@ Older integrations that still call `/api/invoices` (the app's first name for est
 
 ## English / Japanese
 
-The app opens in **English**. An **EN / 日本語** switch in the header changes every screen at once (list, form, validation messages, AI panel, the printable estimate and money formatting: `CA$1,234` / `1,234 カナダドル`, `¥1,234` / `1,234 円`). The choice is saved in the browser, and anything already typed into the form stays when you switch. The AI draft follows the selected language too: Claude is told the output language, and demo mode has English and Japanese wording for every rule.
+The app opens in **English**. An **EN / 日本語** switch in the header changes every screen at once (list, form, validation messages, AI panel, the printable estimate and money formatting: `CA$1,234` / `1,234 カナダドル`, `¥1,234` / `1,234 円`). The choice is saved in the browser, and anything already typed into the form stays when you switch. A link can name the language too: with `?lang=ja` the list, the new-estimate form and an estimate's pages are served in Japanese by the server (static pages stay static), so nothing switches or moves after loading. The AI draft follows the selected language too: Claude is told the output language, and demo mode has English and Japanese wording for every rule.
 
 | English | 日本語 |
 | --- | --- |
 | ![Estimate list in English](docs/screenshots/i18n-list-en.png) | ![Estimate list in Japanese](docs/screenshots/i18n-list-ja.png) |
 
 - Code: [`src/lib/i18n.ts`](src/lib/i18n.ts) (one dictionary, typed keys) and [`src/components/LanguageProvider.tsx`](src/components/LanguageProvider.tsx).
-- Tests: both languages must have the same keys and placeholders, English text must contain no Japanese, and a scan fails the build if a page or component hard-codes Japanese. [16 browser checks](docs/evidence/i18n-check.cjs) cover the default language, switching, persistence after reload, keeping form input, validation messages, AI drafts in each language, and a CAD estimate from form to list to preview, and the printed estimate (issuer, GST/HST number on CAD only, valid until, payment terms, GST or consumption tax) for a CAD and a JPY estimate in both languages, that a duplicate is named "Copy of …" in English and "[複製] …" in Japanese, and the AI draft sources in each language (highlighted phrases, "from:" / "根拠：" labels, hover and keyboard linking). A unit test also checks that text the server generates in English mode (API errors, AI draft errors and drafts, copy names) contains no Japanese.
+- Tests: both languages must have the same keys and placeholders, English text must contain no Japanese, and a scan fails the build if a page or component hard-codes Japanese. [20 browser checks](docs/evidence/i18n-check.cjs) cover the default language, switching, persistence after reload, keeping form input, validation messages, AI drafts in each language, and a CAD estimate from form to list to preview, and the printed estimate (issuer, GST/HST number on CAD only, valid until, payment terms, GST or consumption tax) for a CAD and a JPY estimate in both languages, that a duplicate is named "Copy of …" in English and "[複製] …" in Japanese, the AI draft sources in each language (highlighted phrases, "from:" / "根拠：" labels, hover and keyboard linking), the sample deep links, and that `?lang=ja` pages arrive as Japanese HTML. A unit test also checks that text the server generates in English mode (API errors, AI draft errors and drafts, copy names) contains no Japanese.
 
 ## Example scenarios (illustrative)
 
@@ -137,7 +137,7 @@ This is a personal project, so I handled everything from planning to verificatio
 - **Design decisions**: Chose a small setup (SQLite, a single Next.js project, print CSS) and recorded the reasons in a [decision record](docs/adr/001-local-scope.md)
 - **Implementation and repair**: Reproduced and fixed the filter/update mismatch, missing note validation, print overflow for long line items, and duplicate saves from repeated clicks on the save button
 - **AI feature**: Designed the draft-then-review flow, the structured-output schema, the input/output guardrails and the key-free demo mode
-- **Verification**: Wrote the [test plan](docs/test-plan.md) and ran it: 387 unit and integration tests (backend and React components), 71 system tests in Chrome and Edge including accessibility, security and performance, and a read-only check of the deployed demo ([test report](docs/test-report.md))
+- **Verification**: Wrote the [test plan](docs/test-plan.md) and ran it: 393 unit and integration tests (backend and React components), 73 system tests in Chrome and Edge including accessibility, security and performance, and a read-only check of the deployed demo ([test report](docs/test-report.md))
 
 ## Key Decisions
 
@@ -147,7 +147,7 @@ This is a personal project, so I handled everything from planning to verificatio
 | English first, with an in-page EN / 日本語 switch and CAD / JPY | The audience is in Canada; the original users were in Japan | Dictionary parity tests, a scan for hard-coded Japanese, browser checks in both languages and both currencies |
 | A written test plan with exit criteria, plus a smoke check of the live demo | Green unit tests alone missed a real bug | The live smoke check caught English emails losing their page count; fixed with a regression test |
 | No paid API calls for the public demo or for evaluation | Keep the demo free to run and safe to share | Rule-based demo mode, a rate limit on live mode, and an honest "not measured yet" for Claude's output quality |
-| Every change passes CI before it merges | Small, safe releases | Type check, 387 tests with a 90% coverage gate, the build, and the system tests in Chrome and Edge |
+| Every change passes CI before it merges | Small, safe releases | Type check, 393 tests with a 90% coverage gate, the build, and the system tests in Chrome and Edge |
 
 ## Tech Stack
 
@@ -194,8 +194,8 @@ Testing follows a written **[test plan](docs/test-plan.md)** (unit, integration,
 
 | Level | Result |
 | --- | --- |
-| Unit + integration | **387 / 387** passed: API routes with SQLite, libraries, and React components (jsdom + Testing Library); line coverage **98.7%** (branch 93.6%) |
-| System (Playwright) | **71 / 71** in **Chrome and Edge**: 18 UI flows, 19 English/Japanese, currency, printed-estimate, draft-source and sample deep-link checks, 33 quality checks (incl. motion, reduced motion, layout stability, axe on the source view and on the deep-linked draft, and the row "…" menu with real keys, at 375 px and with axe while open), 1 restart check. Both browsers run in CI on every pull request |
+| Unit + integration | **393 / 393** passed: API routes with SQLite, libraries, and React components (jsdom + Testing Library); line coverage **98.8%** (branch 93.6%) |
+| System (Playwright) | **73 / 73** in **Chrome and Edge**: 18 UI flows, 20 English/Japanese, currency, printed-estimate, draft-source, sample deep-link and `?lang=ja` checks, 34 quality checks (incl. motion, reduced motion, layout stability, axe on the source view and on the deep-linked draft, `?lang=ja` pages at 375 px with no layout shift, and the row "…" menu with real keys, at 375 px and with axe while open), 1 restart check. Both browsers run in CI on every pull request |
 | Accessibility | axe-core, WCAG 2.1 A/AA: **0 violations** on every screen in both languages; keyboard-only flow and visible focus checked |
 | Lighthouse (desktop, local build) | performance **100** on the list, new-estimate and preview pages; list CLS 0.120 → **0** after this round's fix; accessibility 100 ([details](docs/test-report.md#lighthouse-1380-desktop-preset-local-production-build-in-demo-mode)) |
 | Security | security headers, HTML/script in data never runs, SQL-like search text is plain text, oversized input rejected, AI rate limit (429) |
