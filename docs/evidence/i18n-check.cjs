@@ -381,6 +381,28 @@ const chromeText = (page) =>
     await toggle('EN').click()
   })
 
+  await test('?lang=ja on the list, the form and an estimate arrives as Japanese HTML; EN still switches and is saved', async () => {
+    const id = (await (await page.request.get(base + '/api/estimates')).json())[0].id
+    for (const [url, text] of [['/?lang=ja', '見積書一覧'], ['/estimates/new?lang=ja', '見積書新規作成'], [`/estimates/${id}?lang=ja`, '見積書マネージャー'], [`/estimates/${id}/edit?lang=ja`, '見積書マネージャー'], [`/estimates/${id}/preview?lang=ja`, '見積書マネージャー']]) {
+      const html = await (await page.request.get(base + url)).text()
+      assert.match(html, /<html lang="ja"/, url)
+      assert.match(html, /aria-pressed="true"[^>]*>日本語/, url)
+      assert.ok(html.includes(text), `${url}: ${text}`)
+    }
+    for (const url of ['/', '/estimates/new', '/?lang=en', `/estimates/${id}`]) {
+      assert.match(await (await page.request.get(base + url)).text(), /<html lang="en"/, url)
+    }
+    await page.goto(base + '/?lang=ja')
+    await page.getByRole('heading', { name: '見積書一覧' }).waitFor()
+    assert.equal(await page.evaluate(() => localStorage.getItem('lang')), 'ja')
+    await toggle('EN').click()
+    await page.getByRole('heading', { name: 'Estimates' }).waitFor()
+    assert.equal(await page.evaluate(() => localStorage.getItem('lang')), 'en')
+    await page.goto(base + '/')
+    await page.getByRole('heading', { name: 'Estimates' }).waitFor()
+    assert.equal(await page.locator('html').getAttribute('lang'), 'en')
+  })
+
   await test('deep link with an unknown or empty sample opens the normal empty form', async () => {
     for (const query of ['?sample=no-such-sample', '?sample=']) {
       await page.goto(base + '/estimates/new' + query)
