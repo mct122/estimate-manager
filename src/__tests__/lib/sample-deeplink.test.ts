@@ -4,7 +4,10 @@ import assert from 'node:assert/strict';
 import { SAMPLE_REQUESTS, sampleBySlug, sampleFromQuery } from '../../lib/sample-requests';
 import { SAMPLE_SLUGS } from '../../lib/sample-slugs';
 import { langFromQuery } from '../../lib/i18n';
-import { SAMPLE_REWRITE } from '../../next.config';
+import { SAMPLE_REWRITE, SAMPLE_REWRITE_JA } from '../../next.config';
+import config from '../../next.config';
+import { routeLang } from '../../components/LanguageProvider';
+import * as jaPage from '../../app/estimates/new/sample/[slug]/ja/page';
 import { generateStaticParams } from '../../app/estimates/new/sample/[slug]/page';
 
 describe('sampleFromQuery', () => {
@@ -54,6 +57,25 @@ describe('prerendered sample pages and the rewrite', () => {
     const pattern = new RegExp('^' + SAMPLE_REWRITE.has[0].value + '$');
     for (const slug of SAMPLE_SLUGS) assert.equal(pattern.exec(slug)?.groups?.slug, slug);
     for (const other of ['', 'nope', 'english-request-x', 'x-english-request', 'English-Request']) assert.equal(pattern.test(other), false, other);
+  });
+});
+
+describe('Japanese sample pages (?sample=<slug>&lang=ja)', () => {
+  it('rewrites to the prerendered Japanese page first, only for lang=ja exactly', async () => {
+    const rewrites = await config.rewrites!();
+    assert.ok(!Array.isArray(rewrites));
+    assert.deepEqual(rewrites.beforeFiles, [SAMPLE_REWRITE_JA, SAMPLE_REWRITE], 'the Japanese rule is checked first');
+    assert.equal(SAMPLE_REWRITE_JA.destination, '/estimates/new/sample/:slug/ja');
+    assert.deepEqual(SAMPLE_REWRITE_JA.has[0], SAMPLE_REWRITE.has[0]);
+    assert.deepEqual(SAMPLE_REWRITE_JA.has[1], { type: 'query', key: 'lang', value: 'ja' });
+    assert.equal(jaPage.dynamicParams, false);
+    assert.deepEqual(jaPage.generateStaticParams(), SAMPLE_SLUGS.map((slug) => ({ slug })));
+  });
+  it('routeLang is Japanese only on /estimates/new/sample/<slug>/ja', () => {
+    assert.equal(routeLang(['estimates', 'new', 'sample', 'inquiry-email', 'ja']), 'ja');
+    for (const segments of [null, [], ['estimates', 'new'], ['estimates', 'new', 'sample', 'inquiry-email'], ['estimates', 'new', 'sample', 'inquiry-email', 'en'], ['estimates', 'new', 'sample', 'inquiry-email', 'ja', 'x'], ['estimates', '1', 'sample', 'x', 'ja']]) {
+      assert.equal(routeLang(segments), null, JSON.stringify(segments));
+    }
   });
 });
 

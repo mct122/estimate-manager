@@ -363,6 +363,11 @@ const chromeText = (page) =>
   })
 
   await test('deep link ?sample=inquiry-email&lang=ja opens in Japanese and drafts Japanese rows', async () => {
+    // Served in Japanese from the server: nothing switches language after load.
+    const html = await (await page.request.get(base + '/estimates/new?sample=inquiry-email&lang=ja')).text()
+    assert.match(html, /<html lang="ja"/)
+    for (const text of ['見積書マネージャー', '明細を下書きする', '案件名']) assert.ok(html.includes(text), text)
+    assert.match(await (await page.request.get(base + '/estimates/new?sample=inquiry-email')).text(), /<html lang="en"/)
     const saves = await openDeepLink('?sample=inquiry-email&lang=ja')
     assert.equal(await page.locator('html').getAttribute('lang'), 'ja')
     assert.equal(await toggle('日本語').getAttribute('aria-pressed'), 'true')

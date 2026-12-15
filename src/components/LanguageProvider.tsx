@@ -1,6 +1,7 @@
 'use client'
 
 import Link from 'next/link'
+import { useSelectedLayoutSegments } from 'next/navigation'
 import { createContext, useCallback, useContext, useEffect, useState } from 'react'
 import {
   DEFAULT_LANG,
@@ -25,13 +26,27 @@ type I18n = {
 
 const I18nContext = createContext<I18n | null>(null)
 
+/**
+ * The language a route is prerendered in, or null for the default. Only the Japanese sample
+ * pages (/estimates/new/sample/<slug>/ja, the target of ?sample=<slug>&lang=ja) have one, so
+ * the deep link is in Japanese from the first paint instead of switching after load.
+ */
+export function routeLang(segments: string[] | null): Lang | null {
+  if (!segments) return null
+  const [a, b, c, slug, lang] = segments
+  return a === 'estimates' && b === 'new' && c === 'sample' && slug && lang === 'ja' && segments.length === 5 ? 'ja' : null
+}
+
 export function LanguageProvider({ children }: { children: React.ReactNode }) {
-  const [lang, setLangState] = useState<Lang>(DEFAULT_LANG)
+  // Read once: later navigation keeps the language the visitor has.
+  const segments = useSelectedLayoutSegments()
+  const [fromRoute] = useState(() => routeLang(segments))
+  const [lang, setLangState] = useState<Lang>(fromRoute ?? DEFAULT_LANG)
 
   // The choice is remembered in this browser only (no account needed).
   // A shared link can name the language (?lang=ja); that wins and is remembered.
   useEffect(() => {
-    const linked = langFromQuery(window.location.search)
+    const linked = langFromQuery(window.location.search) ?? fromRoute
     if (linked) {
       setLangState(linked)
       try {
@@ -131,5 +146,19 @@ export function AppHeader() {
       </Link>
       <LanguageToggle />
     </header>
+  )
+}
+
+/**
+ * <html> with the route's language in the server HTML (Japanese on the Japanese sample pages).
+ * Read once; after that LanguageProvider keeps the attribute in step with the toggle.
+ */
+export function HtmlRoot({ className, children }: { className?: string; children: React.ReactNode }) {
+  const segments = useSelectedLayoutSegments()
+  const [lang] = useState(() => routeLang(segments) ?? DEFAULT_LANG)
+  return (
+    <html lang={lang} className={className}>
+      {children}
+    </html>
   )
 }

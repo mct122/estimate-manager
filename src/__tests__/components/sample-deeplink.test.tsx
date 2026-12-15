@@ -3,9 +3,9 @@ import { fakeFetch, json, testRouter, type FetchCall } from './dom';
 import { afterEach, beforeEach, describe, it } from 'node:test';
 import assert from 'node:assert/strict';
 import { act, cleanup, render, screen } from '@testing-library/react';
-import { AppRouterContext } from 'next/dist/shared/lib/app-router-context.shared-runtime';
+import { AppRouterContext, LayoutRouterContext } from 'next/dist/shared/lib/app-router-context.shared-runtime';
 import { NextRequest } from 'next/server';
-import { AppHeader, LanguageProvider } from '../../components/LanguageProvider';
+import { AppHeader, HtmlRoot, LanguageProvider } from '../../components/LanguageProvider';
 import EstimateForm from '../../components/EstimateForm';
 import { POST as draftRoute } from '../../app/api/estimates/draft/route';
 import { SAMPLE_REQUESTS } from '../../lib/sample-requests';
@@ -158,6 +158,57 @@ describe('deep link /estimates/new?sample=<slug>', () => {
     await settle();
     assert.equal(posts(calls).length, 0);
     assert.equal((screen.getByLabelText('Project description or email') as HTMLTextAreaElement).value, sample('inquiry-email').text);
+  });
+
+  // The router state Next.js gives the root layout on /estimates/new/sample/<slug>/ja.
+  const jaRoute = (slug: string) => ({
+    parentTree: ['', 'estimates', 'new', 'sample', ['slug', slug, 'd'], 'ja', '__PAGE__'].reduceRight<unknown>((child, segment) => [segment, child ? { children: child } : {}], null),
+    parentCacheNode: {}, parentSegmentPath: null, url: `/estimates/new/sample/${slug}/ja`,
+  });
+  const jaUi = (slug: string) => (
+    <AppRouterContext.Provider value={testRouter as never}>
+      <LayoutRouterContext.Provider value={jaRoute(slug) as never}>
+        <LanguageProvider><AppHeader /><EstimateForm sample={sample(slug)} /></LanguageProvider>
+      </LayoutRouterContext.Provider>
+    </AppRouterContext.Provider>
+  );
+
+  it('Japanese sample page: the server HTML is already Japanese (header, panel, form, <html lang>)', async () => {
+    const { renderToString } = await import('react-dom/server');
+    const html = renderToString(jaUi('inquiry-email'));
+    for (const text of ['見積書マネージャー', '明細を下書きする', '案件名', '日本円（JPY）']) assert.ok(html.includes(text), text);
+    assert.match(html, /aria-pressed="true"[^>]*>日本語/);
+    assert.match(html, /コーポレートサイトリニューアル/);
+    const root = renderToString(
+      <LayoutRouterContext.Provider value={jaRoute('inquiry-email') as never}><HtmlRoot className="x"><body /></HtmlRoot></LayoutRouterContext.Provider>,
+    );
+    assert.match(root, /<html lang="ja" class="x">/);
+    assert.match(renderToString(<HtmlRoot><body /></HtmlRoot>), /<html lang="en">/);
+  });
+
+  it('Japanese sample page: drafts in Japanese with no language switch, and remembers Japanese', async () => {
+    localStorage.setItem('lang', 'en');
+    window.history.replaceState(null, '', '/estimates/new?sample=inquiry-email&lang=ja');
+    const calls = demoServer('demo');
+    render(jaUi('inquiry-email'));
+    // First client render is Japanese, like the server HTML.
+    assert.ok(screen.getByRole('button', { name: '明細を下書きする' }));
+    await settle();
+    assert.equal(JSON.parse(posts(calls)[0].init!.body as string).lang, 'ja');
+    assert.equal(localStorage.getItem('lang'), 'ja');
+    assert.equal(document.documentElement.lang, 'ja');
+    assert.match(document.querySelector('.ai-result')!.textContent!, /\d+件の明細をフォームに入れました/);
+  });
+
+  it('Japanese sample page opened by its own path (no ?lang) still stays Japanese over a saved English choice', async () => {
+    localStorage.setItem('lang', 'en');
+    window.history.replaceState(null, '', '/estimates/new/sample/app-requirements/ja');
+    demoServer('demo');
+    render(jaUi('app-requirements'));
+    await settle();
+    assert.equal(document.documentElement.lang, 'ja');
+    assert.equal(localStorage.getItem('lang'), 'ja');
+    assert.ok(screen.getByRole('heading', { level: 1, name: '見積書新規作成' }));
   });
 
   it('no automatic draft when the mode cannot be read', async () => {

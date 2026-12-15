@@ -1,5 +1,5 @@
 {
-  "date": "2026-12-15T02:06:30.675Z",
+  "date": "2026-12-15T02:39:12.271Z",
   "browser": "159.0.4402.55",
   "results": [
     {
@@ -138,21 +138,21 @@
   "metrics": {
     "estimates": 315,
     "listApiMs": {
-      "p50": 5,
+      "p50": 6,
       "p95": 7,
-      "max": 8
+      "max": 7
     },
     "searchApiMs": {
       "p50": 5,
-      "p95": 7
+      "p95": 6
     },
     "listPageRenderMs": {
-      "p50": 95,
-      "max": 102
+      "p50": 106,
+      "max": 121
     },
-    "pageChangeMs": 70,
-    "sortMs": 75,
-    "burst50Ms": 354,
+    "pageChangeMs": 61,
+    "sortMs": 77,
+    "burst50Ms": 242,
     "draftMotion": {
       "rows": 7,
       "timing": [
@@ -229,7 +229,7 @@
       ],
       "early": "CA$1,826",
       "final": "CA$20,045",
-      "shiftsWithoutInput": 0.0019323269526163739
+      "shiftsWithoutInput": 0
     },
     "draftSources": {
       "heroBefore": 414.09375,
@@ -249,16 +249,16 @@
       "inViewport": true,
       "status": "status",
       "lang": "en",
-      "shifts": 0.0019186253547668456,
-      "baseline": 0.0019323269526163739
+      "shifts": 0,
+      "baseline": 0
     },
     "deepLink_ja": {
       "focused": "ai-result-title",
       "inViewport": true,
       "status": "status",
       "lang": "ja",
-      "shifts": 0.04778370501200359,
-      "baseline": 0.05978823130925496
+      "shifts": 0.009871579551696779,
+      "baseline": 0.05709333837297227
     }
   },
   "a11y": [

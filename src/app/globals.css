@@ -848,6 +848,9 @@ textarea:focus-visible {
   font-size: 13px;
   font-weight: 700;
   color: var(--accent-strong);
+  /* Exactly the mode badge's height (12px x 1.55 + 4px padding + 2px border), reserved before
+     the badge arrives so the panel does not move down; the final layout is unchanged. */
+  min-height: 24.6px;
 }
 .ai-hero-title {
   font-size: 26px;

@@ -18,9 +18,18 @@ export const LEGACY_API_REWRITES = [
  * prerendered per sample, so the sample text is in the HTML and painted at once. The address
  * bar keeps the query link; unknown values fall through to the normal empty form.
  */
+const SAMPLE_QUERY = { type: 'query' as const, key: 'sample', value: `(?<slug>${SAMPLE_SLUGS.join('|')})` }
+
+/** ?sample=<slug>&lang=ja: the same sample page, prerendered in Japanese. Listed first. */
+export const SAMPLE_REWRITE_JA = {
+  source: '/estimates/new',
+  has: [SAMPLE_QUERY, { type: 'query' as const, key: 'lang', value: 'ja' }],
+  destination: '/estimates/new/sample/:slug/ja',
+}
+
 export const SAMPLE_REWRITE = {
   source: '/estimates/new',
-  has: [{ type: 'query' as const, key: 'sample', value: `(?<slug>${SAMPLE_SLUGS.join('|')})` }],
+  has: [SAMPLE_QUERY],
   destination: '/estimates/new/sample/:slug',
 }
 
@@ -49,7 +58,7 @@ const nextConfig: NextConfig = {
     return [{ source: '/invoices/:path*', destination: '/estimates/:path*', permanent: true }]
   },
   async rewrites() {
-    return { beforeFiles: [SAMPLE_REWRITE], afterFiles: LEGACY_API_REWRITES, fallback: [] }
+    return { beforeFiles: [SAMPLE_REWRITE_JA, SAMPLE_REWRITE], afterFiles: LEGACY_API_REWRITES, fallback: [] }
   },
 }
 
