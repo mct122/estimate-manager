@@ -1,0 +1,35 @@
+{
+  "id": "e08",
+  "ok": true,
+  "model": "qwen2.5:7b-instruct",
+  "draft": {
+    "title": "Website Translation and Multilingual Setup",
+    "client_name": "Cedar & Pine Law",
+    "items": [
+      {
+        "description": "Setting up the website for two languages (English and French)",
+        "quantity": 2,
+        "unit_price": 800
+      },
+      {
+        "description": "Building French versions of 12 pages from translated text",
+        "quantity": 12,
+        "unit_price": 800
+      },
+      {
+        "description": "Implementing a language switcher in the header",
+        "quantity": 1,
+        "unit_price": 400
+      }
+    ],
+    "assumptions": [
+      "The client will handle the French translation themselves.",
+      "The website currently has 12 English pages.",
+      "The language switcher will be implemented in the header."
+    ]
+  },
+  "seconds": 50.5,
+  "lang": "en",
+  "currency": "CAD",
+  "modelOutput": "{\n  \"title\": \"Website Translation and Multilingual Setup\",\n  \"client_name\": \"Cedar & Pine Law\",\n  \"items\": [\n    {\n      \"description\": \"Setting up the website for two languages (English and French)\",\n      \"quantity\": 2,\n      \"unit_price\": 800,\n      \"source_quotes\": [\"setting up the website for two languages\"]\n    },\n    {\n      \"description\": \"Building French versions of 12 pages from translated text\",\n      \"quantity\": 12,\n      \"unit_price\": 800,\n      \"source_quotes\": [\"French versions of the 12 pages built from the translated text\"]\n    },\n    {\n      \"description\": \"Implementing a language switcher in the header\",\n      \"quantity\": 1,\n      \"unit_price\": 400,\n      \"source_quotes\": [\"a language switcher in the header\"]\n    }\n  ],\n  \"assumptions\": [\n    \"The client will handle the French translation themselves.\",\n    \"The website currently has 12 English pages.\",\n    \"The language switcher will be implemented in the header.\"\n  ]\n}"
+}

@@ -1,0 +1,12 @@
+Hello,
+
+Northshore Physio Clinic would like a quote on the following, itemized please:
+
+1. An online booking page that embeds our existing scheduling tool (embed + styling only, the tool itself stays)
+2. Writing 4 blog articles per month for 6 months
+3. Moving our 40 existing FAQ entries from the old site to the new one
+4. Setting up website analytics with a monthly traffic dashboard
+
+Best regards,
+Priya Natarajan
+Office Manager, Northshore Physio Clinic

@@ -1,0 +1,13 @@
+Hi team,
+
+Ridgeback Outfitters wants an e-commerce site. Scope as we see it:
+- about 200 products to import from our spreadsheet
+- product listing with filters, product detail page
+- cart and checkout with card payments
+- customer accounts (order history, saved addresses)
+- an admin area to manage orders and stock
+
+We have a brand guide (logo, colours, fonts) but no website design yet. We'd like to launch in 3 months.
+
+Cheers,
+Jordan

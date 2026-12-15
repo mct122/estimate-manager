@@ -1,12 +1,12 @@
 # Test Report
 
-Estimate Manager · run on 2026-12-15 (UTC; latest run: section 24) · plan: [test plan](test-plan.md)
+Estimate Manager · run on 2026-12-15 (UTC; latest run: section 27) · plan: [test plan](test-plan.md)
 
 ## 1. Summary
 
 | Level | Result |
 | --- | --- |
-| Unit + integration (`npm run test:coverage`) | **387 / 387 passed** in 70 suites, 0 skipped. Line coverage **98.7%** (branch 93.6%, functions 96.5%) across `lib/`, API routes, components and the list page (latest run, section 24) |
+| Unit + integration (`npm run test:coverage`) | **406 / 406 passed** in 76 suites, 0 skipped. Line coverage **98.75%** (branch 93.63%, functions 96.46%) across `lib/`, API routes, components and the list page (latest run, section 27) |
 | System, Chrome 158 (`npm run test:browser`) | **71 / 71 passed**: 18 UI flows, 19 English/Japanese, currency, printed estimate, copy names, draft sources and the sample deep link, 33 quality (incl. the row "…" menu and the deep-linked draft), 1 restart |
 | System, Edge 159 (`BROWSER_CHANNEL=msedge`) | **71 / 71 passed** (same checks) |
 | Accessibility (axe-core 4.14, WCAG 2.1 A/AA) | **0 violations** on 4 screens × 2 languages plus the AI panel's drafting state and its source view, and the list with a row menu open (desktop and 375 px), and the deep-linked draft, both languages, in both browsers |
@@ -37,6 +37,7 @@ Note: jsdom 31 declares Node ≥ 24.15; the component tests pass on 24.12 here, 
 | `__tests__/components/row-actions-menu.test.tsx` | Unit (frontend) | 12 | the list row's "…" menu: button attributes, keyboard (open, arrows, Home/End, Esc, Tab), focus return, click outside, one menu open, Delete confirm, Duplicate, Japanese name, on-screen placement, busy state (added in section 23) |
 | `__tests__/lib/sample-deeplink.test.ts` | Unit | 11 | `?sample=<slug>` and `?lang=` parsing: unique URL-safe slugs, known samples, case and spaces, unknown / empty / missing, next to `lang=ja`; one prerendered page per slug, the rewrite matching only exact known slugs, the Japanese rewrite listed first and the route that selects Japanese (added in section 24) |
 | `__tests__/components/sample-deeplink.test.tsx` | Unit (frontend) | 18 | the deep link on the new-estimate form: the sample text in the server-rendered HTML and kept in the same box until the highlights arrive; the Japanese sample page rendered in Japanese on the server (header, panel, form, `<html lang="ja">`), drafting in Japanese with no switch and remembering Japanese; demo mode drafts once through the real draft route (EN, JA via `?lang=ja`, JA from the saved choice) with sources and focus on the result heading and no save; live modes (Claude, local model) and an unreadable mode only paste the text; unknown / empty / missing samples give the empty form; a failed draft shows the error (added in section 24) |
+| `__tests__/scripts/draft-eval-score.test.ts` | Unit | 13 | the AI draft evaluation scorer: unit detection from brackets and text (EN/JA, kanji counters only after a number), keyword rules (word start, `a+b`), maximum matching of rows to expected items, quantity/price/unit scoring with the main-reading fallback, row classes (split, optional, excluded, unrequested), failed drafts, totals and the per-language table (added in section 27) |
 | `docs/evidence/browser-check.cjs` | System | 16 | UI flows in a real browser incl. 320/375 px and A4 print |
 | `docs/evidence/i18n-check.cjs` | System | 9 | default English, switching, persistence, input kept, messages, AI drafts |
 | `docs/evidence/quality-check.cjs` | System | 18 | headers, XSS, SQL-like input, malformed input, 404s, axe × 8, keyboard-only flow, visible focus, performance, 50 parallel saves, page errors |
@@ -382,3 +383,10 @@ Accessibility was 100 on every run of both builds.
 - **Mobile CLS on `/` (0.025)** is the same shift as before (section 23, on `main` too); it shows on 2 or 3 of 5 runs on either build.
 - **Not covered**: a visitor who saved Japanese with the toggle and opens a plain URL still gets the English HTML switched after load (static pages cannot read the saved choice without becoming dynamic).
 
+## 27. Review round 20 (2026-12-15): AI draft quality on 20 fictional emails
+
+- **Why**: the only quality evidence for drafted rows was a 5-email smoke test. This round measures the local-model path field by field on 20 emails, with labels fixed before the run.
+- **Change** (no app behaviour changed): 20 fictional emails and their labels in `eval/draft/` (committed first, on their own); `src/scripts/draft-eval/run.mts` sends each email through the unchanged `draftEstimate` with `AI_PROVIDER=ollama` (temperature 0, no seed, as in the app) and saves raw outputs plus the model digest; `score.ts` and `report.mts` score them. `scripts/test.cjs` now also copies `scripts/` into the isolated test workspace so the scorer can be unit-tested.
+- **Results of the evaluation** (`qwen2.5:7b-instruct` Q4_K_M, Ollama 0.40.22, CPU only): recall 41 / 51 expected items (80%; EN 74%, JA 88%), unit right 28 / 41, quantity right 31 / 41, price in range 38 / 41, 10 of 84 rows unrequested, 1 excluded row, 0 failed drafts; 4 English drafts partly or wholly in Japanese, 5 Japanese drafts lost a stated client name. Weak; see [draft-eval.md](draft-eval.md). Claude (paid) was not called.
+- **Tests**: new `draft-eval-score.test.ts` (13).
+- **Results** (local, Windows 11): **406 / 406** unit and integration tests in 76 suites (`npm run test:coverage`), line coverage **98.75%** (branch 93.63%, functions 96.46%; the scorer is outside the coverage scope, which is `lib/`, API routes and components); type check passed. One earlier run of the same suite, while the model was running on the same CPU, failed the timing-based motion test in `estimate-form.test.tsx` (the total had already reached its final value); it passed on the rerun with the CPU idle. No runtime code changed, so the system tests run in CI (Chrome and Edge).

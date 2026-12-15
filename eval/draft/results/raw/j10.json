@@ -1,0 +1,48 @@
+{
+  "id": "j10",
+  "ok": true,
+  "model": "qwen2.5:7b-instruct",
+  "draft": {
+    "title": "不動産サイトの機能追加",
+    "client_name": "",
+    "items": [
+      {
+        "description": "物件検索ページの開発（人日）",
+        "quantity": 5,
+        "unit_price": 70000
+      },
+      {
+        "description": "物件詳細ページテンプレートの作成（ページ）",
+        "quantity": 10,
+        "unit_price": 50000
+      },
+      {
+        "description": "問い合わせフォームの作成（人日）",
+        "quantity": 2,
+        "unit_price": 70000
+      },
+      {
+        "description": "物件データ入力の支援（人日）",
+        "quantity": 3,
+        "unit_price": 70000
+      },
+      {
+        "description": "既存デザインの適用（人日）",
+        "quantity": 3,
+        "unit_price": 70000
+      }
+    ],
+    "assumptions": [
+      "物件検索ページの詳細はエリアと価格による絞り込み機能を含む。",
+      "物件詳細ページテンプレートの数は10ページ。",
+      "問い合わせフォームの作成は基本的な機能を含む。",
+      "物件データの入力は50件。",
+      "既存サイトのデザインを反映させるための調整時間が必要。",
+      "プロジェクトの開始と完了の期限は未定。"
+    ]
+  },
+  "seconds": 79,
+  "lang": "ja",
+  "currency": "JPY",
+  "modelOutput": "{\n  \"title\": \"不動産サイトの機能追加\",\n  \"client_name\": \"\",\n  \"items\": [\n    {\n      \"description\": \"物件検索ページの開発（人日）\",\n      \"quantity\": 5,\n      \"unit_price\": 70000,\n      \"source_quotes\": [\"物件検索ページ（エリア・価格で絞り込み）\"]\n    },\n    {\n      \"description\": \"物件詳細ページテンプレートの作成（ページ）\",\n      \"quantity\": 10,\n      \"unit_price\": 50000,\n      \"source_quotes\": [\"物件詳細ページのテンプレート\"]\n    },\n    {\n      \"description\": \"問い合わせフォームの作成（人日）\",\n      \"quantity\": 2,\n      \"unit_price\": 70000,\n      \"source_quotes\": [\"問い合わせフォーム\"]\n    },\n    {\n      \"description\": \"物件データ入力の支援（人日）\",\n      \"quantity\": 3,\n      \"unit_price\": 70000,\n      \"source_quotes\": [\"物件データ（50件ほど）の入力\"]\n    },\n    {\n      \"description\": \"既存デザインの適用（人日）\",\n      \"quantity\": 3,\n      \"unit_price\": 70000,\n      \"source_quotes\": [\"デザインは既存サイトに合わせてください\"]\n    }\n  ],\n  \"assumptions\": [\n    \"物件検索ページの詳細はエリアと価格による絞り込み機能を含む。\",\n    \"物件詳細ページテンプレートの数は10ページ。\",\n    \"問い合わせフォームの作成は基本的な機能を含む。\",\n    \"物件データの入力は50件。\",\n    \"既存サイトのデザインを反映させるための調整時間が必要。\",\n    \"プロジェクトの開始と完了の期限は未定。\"\n  ]\n}"
+}

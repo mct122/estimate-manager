@@ -1,0 +1,35 @@
+{
+  "id": "j09",
+  "ok": true,
+  "model": "qwen2.5:7b-instruct",
+  "draft": {
+    "title": "サーバー移行と保守",
+    "client_name": "",
+    "items": [
+      {
+        "description": "クラウドサーバー移行（人日）",
+        "quantity": 5,
+        "unit_price": 800
+      },
+      {
+        "description": "SSL設定（人日）",
+        "quantity": 2,
+        "unit_price": 800
+      },
+      {
+        "description": "保守（人月）",
+        "quantity": 6,
+        "unit_price": 2400
+      }
+    ],
+    "assumptions": [
+      "現在のサイトは共有サーバーに置かれている。",
+      "移行後の保守期間は6ヶ月とします。",
+      "SSL設定は基本的な設定のみを想定します。"
+    ]
+  },
+  "seconds": 39.9,
+  "lang": "ja",
+  "currency": "CAD",
+  "modelOutput": "{\n  \"title\": \"サーバー移行と保守\",\n  \"client_name\": \"\",\n  \"items\": [\n    {\n      \"description\": \"クラウドサーバー移行（人日）\",\n      \"quantity\": 5,\n      \"unit_price\": 800,\n      \"source_quotes\": [\"共有サーバーからクラウドへ\"]\n    },\n    {\n      \"description\": \"SSL設定（人日）\",\n      \"quantity\": 2,\n      \"unit_price\": 800,\n      \"source_quotes\": [\"SSLの設定\"]\n    },\n    {\n      \"description\": \"保守（人月）\",\n      \"quantity\": 6,\n      \"unit_price\": 2400,\n      \"source_quotes\": [\"移行後6ヶ月の保守\"]\n    }\n  ],\n  \"assumptions\": [\n    \"現在のサイトは共有サーバーに置かれている。\",\n    \"移行後の保守期間は6ヶ月とします。\",\n    \"SSL設定は基本的な設定のみを想定します。\"\n  ]\n}"
+}

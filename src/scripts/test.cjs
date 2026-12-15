@@ -16,6 +16,7 @@ for (const entry of [
   'types',
   'components',
   '__tests__',
+  'scripts',
   'tsconfig.json',
   'package.json',
   'next-env.d.ts',

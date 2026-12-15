@@ -1,0 +1,8 @@
+Good afternoon,
+
+Our website (12 pages) is English only and we want to add French.
+We will handle the French translation ourselves through our own translator.
+What we need from you: the site set up for two languages, French versions of the 12 pages built from the translated text, and a language switcher in the header.
+
+Regards,
+Cedar & Pine Law

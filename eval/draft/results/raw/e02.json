@@ -1,0 +1,41 @@
+{
+  "id": "e02",
+  "ok": true,
+  "model": "qwen2.5:7b-instruct",
+  "draft": {
+    "title": "Quote for Northshore Physio Clinic",
+    "client_name": "Northshore Physio Clinic",
+    "items": [
+      {
+        "description": "Online booking page embedding existing scheduling tool (frontend development)",
+        "quantity": 5,
+        "unit_price": 800
+      },
+      {
+        "description": "Writing 4 blog articles per month for 6 months",
+        "quantity": 24,
+        "unit_price": 800
+      },
+      {
+        "description": "Migrating 40 existing FAQ entries from the old site to the new one (content migration)",
+        "quantity": 40,
+        "unit_price": 25
+      },
+      {
+        "description": "Setting up website analytics with a monthly traffic dashboard (backend setup and frontend development)",
+        "quantity": 3,
+        "unit_price": 800
+      }
+    ],
+    "assumptions": [
+      "The existing scheduling tool will be embedded with minimal styling adjustments.",
+      "The blog articles will be written in English.",
+      "The FAQ entries will be migrated as plain text content.",
+      "The website analytics setup will include a basic dashboard for monthly traffic tracking."
+    ]
+  },
+  "seconds": 65.2,
+  "lang": "en",
+  "currency": "CAD",
+  "modelOutput": "{\n  \"title\": \"Quote for Northshore Physio Clinic\",\n  \"client_name\": \"Northshore Physio Clinic\",\n  \"items\": [\n    {\n      \"description\": \"Online booking page embedding existing scheduling tool (frontend development)\",\n      \"quantity\": 5,\n      \"unit_price\": 800,\n      \"source_quotes\": [\"An online booking page that embeds our existing scheduling tool (embed + styling only, the tool itself stays)\"]\n    },\n    {\n      \"description\": \"Writing 4 blog articles per month for 6 months\",\n      \"quantity\": 24,\n      \"unit_price\": 800,\n      \"source_quotes\": [\"Writing 4 blog articles per month for 6 months\"]\n    },\n    {\n      \"description\": \"Migrating 40 existing FAQ entries from the old site to the new one (content migration)\",\n      \"quantity\": 40,\n      \"unit_price\": 25,\n      \"source_quotes\": [\"Moving our 40 existing FAQ entries from the old site to the new one\"]\n    },\n    {\n      \"description\": \"Setting up website analytics with a monthly traffic dashboard (backend setup and frontend development)\",\n      \"quantity\": 3,\n      \"unit_price\": 800,\n      \"source_quotes\": [\"Setting up website analytics with a monthly traffic dashboard\"]\n    }\n  ],\n  \"assumptions\": [\n    \"The existing scheduling tool will be embedded with minimal styling adjustments.\",\n    \"The blog articles will be written in English.\",\n    \"The FAQ entries will be migrated as plain text content.\",\n    \"The website analytics setup will include a basic dashboard for monthly traffic tracking.\"\n  ]\n}"
+}

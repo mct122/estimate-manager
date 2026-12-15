@@ -1,0 +1,44 @@
+{
+  "id": "e09",
+  "ok": true,
+  "model": "qwen2.5:7b-instruct",
+  "draft": {
+    "title": "Estimate for Kumo Travel - English Version of Tour Booking Site",
+    "client_name": "Kumo Travel",
+    "items": [
+      {
+        "description": "フロントエンド開発（人日）",
+        "quantity": 8,
+        "unit_price": 70000
+      },
+      {
+        "description": "フォーム開発（人日）",
+        "quantity": 1,
+        "unit_price": 50000
+      },
+      {
+        "description": "バックエンド開発（人日）",
+        "quantity": 2,
+        "unit_price": 70000
+      },
+      {
+        "description": "テスト（人日）",
+        "quantity": 2,
+        "unit_price": 50000
+      },
+      {
+        "description": "プロジェクト管理（人日）",
+        "quantity": 2,
+        "unit_price": 50000
+      }
+    ],
+    "assumptions": [
+      "The project will be completed within 2 months.",
+      "The admin screen will allow for basic updates to tour prices."
+    ]
+  },
+  "seconds": 60.2,
+  "lang": "en",
+  "currency": "JPY",
+  "modelOutput": "{\n  \"title\": \"Estimate for Kumo Travel - English Version of Tour Booking Site\",\n  \"client_name\": \"Kumo Travel\",\n  \"items\": [\n    {\n      \"description\": \"フロントエンド開発（人日）\",\n      \"quantity\": 8,\n      \"unit_price\": 70000,\n      \"source_quotes\": [\"8 tour pages\"]\n    },\n    {\n      \"description\": \"フォーム開発（人日）\",\n      \"quantity\": 1,\n      \"unit_price\": 50000,\n      \"source_quotes\": [\"an inquiry form\"]\n    },\n    {\n      \"description\": \"バックエンド開発（人日）\",\n      \"quantity\": 2,\n      \"unit_price\": 70000,\n      \"source_quotes\": [\"a simple admin screen\"]\n    },\n    {\n      \"description\": \"テスト（人日）\",\n      \"quantity\": 2,\n      \"unit_price\": 50000,\n      \"source_quotes\": []\n    },\n    {\n      \"description\": \"プロジェクト管理（人日）\",\n      \"quantity\": 2,\n      \"unit_price\": 50000,\n      \"source_quotes\": []\n    }\n  ],\n  \"assumptions\": [\n    \"The project will be completed within 2 months.\",\n    \"The admin screen will allow for basic updates to tour prices.\"\n  ]\n}"
+}

@@ -1,0 +1,46 @@
+{
+  "id": "j07",
+  "ok": true,
+  "model": "qwen2.5:7b-instruct",
+  "draft": {
+    "title": "在庫管理システム開発",
+    "client_name": "架空物流株式会社",
+    "items": [
+      {
+        "description": "フロントエンド開発（人日）",
+        "quantity": 10,
+        "unit_price": 70000
+      },
+      {
+        "description": "バックエンド開発（人日）",
+        "quantity": 15,
+        "unit_price": 70000
+      },
+      {
+        "description": "CSV出力機能開発（人日）",
+        "quantity": 3,
+        "unit_price": 70000
+      },
+      {
+        "description": "テスト（人日）",
+        "quantity": 5,
+        "unit_price": 70000
+      },
+      {
+        "description": "プロジェクト管理（人日）",
+        "quantity": 2,
+        "unit_price": 70000
+      }
+    ],
+    "assumptions": [
+      "利用者は社内の20名",
+      "画面は8画面くらい",
+      "既存のExcel在庫データ（約3,000件）を移行したい",
+      "CSV出力も必要"
+    ]
+  },
+  "seconds": 67.8,
+  "lang": "ja",
+  "currency": "JPY",
+  "modelOutput": "{\n  \"title\": \"在庫管理システム開発\",\n  \"client_name\": \"架空物流株式会社\",\n  \"items\": [\n    {\n      \"description\": \"フロントエンド開発（人日）\",\n      \"quantity\": 10,\n      \"unit_price\": 70000,\n      \"source_quotes\": [\"画面は8画面くらい\"]\n    },\n    {\n      \"description\": \"バックエンド開発（人日）\",\n      \"quantity\": 15,\n      \"unit_price\": 70000,\n      \"source_quotes\": [\"既存のExcel在庫データ（約3,000件）を移行したい\"]\n    },\n    {\n      \"description\": \"CSV出力機能開発（人日）\",\n      \"quantity\": 3,\n      \"unit_price\": 70000,\n      \"source_quotes\": [\"CSV出力も必要\"]\n    },\n    {\n      \"description\": \"テスト（人日）\",\n      \"quantity\": 5,\n      \"unit_price\": 70000,\n      \"source_quotes\": []\n    },\n    {\n      \"description\": \"プロジェクト管理（人日）\",\n      \"quantity\": 2,\n      \"unit_price\": 70000,\n      \"source_quotes\": []\n    }\n  ],\n  \"assumptions\": [\n    \"利用者は社内の20名\",\n    \"画面は8画面くらい\",\n    \"既存のExcel在庫データ（約3,000件）を移行したい\",\n    \"CSV出力も必要\"\n  ]\n}"
+}

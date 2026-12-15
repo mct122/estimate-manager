@@ -6,7 +6,7 @@
 
 日本語 | [English](README.md)
 
-[![CI](https://github.com/mct122/estimate-manager/actions/workflows/ci.yml/badge.svg)](https://github.com/mct122/estimate-manager/actions/workflows/ci.yml) ![Unit + integration tests](https://img.shields.io/badge/unit%20%2B%20integration%20tests-393%20passing-brightgreen) ![Coverage](https://img.shields.io/badge/line%20coverage-98.8%25-brightgreen) ![System tests](https://img.shields.io/badge/system%20tests-73%2F73%20in%20Chrome%20%2B%20Edge%20CI-brightgreen) ![Accessibility](https://img.shields.io/badge/axe%20WCAG%202.1%20AA-0%20violations-brightgreen) [![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](LICENSE)
+[![CI](https://github.com/mct122/estimate-manager/actions/workflows/ci.yml/badge.svg)](https://github.com/mct122/estimate-manager/actions/workflows/ci.yml) ![Unit + integration tests](https://img.shields.io/badge/unit%20%2B%20integration%20tests-406%20passing-brightgreen) ![Coverage](https://img.shields.io/badge/line%20coverage-98.8%25-brightgreen) ![System tests](https://img.shields.io/badge/system%20tests-73%2F73%20in%20Chrome%20%2B%20Edge%20CI-brightgreen) ![Accessibility](https://img.shields.io/badge/axe%20WCAG%202.1%20AA-0%20violations-brightgreen) [![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](LICENSE)
 
 案件の明細・税額・進捗をまとめて管理し、A4の見積書として印刷できる、個人事業主や小規模チーム向けのアプリです。顧客のメールを貼るとClaudeが見積の明細を下書きする **AI下書き機能** があります。
 
@@ -62,6 +62,21 @@
 | あいまいな依頼 | 186.6 秒 | 4 / 5 | 4 |
 
 5件ともスキーマに合うJSONでした。人が読むと、22件の期待明細のうち18件はそのまま使え、追加・変更・削除が必要な行は約9行でした。顧客名が書かれていたのに空欄にした例が2件、「月2時間程度」を24人日として見積もった例が1件ありました。1件に1.5〜4.7分かかるので、無料の代替手段であって、デモやClaudeの代わりにはなりません。この計測で実際の不具合（Nodeの `fetch` はヘッダーが300秒来ないと打ち切る）が見つかり、この版で修正しています。
+
+## AI下書きの品質：メール20通を項目ごとに採点
+
+同じローカルモデルの経路を、項目ごとに大きめに確かめました。**架空のメール20通**（英語10・日本語10、CADとJPY、短い・乱雑・複数項目・あいまい・数量あり/なし）です。期待する明細・単位・数量・妥当な単価の範囲・除外された作業は、実行**前**に書いてコミットしました。単体テスト付きの採点スクリプトで下書きと比べています。1回だけの実行、`qwen2.5:7b-instruct`（Q4_K_M）、Ollama 0.40.22、アプリと同じ temperature 0 です。詳細・ルール・生の出力・人による読み直しは [docs/draft-eval.md](docs/draft-eval.md)（英語）にあります。
+
+| 項目 | 全体（n = 20） | 英語 | 日本語 |
+| --- | ---: | ---: | ---: |
+| 期待明細を見つけた割合（再現率） | 41 / 51（80%） | 20 / 27（74%） | 21 / 24（88%） |
+| 単位が正しい（見つけた明細のうち） | 28 / 41（68%） | 13 / 20（65%） | 15 / 21（71%） |
+| 数量が正しい（見つけた明細のうち） | 31 / 41（76%） | 15 / 20（75%） | 16 / 21（76%） |
+| 単価が範囲内（見つけた明細のうち） | 38 / 41（93%） | 20 / 20（100%） | 18 / 21（86%） |
+| 依頼されていない行 | 10 / 84（12%） | 6 / 46（13%） | 4 / 38（11%） |
+| メールで除外された行 | 1 | 0 | 1 |
+
+**結果は弱いです。** すべてスキーマに合うJSONでしたが、単位と数量の誤りが多く、英語の下書き10件のうち4件に日本語が混ざり（1件は全行）、日本語の5件ではメールに書かれた顧客名が空欄でした。人が直す前提の粗い下書きであり、アプリもその前提で作っています（確認なしには保存されません）。n = 20 は小さく、言語別の数字はそれぞれ10通だけです。**有料APIであるため、本番のClaude経路はここでは試験していません。**
 
 ## デザイン：やわらかく親しみやすく、アクセントはテラコッタ1色
 
@@ -137,7 +152,7 @@ API：`GET /api/estimates?sort=created|title|client|total&order=asc|desc&page=2&
 - **設計判断**：SQLite・単一のNext.jsプロジェクト・印刷CSSという小さな構成を選び、理由を[判断記録](docs/adr/001-local-scope.ja.md)に残す
 - **実装と修復**：絞り込みと更新の不整合、備考の型検証不足、長い明細の印刷はみ出し、保存ボタン連打による二重保存を再現して修正
 - **AI機能**：「AIが下書き、人が確認して保存」の流れ、Structured Outputsのスキーマ、入出力のガードレール、キー不要のデモモードを設計
-- **検証**：[テスト計画書](docs/test-plan.md)を作り、単体・結合テスト393件（API・ロジック・画面部品）と総合テスト73項目（Chrome・Edge、アクセシビリティ、セキュリティ、性能、再起動）を実施。見つかった不具合6件を修正し[テスト結果報告書](docs/test-report.md)にまとめる
+- **検証**：[テスト計画書](docs/test-plan.md)を作り、単体・結合テスト406件（API・ロジック・画面部品）と総合テスト73項目（Chrome・Edge、アクセシビリティ、セキュリティ、性能、再起動）を実施。見つかった不具合6件を修正し[テスト結果報告書](docs/test-report.md)にまとめる
 
 ## 主な判断
 
@@ -147,7 +162,7 @@ API：`GET /api/estimates?sort=created|title|client|total&order=asc|desc&page=2&
 | 英語を既定にし、ページ内で EN / 日本語、通貨はカナダドル / 円 | 読み手はカナダ、元の利用者は日本 | 辞書の一致テスト、日本語の直書き検出、両言語・両通貨のブラウザ確認 |
 | 合格基準つきのテスト計画書と、公開デモのスモークチェック | 単体テストが通っていても実際の不具合を見逃した | 公開デモのスモークチェックで英語メールのページ数の読み落としを見つけ、回帰テストつきで修正 |
 | 公開デモと評価で有料APIを使わない | デモを無料で動かし、安心して共有するため | ルールベースのデモモード、ライブモードのレート制限、Claudeの出力品質は「未測定」と明記 |
-| すべての変更はCIを通ってからマージ | 小さく安全にリリースするため | 型チェック、カバレッジ90%基準つきの393件のテスト、ビルド、Chrome・Edgeでの総合テスト |
+| すべての変更はCIを通ってからマージ | 小さく安全にリリースするため | 型チェック、カバレッジ90%基準つきの406件のテスト、ビルド、Chrome・Edgeでの総合テスト |
 
 ## 技術構成
 
@@ -194,7 +209,7 @@ node ../docs/evidence/smoke-check.cjs   # 公開デモへの読み取り専用�
 
 | レベル | 内容 | 結果 |
 | --- | --- | --- |
-| 単体・結合 | API、検証、計算、通貨、AI下書き、レート制限、言語切り替え、画面部品（jsdom） | **393件**成功、行カバレッジ **98.8%**（分岐93.6%） |
+| 単体・結合 | API、検証、計算、通貨、AI下書き、レート制限、言語切り替え、画面部品（jsdom） | **406件**成功、行カバレッジ **98.8%**（分岐93.6%） |
 | 総合（画面） | 作成・編集・検索・印刷（発行元・有効期限・支払条件・税）・言語と通貨の切り替え・キーボード操作・下書き時の動きと「動きを減らす」設定・下書きの根拠表示（レイアウトが動かないこと、axe）・一覧の「…」メニュー（実キー操作、375px、開いた状態のaxe）・サンプルを開くリンク（自動下書き、フォーカス、axe）・`?lang=ja` のページ（サーバーから日本語、375pxでレイアウトが動かないこと）・再起動 | Chrome / Edge 各 **73項目**成功（両方ともCIで毎回実行） |
 | アクセシビリティ | axeでWCAG 2.1 A/AA、4画面×英語・日本語＋下書き中のAIパネル | 違反 **0件** |
 | Lighthouse（デスクトップ、ローカルビルド） | 一覧・新規作成・プレビュー | パフォーマンス **100**、一覧のCLSは0.120 → **0**、アクセシビリティ100 |

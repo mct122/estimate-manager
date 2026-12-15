@@ -1,0 +1,29 @@
+{
+  "id": "j08",
+  "ok": true,
+  "model": "qwen2.5:7b-instruct",
+  "draft": {
+    "title": "ロゴ作成",
+    "client_name": "架空ベーカリー",
+    "items": [
+      {
+        "description": "ロゴデザイン案作成（3案）",
+        "quantity": 3,
+        "unit_price": 50000
+      },
+      {
+        "description": "選択されたデザインブラッシュアップ",
+        "quantity": 2,
+        "unit_price": 50000
+      }
+    ],
+    "assumptions": [
+      "ロゴデザインの基本的な要素（文字、シンボル等）は明確に定義されていないため、基本的なデザインを提案します。",
+      "ブラッシュアップの範囲は具体的な指示がなければ、デザインの細部の調整や改善を想定します。"
+    ]
+  },
+  "seconds": 37.7,
+  "lang": "ja",
+  "currency": "JPY",
+  "modelOutput": "{\n  \"title\": \"ロゴ作成\",\n  \"client_name\": \"架空ベーカリー\",\n  \"items\": [\n    {\n      \"description\": \"ロゴデザイン案作成（3案）\",\n      \"quantity\": 3,\n      \"unit_price\": 50000,\n      \"source_quotes\": [\"3案ご提案\"]\n    },\n    {\n      \"description\": \"選択されたデザインブラッシュアップ\",\n      \"quantity\": 2,\n      \"unit_price\": 50000,\n      \"source_quotes\": [\"そのうち1案をブラッシュアップしていただく形\"]\n    }\n  ],\n  \"assumptions\": [\n    \"ロゴデザインの基本的な要素（文字、シンボル等）は明確に定義されていないため、基本的なデザインを提案します。\",\n    \"ブラッシュアップの範囲は具体的な指示がなければ、デザインの細部の調整や改善を想定します。\"\n  ]\n}"
+}
