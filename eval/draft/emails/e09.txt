@@ -1,0 +1,8 @@
+Hello,
+
+We are a small Tokyo-based travel agency, Kumo Travel. We want an English version of our tour booking site:
+8 tour pages, an inquiry form, and a simple admin screen so our staff can update tour prices.
+Please quote in Japanese yen.
+
+Kind regards,
+Kumo Travel

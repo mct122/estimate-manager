@@ -1,0 +1,6 @@
+Hi,
+
+We're thinking about an app for our members (booking boats, seeing the regatta calendar, paying fees).
+Not sure if it should be iOS, Android, both, or just a web app. Can you give us a rough range so we can take it to the board?
+
+Lakeview Rowing Club

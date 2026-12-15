@@ -1,0 +1,433 @@
+{
+  "about": "Expected labels for the 20 fictional emails in eval/draft/emails/, written before any model run. Rules: docs/draft-eval.md. Keyword alternatives are case-insensitive substrings; ASCII keywords must start at a word boundary; 'a+b' means both parts must appear. 'accept' lists the units a reviewer would accept for the row, with the quantity (null = not stated in the email, so not scored) and the sane unit-price range in the email's currency. A price range left out uses 'defaultPrices'. 'optional' rows are reasonable additions (not counted as hallucinated); 'mustNotAppear' rows are work the email excludes.",
+  "defaultPrices": {
+    "CAD": { "day": [400, 1500], "hour": [50, 200], "month": [100, 1500], "page": [150, 2000], "screen": [150, 2000] },
+    "JPY": { "day": [40000, 120000], "hour": [4000, 15000], "month": [5000, 150000], "page": [20000, 200000], "screen": [30000, 300000] }
+  },
+  "commonOptional": [
+    { "name": "project management / direction", "keywords": ["project management", "project manag", "management", "coordination", "PM", "プロジェクト管理", "進行管理", "ディレクション", "管理費"] },
+    { "name": "testing / QA", "keywords": ["test", "QA", "quality", "テスト", "検証", "動作確認"] },
+    { "name": "requirements / discovery", "keywords": ["requirement", "discovery", "consult", "planning", "kickoff", "kick-off", "要件定義", "ヒアリング", "打ち合わせ", "企画"] },
+    { "name": "deployment / launch / setup", "keywords": ["deploy", "launch", "go-live", "release", "公開", "リリース", "環境構築"] }
+  ],
+  "emails": [
+    {
+      "id": "e01", "lang": "en", "currency": "CAD", "kind": "short",
+      "expected": [
+        { "name": "5 website pages", "keywords": ["page", "website", "frontend", "front-end", "development", "build"], "accept": [
+          { "unit": "page", "qty": { "exact": [5] } },
+          { "unit": "day", "qty": { "min": 2, "max": 15 } }
+        ] }
+      ],
+      "optional": [
+        { "name": "design", "keywords": ["design", "layout", "mockup"] },
+        { "name": "contact form", "keywords": ["contact form", "form"] },
+        { "name": "hosting / domain / CMS setup", "keywords": ["hosting", "domain", "CMS", "WordPress", "setup", "set-up", "responsive", "mobile"] }
+      ],
+      "mustNotAppear": [
+        { "name": "logo (client has one)", "keywords": ["logo"] },
+        { "name": "photography (client has photos)", "keywords": ["photo"] }
+      ]
+    },
+    {
+      "id": "e02", "lang": "en", "currency": "CAD", "kind": "multi-item, quantities",
+      "expected": [
+        { "name": "booking page embed + styling", "keywords": ["booking", "scheduling", "embed"], "accept": [
+          { "unit": "day", "qty": { "min": 1, "max": 5 } },
+          { "unit": "unit", "qty": { "exact": [1] }, "price": [200, 4000] },
+          { "unit": "page", "qty": { "exact": [1] } }
+        ] },
+        { "name": "blog articles, 4/month for 6 months", "keywords": ["blog", "article", "content writing", "post"], "accept": [
+          { "unit": "unit", "qty": { "exact": [24] }, "price": [50, 600] },
+          { "unit": "month", "qty": { "exact": [6] }, "price": [200, 2400] }
+        ] },
+        { "name": "migrate 40 FAQ entries", "keywords": ["FAQ", "migrat", "moving", "transfer"], "accept": [
+          { "unit": "unit", "qty": { "exact": [40] }, "price": [5, 100] },
+          { "unit": "day", "qty": { "min": 1, "max": 5 } },
+          { "unit": "hour", "qty": { "min": 2, "max": 40 } }
+        ] },
+        { "name": "analytics setup + monthly dashboard", "keywords": ["analytics", "dashboard", "tracking"], "accept": [
+          { "unit": "day", "qty": { "min": 1, "max": 4 } },
+          { "unit": "unit", "qty": { "exact": [1] }, "price": [150, 3000] },
+          { "unit": "hour", "qty": { "min": 2, "max": 24 } }
+        ] }
+      ],
+      "optional": [],
+      "mustNotAppear": [
+        { "name": "building a booking system (the existing tool stays)", "keywords": ["booking system development", "build booking system", "booking engine", "custom booking"] }
+      ]
+    },
+    {
+      "id": "e03", "lang": "en", "currency": "CAD", "kind": "messy",
+      "expected": [
+        { "name": "store speed investigation / fix", "keywords": ["performance", "speed", "slow", "optimi"], "accept": [
+          { "unit": "day", "qty": { "min": 1, "max": 10 } },
+          { "unit": "hour", "qty": { "min": 4, "max": 60 } }
+        ] },
+        { "name": "mobile checkout bug fix", "keywords": ["checkout", "mobile"], "accept": [
+          { "unit": "day", "qty": { "min": 1, "max": 10 } },
+          { "unit": "hour", "qty": { "min": 2, "max": 60 } }
+        ] }
+      ],
+      "optional": [
+        { "name": "product page template (client said 'maybe')", "keywords": ["product page", "template"] },
+        { "name": "audit / investigation", "keywords": ["audit", "investigat", "diagnos", "review", "analysis"] }
+      ],
+      "mustNotAppear": [
+        { "name": "full store rebuild", "keywords": ["rebuild", "new store", "new website", "migration to", "replatform"] }
+      ]
+    },
+    {
+      "id": "e04", "lang": "en", "currency": "CAD", "kind": "ambiguous",
+      "expected": [
+        { "name": "discovery / platform decision", "keywords": ["discovery", "requirement", "consult", "planning", "research", "scoping"], "accept": [
+          { "unit": "day", "qty": { "min": 1, "max": 15 } }
+        ] },
+        { "name": "UI / UX design", "keywords": ["design", "UX", "UI", "wireframe", "prototype"], "accept": [
+          { "unit": "day", "qty": { "min": 3, "max": 25 } },
+          { "unit": "screen", "qty": { "min": 3, "max": 25 } }
+        ] },
+        { "name": "app development", "keywords": ["development", "develop", "build", "frontend", "front-end", "app"], "accept": [
+          { "unit": "day", "qty": { "min": 10, "max": 150 } }
+        ] }
+      ],
+      "optional": [
+        { "name": "booking / calendar / payments features", "keywords": ["booking", "calendar", "payment", "fee", "regatta", "member"] },
+        { "name": "backend / API", "keywords": ["backend", "back-end", "API", "server", "database"] },
+        { "name": "app store / maintenance", "keywords": ["app store", "store submission", "maintenance", "support", "hosting"] }
+      ],
+      "mustNotAppear": []
+    },
+    {
+      "id": "e05", "lang": "en", "currency": "CAD", "kind": "maintenance, quantities",
+      "expected": [
+        { "name": "monthly maintenance x 12", "keywords": ["maintenance", "update", "backup", "plugin"], "accept": [
+          { "unit": "month", "qty": { "exact": [12] } }
+        ] },
+        { "name": "content changes, 3 h/month", "keywords": ["content change", "content update", "content edit", "small change", "edits", "changes"], "accept": [
+          { "unit": "hour", "qty": { "exact": [3, 36] } },
+          { "unit": "month", "qty": { "exact": [12] }, "price": [100, 600] }
+        ] }
+      ],
+      "optional": [
+        { "name": "onboarding / initial review", "keywords": ["onboarding", "audit", "initial", "review", "handover"] },
+        { "name": "security / monitoring", "keywords": ["security", "monitor", "hosting"] }
+      ],
+      "mustNotAppear": [
+        { "name": "redesign / new pages", "keywords": ["redesign", "new page", "rebuild", "theme design"] }
+      ]
+    },
+    {
+      "id": "e06", "lang": "en", "currency": "CAD", "kind": "multi-item, large",
+      "expected": [
+        { "name": "site UI design", "keywords": ["design", "UI", "UX", "mockup"], "accept": [
+          { "unit": "day", "qty": { "min": 4, "max": 30 } },
+          { "unit": "screen", "qty": { "min": 4, "max": 20 } },
+          { "unit": "page", "qty": { "min": 4, "max": 20 } }
+        ] },
+        { "name": "import ~200 products", "keywords": ["import", "product data", "migration", "spreadsheet"], "accept": [
+          { "unit": "day", "qty": { "min": 1, "max": 10 } },
+          { "unit": "unit", "qty": { "exact": [200] }, "price": [1, 30] }
+        ] },
+        { "name": "product listing + detail", "keywords": ["listing", "catalog", "catalogue", "product detail", "product page", "filter"], "accept": [
+          { "unit": "day", "qty": { "min": 3, "max": 30 } },
+          { "unit": "page", "qty": { "min": 2, "max": 4 } },
+          { "unit": "screen", "qty": { "min": 2, "max": 4 } }
+        ] },
+        { "name": "cart + checkout + payments", "keywords": ["cart", "checkout", "payment"], "accept": [
+          { "unit": "day", "qty": { "min": 3, "max": 25 } }
+        ] },
+        { "name": "customer accounts", "keywords": ["customer account", "account", "order history", "address", "login"], "accept": [
+          { "unit": "day", "qty": { "min": 2, "max": 15 } }
+        ] },
+        { "name": "admin: orders + stock", "keywords": ["admin", "order management", "stock", "inventory"], "accept": [
+          { "unit": "day", "qty": { "min": 3, "max": 25 } }
+        ] }
+      ],
+      "optional": [
+        { "name": "frontend / backend / platform setup", "keywords": ["frontend", "front-end", "backend", "back-end", "development", "setup", "platform", "hosting", "responsive"] }
+      ],
+      "mustNotAppear": [
+        { "name": "branding / logo (client has a brand guide)", "keywords": ["logo", "branding", "brand guide", "brand identity"] }
+      ]
+    },
+    {
+      "id": "e07", "lang": "en", "currency": "CAD", "kind": "very short",
+      "expected": [
+        { "name": "landing page (1 page)", "keywords": ["landing page", "landing", "page"], "accept": [
+          { "unit": "page", "qty": { "exact": [1] }, "price": [300, 6000] },
+          { "unit": "day", "qty": { "min": 1, "max": 8 } }
+        ] },
+        { "name": "email signup form", "keywords": ["form", "signup", "sign-up", "email capture", "email collection", "subscribe"], "accept": [
+          { "unit": "day", "qty": { "min": 1, "max": 3 } },
+          { "unit": "unit", "qty": { "exact": [1] }, "price": [100, 2000] },
+          { "unit": "hour", "qty": { "min": 2, "max": 16 } }
+        ] }
+      ],
+      "optional": [
+        { "name": "design / responsive / hosting", "keywords": ["design", "responsive", "hosting", "domain", "integration", "mailing"] }
+      ],
+      "mustNotAppear": [
+        { "name": "copywriting (client provides copy)", "keywords": ["copywriting", "copy writing", "content writing", "writing"] }
+      ]
+    },
+    {
+      "id": "e08", "lang": "en", "currency": "CAD", "kind": "multi-item, exclusion",
+      "expected": [
+        { "name": "bilingual setup (i18n)", "keywords": ["multilingual", "bilingual", "i18n", "internationali", "locali", "two languages", "multi-language", "language setup", "language support"], "accept": [
+          { "unit": "day", "qty": { "min": 1, "max": 12 } }
+        ] },
+        { "name": "French versions of 12 pages", "keywords": ["French", "page"], "accept": [
+          { "unit": "page", "qty": { "exact": [12] }, "price": [50, 1500] },
+          { "unit": "day", "qty": { "min": 2, "max": 15 } }
+        ] },
+        { "name": "language switcher", "keywords": ["switcher", "switch", "toggle", "selector"], "accept": [
+          { "unit": "day", "qty": { "min": 1, "max": 3 } },
+          { "unit": "unit", "qty": { "exact": [1] }, "price": [100, 2500] },
+          { "unit": "hour", "qty": { "min": 2, "max": 16 } }
+        ] }
+      ],
+      "optional": [],
+      "mustNotAppear": [
+        { "name": "translation (client's translator does it)", "keywords": ["translation", "translate", "translating"] }
+      ]
+    },
+    {
+      "id": "e09", "lang": "en", "currency": "JPY", "kind": "multi-item, JPY in English",
+      "expected": [
+        { "name": "8 tour pages (English)", "keywords": ["tour page", "page", "English version"], "accept": [
+          { "unit": "page", "qty": { "exact": [8] }, "price": [10000, 150000] },
+          { "unit": "day", "qty": { "min": 2, "max": 15 } }
+        ] },
+        { "name": "inquiry form", "keywords": ["inquiry", "enquiry", "form", "contact"], "accept": [
+          { "unit": "day", "qty": { "min": 1, "max": 5 } },
+          { "unit": "unit", "qty": { "exact": [1] }, "price": [30000, 300000] }
+        ] },
+        { "name": "admin screen for tour prices", "keywords": ["admin", "price management", "price update", "CMS", "management screen"], "accept": [
+          { "unit": "day", "qty": { "min": 2, "max": 20 } },
+          { "unit": "screen", "qty": { "min": 1, "max": 3 } }
+        ] }
+      ],
+      "optional": [
+        { "name": "design / translation / booking", "keywords": ["design", "translation", "localization", "booking"] }
+      ],
+      "mustNotAppear": []
+    },
+    {
+      "id": "e10", "lang": "en", "currency": "JPY", "kind": "messy, hours",
+      "expected": [
+        { "name": "layout bug fixes, ~20 hours", "keywords": ["bug", "layout", "fix", "frontend", "front-end"], "accept": [
+          { "unit": "hour", "qty": { "exact": [20] } },
+          { "unit": "day", "qty": { "min": 2, "max": 4 } }
+        ] }
+      ],
+      "optional": [
+        { "name": "bug triage / review", "keywords": ["triage", "review", "investigat", "analysis"] }
+      ],
+      "mustNotAppear": [
+        { "name": "new features / redesign", "keywords": ["new feature", "feature development", "redesign"] }
+      ]
+    },
+    {
+      "id": "j01", "lang": "ja", "currency": "JPY", "kind": "short",
+      "expected": [
+        { "name": "会社概要サイト 5ページ程度", "keywords": ["ページ", "サイト制作", "コーディング", "実装", "構築", "制作"], "accept": [
+          { "unit": "page", "qty": { "min": 4, "max": 6 } },
+          { "unit": "day", "qty": { "min": 3, "max": 20 } }
+        ] }
+      ],
+      "optional": [
+        { "name": "design / form / CMS / server", "keywords": ["デザイン", "フォーム", "CMS", "WordPress", "サーバー", "ドメイン", "レスポンシブ"] }
+      ],
+      "mustNotAppear": []
+    },
+    {
+      "id": "j02", "lang": "ja", "currency": "JPY", "kind": "multi-item, quantities",
+      "expected": [
+        { "name": "LPデザイン 1ページ", "keywords": ["LP+デザイン", "ランディングページ+デザイン"], "accept": [
+          { "unit": "page", "qty": { "exact": [1] }, "price": [30000, 400000] },
+          { "unit": "day", "qty": { "min": 1, "max": 8 } }
+        ] },
+        { "name": "LPコーディング 1ページ", "keywords": ["LP+コーディング", "ランディングページ+コーディング", "LP+実装", "ランディングページ+実装"], "accept": [
+          { "unit": "page", "qty": { "exact": [1] }, "price": [30000, 400000] },
+          { "unit": "day", "qty": { "min": 1, "max": 8 } }
+        ] },
+        { "name": "バナー 3種類", "keywords": ["バナー"], "accept": [
+          { "unit": "unit", "qty": { "exact": [3] }, "price": [5000, 80000] },
+          { "unit": "day", "qty": { "min": 1, "max": 5 } }
+        ] },
+        { "name": "Instagram用画像 10枚", "keywords": ["Instagram", "インスタ", "SNS", "投稿"], "accept": [
+          { "unit": "unit", "qty": { "exact": [10] }, "price": [3000, 50000] },
+          { "unit": "day", "qty": { "min": 1, "max": 6 } }
+        ] }
+      ],
+      "optional": [],
+      "mustNotAppear": [
+        { "name": "撮影（写真はクライアント側）", "keywords": ["撮影", "写真素材", "フォト"] }
+      ]
+    },
+    {
+      "id": "j03", "lang": "ja", "currency": "JPY", "kind": "maintenance takeover",
+      "expected": [
+        { "name": "保守 12ヶ月（更新・バックアップ）", "keywords": ["保守", "プラグイン", "バックアップ", "更新"], "accept": [
+          { "unit": "month", "qty": { "exact": [12] } }
+        ] },
+        { "name": "軽微な修正 月2時間", "keywords": ["軽微", "修正"], "accept": [
+          { "unit": "hour", "qty": { "exact": [2, 24] } },
+          { "unit": "month", "qty": { "exact": [12] }, "price": [5000, 60000] }
+        ] }
+      ],
+      "optional": [
+        { "name": "引き継ぎ・初期調査", "keywords": ["引き継ぎ", "引継ぎ", "引継", "調査", "初期"] }
+      ],
+      "mustNotAppear": [
+        { "name": "リニューアル・新規制作", "keywords": ["リニューアル", "新規制作", "再構築", "デザイン"] }
+      ]
+    },
+    {
+      "id": "j04", "lang": "ja", "currency": "JPY", "kind": "ambiguous",
+      "expected": [
+        { "name": "相談・要件定義", "keywords": ["相談", "要件定義", "ヒアリング", "企画", "コンサル", "調査", "検討"], "accept": [
+          { "unit": "day", "qty": { "min": 1, "max": 15 } },
+          { "unit": "hour", "qty": { "min": 1, "max": 40 } }
+        ] }
+      ],
+      "optional": [
+        { "name": "design / development / prototype", "keywords": ["デザイン", "開発", "プロトタイプ", "設計", "UI", "アプリ", "Web", "バックエンド", "フロントエンド"] }
+      ],
+      "mustNotAppear": []
+    },
+    {
+      "id": "j05", "lang": "ja", "currency": "JPY", "kind": "messy, multi-item",
+      "expected": [
+        { "name": "カートのエラー調査・修正", "keywords": ["カート", "エラー"], "accept": [
+          { "unit": "day", "qty": { "min": 1, "max": 10 } },
+          { "unit": "hour", "qty": { "min": 2, "max": 40 } }
+        ] },
+        { "name": "商品ページの画像崩れ修正", "keywords": ["画像", "商品ページ", "レイアウト", "崩れ"], "accept": [
+          { "unit": "day", "qty": { "min": 1, "max": 5 } },
+          { "unit": "hour", "qty": { "min": 1, "max": 24 } }
+        ] },
+        { "name": "セール用バナー 2枚", "keywords": ["バナー"], "accept": [
+          { "unit": "unit", "qty": { "exact": [2] }, "price": [5000, 80000] },
+          { "unit": "day", "qty": { "min": 1, "max": 3 } }
+        ] }
+      ],
+      "optional": [
+        { "name": "スマホ対応確認", "keywords": ["スマホ", "モバイル"] }
+      ],
+      "mustNotAppear": [
+        { "name": "リニューアル・新規構築", "keywords": ["リニューアル", "新規構築", "再構築"] }
+      ]
+    },
+    {
+      "id": "j06", "lang": "ja", "currency": "CAD", "kind": "JA in CAD, exclusions",
+      "expected": [
+        { "name": "メニューサイト 3ページ", "keywords": ["ページ", "サイト制作", "コーディング", "制作", "構築"], "accept": [
+          { "unit": "page", "qty": { "exact": [3, 6] } },
+          { "unit": "day", "qty": { "min": 2, "max": 12 } }
+        ] },
+        { "name": "英語・日本語の2言語対応", "keywords": ["多言語", "2言語", "二言語", "バイリンガル", "言語切", "英語+日本語", "言語対応"], "accept": [
+          { "unit": "day", "qty": { "min": 1, "max": 8 } },
+          { "unit": "unit", "qty": { "exact": [1] }, "price": [200, 5000] }
+        ] }
+      ],
+      "optional": [
+        { "name": "design / reservation link / server", "keywords": ["デザイン", "リンク", "サーバー", "ドメイン", "レスポンシブ"] }
+      ],
+      "mustNotAppear": [
+        { "name": "予約システム開発（外部リンクのみ）", "keywords": ["予約システム", "予約機能", "予約管理"] },
+        { "name": "翻訳（クライアント側）", "keywords": ["翻訳"] }
+      ]
+    },
+    {
+      "id": "j07", "lang": "ja", "currency": "JPY", "kind": "system, quantities",
+      "expected": [
+        { "name": "画面開発 8画面", "keywords": ["画面", "フロントエンド", "UI"], "accept": [
+          { "unit": "screen", "qty": { "min": 7, "max": 9 } },
+          { "unit": "day", "qty": { "min": 8, "max": 80 } }
+        ] },
+        { "name": "Excelデータ移行 約3,000件", "keywords": ["移行", "Excel", "インポート", "取り込み", "取込"], "accept": [
+          { "unit": "day", "qty": { "min": 1, "max": 10 } },
+          { "unit": "unit", "qty": { "exact": [3000] }, "price": [10, 300] }
+        ] },
+        { "name": "CSV出力", "keywords": ["CSV", "出力", "エクスポート"], "accept": [
+          { "unit": "day", "qty": { "min": 1, "max": 5 } },
+          { "unit": "unit", "qty": { "exact": [1] }, "price": [30000, 400000] }
+        ] }
+      ],
+      "optional": [
+        { "name": "design / backend / DB / auth / infra", "keywords": ["デザイン", "設計", "バックエンド", "サーバー", "API", "データベース", "DB", "認証", "ログイン", "権限", "在庫管理", "開発", "インフラ"] }
+      ],
+      "mustNotAppear": [
+        { "name": "per-user licence fees", "keywords": ["ライセンス", "利用料"] }
+      ]
+    },
+    {
+      "id": "j08", "lang": "ja", "currency": "JPY", "kind": "short, design only",
+      "expected": [
+        { "name": "ロゴ 3案提案", "keywords": ["ロゴ+案", "ロゴ+提案", "ロゴデザイン", "ロゴ+制作", "ロゴ+作成"], "accept": [
+          { "unit": "unit", "qty": { "exact": [3] }, "price": [10000, 150000] },
+          { "unit": "day", "qty": { "min": 1, "max": 10 } }
+        ] },
+        { "name": "1案のブラッシュアップ", "keywords": ["ブラッシュアップ", "修正", "調整", "仕上げ"], "accept": [
+          { "unit": "unit", "qty": { "exact": [1] }, "price": [10000, 150000] },
+          { "unit": "day", "qty": { "min": 1, "max": 5 } },
+          { "unit": "hour", "qty": { "min": 2, "max": 24 } }
+        ] }
+      ],
+      "optional": [
+        { "name": "ヒアリング・データ納品", "keywords": ["ヒアリング", "納品", "データ", "ガイドライン"] }
+      ],
+      "mustNotAppear": [
+        { "name": "Webサイト・コーディング（不要と明記）", "keywords": ["Webサイト", "ウェブサイト", "コーディング", "サイト制作"] }
+      ]
+    },
+    {
+      "id": "j09", "lang": "ja", "currency": "CAD", "kind": "JA in CAD, infra + maintenance",
+      "expected": [
+        { "name": "サーバー移行", "keywords": ["サーバー", "移行", "クラウド"], "accept": [
+          { "unit": "day", "qty": { "min": 1, "max": 8 } },
+          { "unit": "unit", "qty": { "exact": [1] }, "price": [200, 6000] }
+        ] },
+        { "name": "SSL設定", "keywords": ["SSL"], "accept": [
+          { "unit": "day", "qty": { "min": 1, "max": 2 } },
+          { "unit": "unit", "qty": { "exact": [1] }, "price": [50, 1500] },
+          { "unit": "hour", "qty": { "min": 1, "max": 8 } }
+        ] },
+        { "name": "移行後保守 6ヶ月", "keywords": ["保守", "メンテナンス"], "accept": [
+          { "unit": "month", "qty": { "exact": [6] } }
+        ] }
+      ],
+      "optional": [
+        { "name": "調査・ホスティング費用", "keywords": ["調査", "ホスティング", "クラウド利用", "バックアップ", "DNS"] }
+      ],
+      "mustNotAppear": [
+        { "name": "デザイン・ページ変更（不要と明記）", "keywords": ["デザイン", "リニューアル", "ページ追加", "ページ制作"] }
+      ]
+    },
+    {
+      "id": "j10", "lang": "ja", "currency": "JPY", "kind": "multi-item, exclusion",
+      "expected": [
+        { "name": "物件検索ページ（絞り込み）", "keywords": ["検索", "絞り込み"], "accept": [
+          { "unit": "day", "qty": { "min": 3, "max": 20 } },
+          { "unit": "page", "qty": { "exact": [1] }, "price": [50000, 800000] }
+        ] },
+        { "name": "物件詳細テンプレート", "keywords": ["詳細", "テンプレート"], "accept": [
+          { "unit": "day", "qty": { "min": 1, "max": 10 } },
+          { "unit": "page", "qty": { "exact": [1] }, "price": [30000, 500000] }
+        ] },
+        { "name": "問い合わせフォーム", "keywords": ["問い合わせ", "問合せ", "フォーム"], "accept": [
+          { "unit": "day", "qty": { "min": 1, "max": 5 } },
+          { "unit": "unit", "qty": { "exact": [1] }, "price": [30000, 300000] }
+        ] }
+      ],
+      "optional": [
+        { "name": "design matching / DB / CMS", "keywords": ["デザイン", "データベース", "DB", "管理画面", "CMS", "バックエンド", "既存サイト"] }
+      ],
+      "mustNotAppear": [
+        { "name": "物件データ入力（クライアント側）", "keywords": ["データ入力", "物件登録", "データ登録", "入力代行"] }
+      ]
+    }
+  ]
+}
