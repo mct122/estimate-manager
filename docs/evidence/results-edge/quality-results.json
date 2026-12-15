@@ -1,5 +1,5 @@
 {
-  "date": "2026-12-14T23:35:17.132Z",
+  "date": "2026-12-15T02:39:12.271Z",
   "browser": "159.0.4402.55",
   "results": [
     {
@@ -119,6 +119,14 @@
       "pass": true
     },
     {
+      "name": "deep link ?sample=english-request: focus on the result heading, no added layout shift, axe 0 [en]",
+      "pass": true
+    },
+    {
+      "name": "deep link ?sample=inquiry-email&lang=ja: focus on the result heading, no added layout shift, axe 0 [ja]",
+      "pass": true
+    },
+    {
       "name": "accessibility (axe, WCAG 2.1 AA): new form while drafting [en]",
       "pass": true
     },
@@ -130,21 +138,21 @@
   "metrics": {
     "estimates": 315,
     "listApiMs": {
-      "p50": 3,
-      "p95": 5,
-      "max": 5
+      "p50": 6,
+      "p95": 7,
+      "max": 7
     },
     "searchApiMs": {
-      "p50": 3,
-      "p95": 3
+      "p50": 5,
+      "p95": 6
     },
     "listPageRenderMs": {
-      "p50": 78,
-      "max": 87
+      "p50": 106,
+      "max": 121
     },
-    "pageChangeMs": 73,
-    "sortMs": 71,
-    "burst50Ms": 231,
+    "pageChangeMs": 61,
+    "sortMs": 77,
+    "burst50Ms": 242,
     "draftMotion": {
       "rows": 7,
       "timing": [
@@ -219,9 +227,9 @@
           }
         ]
       ],
-      "early": "CA$0",
+      "early": "CA$1,826",
       "final": "CA$20,045",
-      "shiftsWithoutInput": 0.0019323269526163739
+      "shiftsWithoutInput": 0
     },
     "draftSources": {
       "heroBefore": 414.09375,
@@ -235,6 +243,22 @@
         150,
         150
       ]
+    },
+    "deepLink_en": {
+      "focused": "ai-result-title",
+      "inViewport": true,
+      "status": "status",
+      "lang": "en",
+      "shifts": 0,
+      "baseline": 0
+    },
+    "deepLink_ja": {
+      "focused": "ai-result-title",
+      "inViewport": true,
+      "status": "status",
+      "lang": "ja",
+      "shifts": 0.009871579551696779,
+      "baseline": 0.05709333837297227
     }
   },
   "a11y": [
@@ -305,6 +329,16 @@
     },
     {
       "page": "AI draft sources",
+      "lang": "ja",
+      "violations": []
+    },
+    {
+      "page": "deep link ?sample=english-request",
+      "lang": "en",
+      "violations": []
+    },
+    {
+      "page": "deep link ?sample=inquiry-email&lang=ja",
       "lang": "ja",
       "violations": []
     },

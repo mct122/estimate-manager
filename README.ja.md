@@ -1,8 +1,12 @@
 # 見積書マネージャー
 
+> **60秒で試す：** [estimate-manager-demo.vercel.app/estimates/new?sample=inquiry-email&lang=ja](https://estimate-manager-demo.vercel.app/estimates/new?sample=inquiry-email&lang=ja) を開きます。\
+> サンプルの問い合わせメールが貼られ、その場で明細が下書きされます（デモモード・無料・保存はされません）。\
+> 下書きされた行にマウスを乗せると元のメールの語句が強調されます。下にスクロールすると単価つきのフォームと合計があります。
+
 日本語 | [English](README.md)
 
-[![CI](https://github.com/mct122/estimate-manager/actions/workflows/ci.yml/badge.svg)](https://github.com/mct122/estimate-manager/actions/workflows/ci.yml) ![Unit + integration tests](https://img.shields.io/badge/unit%20%2B%20integration%20tests-358%20passing-brightgreen) ![Coverage](https://img.shields.io/badge/line%20coverage-98.7%25-brightgreen) ![System tests](https://img.shields.io/badge/system%20tests-66%2F66%20in%20Chrome%20%2B%20Edge%20CI-brightgreen) ![Accessibility](https://img.shields.io/badge/axe%20WCAG%202.1%20AA-0%20violations-brightgreen) [![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](LICENSE)
+[![CI](https://github.com/mct122/estimate-manager/actions/workflows/ci.yml/badge.svg)](https://github.com/mct122/estimate-manager/actions/workflows/ci.yml) ![Unit + integration tests](https://img.shields.io/badge/unit%20%2B%20integration%20tests-387%20passing-brightgreen) ![Coverage](https://img.shields.io/badge/line%20coverage-98.7%25-brightgreen) ![System tests](https://img.shields.io/badge/system%20tests-71%2F71%20in%20Chrome%20%2B%20Edge%20CI-brightgreen) ![Accessibility](https://img.shields.io/badge/axe%20WCAG%202.1%20AA-0%20violations-brightgreen) [![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](LICENSE)
 
 案件の明細・税額・進捗をまとめて管理し、A4の見積書として印刷できる、個人事業主や小規模チーム向けのアプリです。顧客のメールを貼るとClaudeが見積の明細を下書きする **AI下書き機能** があります。
 
@@ -133,7 +137,7 @@ API：`GET /api/estimates?sort=created|title|client|total&order=asc|desc&page=2&
 - **設計判断**：SQLite・単一のNext.jsプロジェクト・印刷CSSという小さな構成を選び、理由を[判断記録](docs/adr/001-local-scope.ja.md)に残す
 - **実装と修復**：絞り込みと更新の不整合、備考の型検証不足、長い明細の印刷はみ出し、保存ボタン連打による二重保存を再現して修正
 - **AI機能**：「AIが下書き、人が確認して保存」の流れ、Structured Outputsのスキーマ、入出力のガードレール、キー不要のデモモードを設計
-- **検証**：[テスト計画書](docs/test-plan.md)を作り、単体・結合テスト358件（API・ロジック・画面部品）と総合テスト66項目（Chrome・Edge、アクセシビリティ、セキュリティ、性能、再起動）を実施。見つかった不具合6件を修正し[テスト結果報告書](docs/test-report.md)にまとめる
+- **検証**：[テスト計画書](docs/test-plan.md)を作り、単体・結合テスト387件（API・ロジック・画面部品）と総合テスト71項目（Chrome・Edge、アクセシビリティ、セキュリティ、性能、再起動）を実施。見つかった不具合6件を修正し[テスト結果報告書](docs/test-report.md)にまとめる
 
 ## 主な判断
 
@@ -143,7 +147,7 @@ API：`GET /api/estimates?sort=created|title|client|total&order=asc|desc&page=2&
 | 英語を既定にし、ページ内で EN / 日本語、通貨はカナダドル / 円 | 読み手はカナダ、元の利用者は日本 | 辞書の一致テスト、日本語の直書き検出、両言語・両通貨のブラウザ確認 |
 | 合格基準つきのテスト計画書と、公開デモのスモークチェック | 単体テストが通っていても実際の不具合を見逃した | 公開デモのスモークチェックで英語メールのページ数の読み落としを見つけ、回帰テストつきで修正 |
 | 公開デモと評価で有料APIを使わない | デモを無料で動かし、安心して共有するため | ルールベースのデモモード、ライブモードのレート制限、Claudeの出力品質は「未測定」と明記 |
-| すべての変更はCIを通ってからマージ | 小さく安全にリリースするため | 型チェック、カバレッジ90%基準つきの358件のテスト、ビルド、Chrome・Edgeでの総合テスト |
+| すべての変更はCIを通ってからマージ | 小さく安全にリリースするため | 型チェック、カバレッジ90%基準つきの387件のテスト、ビルド、Chrome・Edgeでの総合テスト |
 
 ## 技術構成
 
@@ -190,8 +194,8 @@ node ../docs/evidence/smoke-check.cjs   # 公開デモへの読み取り専用�
 
 | レベル | 内容 | 結果 |
 | --- | --- | --- |
-| 単体・結合 | API、検証、計算、通貨、AI下書き、レート制限、言語切り替え、画面部品（jsdom） | **358件**成功、行カバレッジ **98.7%**（分岐93.2%） |
-| 総合（画面） | 作成・編集・検索・印刷（発行元・有効期限・支払条件・税）・言語と通貨の切り替え・キーボード操作・下書き時の動きと「動きを減らす」設定・下書きの根拠表示（レイアウトが動かないこと、axe）・一覧の「…」メニュー（実キー操作、375px、開いた状態のaxe）・再起動 | Chrome / Edge 各 **66項目**成功（両方ともCIで毎回実行） |
+| 単体・結合 | API、検証、計算、通貨、AI下書き、レート制限、言語切り替え、画面部品（jsdom） | **387件**成功、行カバレッジ **98.7%**（分岐93.6%） |
+| 総合（画面） | 作成・編集・検索・印刷（発行元・有効期限・支払条件・税）・言語と通貨の切り替え・キーボード操作・下書き時の動きと「動きを減らす」設定・下書きの根拠表示（レイアウトが動かないこと、axe）・一覧の「…」メニュー（実キー操作、375px、開いた状態のaxe）・サンプルを開くリンク（自動下書き、フォーカス、axe）・再起動 | Chrome / Edge 各 **71項目**成功（両方ともCIで毎回実行） |
 | アクセシビリティ | axeでWCAG 2.1 A/AA、4画面×英語・日本語＋下書き中のAIパネル | 違反 **0件** |
 | Lighthouse（デスクトップ、ローカルビルド） | 一覧・新規作成・プレビュー | パフォーマンス **100**、一覧のCLSは0.120 → **0**、アクセシビリティ100 |
 | セキュリティ | XSS、SQLらしき入力、不正・巨大な入力、セキュリティヘッダー | すべて成功 |

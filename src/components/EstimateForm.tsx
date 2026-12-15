@@ -5,6 +5,7 @@ import { useRouter } from 'next/navigation'
 import { validateBody } from '@/lib/estimate-validation'
 import type { EstimateDraft } from '@/lib/ai-estimate'
 import AiDraftPanel from './AiDraftPanel'
+import type { SampleRequest } from '@/lib/sample-requests'
 import { countUp, revealRows } from './draft-motion'
 import { useI18n } from './LanguageProvider'
 import { apiErrorMessage, type MessageKey } from '@/lib/i18n'
@@ -81,9 +82,12 @@ export type EstimateFormData = {
 export default function EstimateForm({
   initial,
   estimateId,
+  sample,
 }: {
   initial?: EstimateFormData
   estimateId?: string
+  /** Deep-linked sample request (new estimates only): pasted and, in demo mode, drafted. */
+  sample?: SampleRequest
 }) {
   const router = useRouter()
   const { t, lang } = useI18n()
@@ -312,7 +316,7 @@ export default function EstimateForm({
       </div>
 
       {/* The AI draft is the main way to start a new estimate, so it leads the page. */}
-      {!estimateId && <AiDraftPanel onApply={applyDraft} currency={currency} />}
+      {!estimateId && <AiDraftPanel onApply={applyDraft} currency={currency} sample={sample} />}
 
       <form
         className="card"

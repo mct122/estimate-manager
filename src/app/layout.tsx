@@ -1,6 +1,6 @@
 import type { Metadata } from 'next'
 import { Noto_Sans_JP, Plus_Jakarta_Sans } from 'next/font/google'
-import { AppFooter, AppHeader, LanguageProvider } from '@/components/LanguageProvider'
+import { AppFooter, AppHeader, HtmlRoot, LanguageProvider } from '@/components/LanguageProvider'
 import './globals.css'
 
 // Fonts are downloaded at build time and served from this app (no request to Google at runtime).
@@ -29,7 +29,7 @@ export default function RootLayout({
   children: React.ReactNode
 }) {
   return (
-    <html lang="en" className={`${latin.variable} ${japanese.variable}`}>
+    <HtmlRoot className={`${latin.variable} ${japanese.variable}`}>
       <body>
         <LanguageProvider>
           <AppHeader />
@@ -37,6 +37,6 @@ export default function RootLayout({
           <AppFooter />
         </LanguageProvider>
       </body>
-    </html>
+    </HtmlRoot>
   )
 }

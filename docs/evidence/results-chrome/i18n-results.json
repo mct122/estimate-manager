@@ -1,5 +1,5 @@
 {
-  "date": "2026-12-14T23:33:07.254Z",
+  "date": "2026-12-15T02:37:19.380Z",
   "results": [
     {
       "name": "first visit shows English by default",
@@ -55,6 +55,18 @@
     },
     {
       "name": "AI draft sources (Japanese): 根拠 labels and highlighted Japanese phrases",
+      "pass": true
+    },
+    {
+      "name": "deep link ?sample=english-request drafts the sample in English, with sources, and saves nothing",
+      "pass": true
+    },
+    {
+      "name": "deep link ?sample=inquiry-email&lang=ja opens in Japanese and drafts Japanese rows",
+      "pass": true
+    },
+    {
+      "name": "deep link with an unknown or empty sample opens the normal empty form",
       "pass": true
     },
     {

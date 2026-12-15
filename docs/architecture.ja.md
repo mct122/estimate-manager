@@ -19,7 +19,7 @@ flowchart LR
 
 実行ルートは `src/`。画面とAPIを1つのNext.js（App Router）プロジェクトで提供する。
 
-- 画面：`app/page.tsx`（一覧・案件サマリー・ページ送り）、`app/estimates/new/page.tsx` と `app/estimates/[id]/edit/page.tsx`（どちらも `components/EstimateForm.tsx` を使用）、`app/estimates/[id]/page.tsx`（印刷用見積書。`app/estimates/[id]/preview/page.tsx` は同じものを再エクスポート）。EN / 日本語の切り替えと辞書は `components/LanguageProvider.tsx` と `lib/i18n.ts`。
+- 画面：`app/page.tsx`（一覧・案件サマリー・ページ送り）、`app/estimates/new/page.tsx` と `app/estimates/[id]/edit/page.tsx`（どちらも `components/EstimateForm.tsx` を使用）、`app/estimates/new/sample/[slug]/page.tsx`（サンプル依頼ごとに事前生成したページ。`/estimates/new?sample=<slug>` は `next.config.ts` でここに書き換えられ、サンプル文はHTMLに含まれる。デモモードでは読み込み時に下書きし、ライブモードではボタンを待つ。`?sample=<slug>&lang=ja` は `.../sample/<slug>/ja` に書き換えられ、ルートレイアウトがサーバー側で日本語のまま描画する。`?lang=en|ja` はどのページでも表示言語を指定できる）、`app/estimates/[id]/page.tsx`（印刷用見積書。`app/estimates/[id]/preview/page.tsx` は同じものを再エクスポート）。EN / 日本語の切り替えと辞書は `components/LanguageProvider.tsx` と `lib/i18n.ts`。
 - API：`app/api/estimates/route.ts`（絞り込み・並べ替え・ページ送りつきの一覧、作成）、`app/api/estimates/[id]/route.ts`（取得・置換・削除）、`[id]/status/route.ts`、`[id]/duplicate/route.ts`、`summary/route.ts`（通貨別の案件サマリー）、`draft/route.ts`（AI下書き）。
 - 共通ロジック：`lib/estimate-validation.ts`（APIと送信前のフォームで共用）、`lib/currency.ts`（カナダドル・円の表記と税の行）、`lib/estimate-terms.ts`（有効期間と支払条件）、`lib/api-errors.ts`（変わらないエラーコード）、`lib/list-query.ts`、`lib/summary.ts`、`lib/security-headers.ts`。
 
