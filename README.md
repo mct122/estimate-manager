@@ -12,7 +12,7 @@ An estimate (見積書) tool for freelancers and small teams: line items, tax, o
 
 **Live demo: https://estimate-manager-demo.vercel.app** (demo mode with fictional sample data; it resets from time to time)
 
-![Pasting a client email and getting priced line items in the form](docs/screenshots/ai-draft.gif)
+![Demo with a fictional sample request: opening the sample link drafts seven priced line items; hovering a row lights up the phrases it came from, and the total is CA$20,045](docs/screenshots/demo.webp)
 
 *Paste a client email, press one button, and check each drafted row against the words in the email that produced it (hover a row to light up its phrases, or a phrase to light up its row). Then review the total and save. Nothing is saved until a person presses Save.*
 
