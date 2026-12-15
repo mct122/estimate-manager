@@ -2,7 +2,7 @@
 import { describe, it } from 'node:test';
 import assert from 'node:assert/strict';
 import {
-  detectUnit, keywordHit, markdownTable, matchRows, qtyFits, scoreEmail, totals,
+  detectUnit, keywordHit, markdownCompare, markdownTable, matchRows, qtyFits, scoreEmail, totals, wrongLanguageRows,
   type EmailLabel, type Labels, type Row,
 } from '../../scripts/draft-eval/score';
 
@@ -156,5 +156,25 @@ describe('draft eval: totals and table', () => {
     assert.match(table, /\| Expected items found \(recall\) \| 2 \/ 4 \(50%\) \| 1 \/ 3 \(33%\) \| 1 \/ 1 \(100%\) \|/);
     assert.match(table, /All \(n = 2\) \| English emails \| Japanese emails/);
     assert.match(markdownTable([]), /n\/a/);
+  });
+});
+
+describe('draft eval: language and before/after', () => {
+  it('counts rows not in the email language', () => {
+    const rows = [row('Design (person-days)', 1, 1), row('Bug fixes (人日)', 1, 1), row('LP制作', 1, 1), row('CSV', 1, 1)];
+    assert.equal(wrongLanguageRows(rows, 'en'), 2);
+    assert.equal(wrongLanguageRows(rows, 'ja'), 2);
+    const s = scoreEmail(site, rows, shared);
+    assert.equal(s.wrongLanguage, 2);
+    assert.equal(totals([s]).emailsWithWrongLanguage, 1);
+  });
+
+  it('prints two runs side by side per language', () => {
+    const before = [scoreEmail(site, [row('Bug fixes (人日)', 1, 1)], shared)];
+    const after = [scoreEmail(site, [row('Website pages (5 pages)', 5, 600)], shared)];
+    const table = markdownCompare(before, after);
+    assert.match(table, /\| All \(n = 1\): before → after \| English: before → after \| Japanese: before → after \|/);
+    assert.match(table, /\| Expected items found \(recall\) \| 0 \/ 3 \(0%\) → 1 \/ 3 \(33%\) \| 0 \/ 3 \(0%\) → 1 \/ 3 \(33%\) \| n\/a → n\/a \|/);
+    assert.match(table, /\| Rows not in the email's language \| 1 \(in 1 emails\) → 0 \(in 0 emails\) \|/);
   });
 });

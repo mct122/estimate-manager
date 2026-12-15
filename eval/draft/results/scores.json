@@ -10,6 +10,8 @@
     "forbidden": 1,
     "split": 11,
     "emailsWithForbidden": 1,
+    "wrongLanguage": 11,
+    "emailsWithWrongLanguage": 4,
     "unitOk": 28,
     "qtyScored": 41,
     "qtyOk": 31,
@@ -27,6 +29,8 @@
       "forbidden": 0,
       "split": 6,
       "emailsWithForbidden": 0,
+      "wrongLanguage": 11,
+      "emailsWithWrongLanguage": 4,
       "unitOk": 13,
       "qtyScored": 20,
       "qtyOk": 15,
@@ -43,6 +47,8 @@
       "forbidden": 1,
       "split": 5,
       "emailsWithForbidden": 1,
+      "wrongLanguage": 0,
+      "emailsWithWrongLanguage": 0,
       "unitOk": 15,
       "qtyScored": 21,
       "qtyOk": 16,
@@ -83,6 +89,7 @@
       ],
       "extra": 0,
       "forbidden": 0,
+      "wrongLanguage": 4,
       "items": [
         {
           "expected": "5 website pages",
@@ -131,6 +138,7 @@
       ],
       "extra": 0,
       "forbidden": 0,
+      "wrongLanguage": 0,
       "items": [
         {
           "expected": "booking page embed + styling",
@@ -219,6 +227,7 @@
       ],
       "extra": 0,
       "forbidden": 0,
+      "wrongLanguage": 0,
       "items": [
         {
           "expected": "store speed investigation / fix",
@@ -299,6 +308,7 @@
       ],
       "extra": 0,
       "forbidden": 0,
+      "wrongLanguage": 0,
       "items": [
         {
           "expected": "discovery / platform decision",
@@ -361,6 +371,7 @@
       ],
       "extra": 0,
       "forbidden": 0,
+      "wrongLanguage": 1,
       "items": [
         {
           "expected": "monthly maintenance x 12",
@@ -443,6 +454,7 @@
       ],
       "extra": 1,
       "forbidden": 0,
+      "wrongLanguage": 0,
       "items": [
         {
           "expected": "site UI design",
@@ -550,6 +562,7 @@
       ],
       "extra": 2,
       "forbidden": 0,
+      "wrongLanguage": 0,
       "items": [
         {
           "expected": "landing page (1 page)",
@@ -598,6 +611,7 @@
       ],
       "extra": 0,
       "forbidden": 0,
+      "wrongLanguage": 0,
       "items": [
         {
           "expected": "bilingual setup (i18n)",
@@ -678,6 +692,7 @@
       ],
       "extra": 3,
       "forbidden": 0,
+      "wrongLanguage": 5,
       "items": [
         {
           "expected": "8 tour pages (English)",
@@ -726,6 +741,7 @@
       ],
       "extra": 0,
       "forbidden": 0,
+      "wrongLanguage": 1,
       "items": [
         {
           "expected": "layout bug fixes, ~20 hours",
@@ -778,6 +794,7 @@
       ],
       "extra": 2,
       "forbidden": 0,
+      "wrongLanguage": 0,
       "items": [
         {
           "expected": "会社概要サイト 5ページ程度",
@@ -829,6 +846,7 @@
       ],
       "extra": 2,
       "forbidden": 0,
+      "wrongLanguage": 0,
       "items": [
         {
           "expected": "LPデザイン 1ページ",
@@ -905,6 +923,7 @@
       ],
       "extra": 0,
       "forbidden": 0,
+      "wrongLanguage": 0,
       "items": [
         {
           "expected": "保守 12ヶ月（更新・バックアップ）",
@@ -953,6 +972,7 @@
       ],
       "extra": 0,
       "forbidden": 0,
+      "wrongLanguage": 0,
       "items": [
         {
           "expected": "相談・要件定義",
@@ -997,6 +1017,7 @@
       ],
       "extra": 0,
       "forbidden": 0,
+      "wrongLanguage": 0,
       "items": [
         {
           "expected": "カートのエラー調査・修正",
@@ -1077,6 +1098,7 @@
       ],
       "extra": 0,
       "forbidden": 0,
+      "wrongLanguage": 0,
       "items": [
         {
           "expected": "メニューサイト 3ページ",
@@ -1143,6 +1165,7 @@
       ],
       "extra": 0,
       "forbidden": 0,
+      "wrongLanguage": 0,
       "items": [
         {
           "expected": "画面開発 8画面",
@@ -1203,6 +1226,7 @@
       ],
       "extra": 0,
       "forbidden": 0,
+      "wrongLanguage": 0,
       "items": [
         {
           "expected": "ロゴ 3案提案",
@@ -1259,6 +1283,7 @@
       ],
       "extra": 0,
       "forbidden": 0,
+      "wrongLanguage": 0,
       "items": [
         {
           "expected": "サーバー移行",
@@ -1335,6 +1360,7 @@
       ],
       "extra": 0,
       "forbidden": 1,
+      "wrongLanguage": 0,
       "items": [
         {
           "expected": "物件検索ページ（絞り込み）",

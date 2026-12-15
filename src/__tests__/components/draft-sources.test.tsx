@@ -98,6 +98,17 @@ describe('AI draft sources', () => {
     assert.deepEqual(activeMarks(), [], 'a row without a source highlights nothing');
   });
 
+  it('warns when the rows may not be in the language of the email, and only then', async () => {
+    await draftWith({ ...result, mode: 'ollama', model: 'm', warnings: ['languageMismatch'] });
+    assert.ok(screen.getByText('Some rows may not be in the language of the email. Check them before saving.'));
+    cleanup();
+    await draftWith({ ...result, mode: 'ollama', model: 'm', warnings: ['languageMismatch'] }, 'ja');
+    assert.ok(screen.getByText('一部の行がメールと違う言語で書かれている可能性があります。保存する前に確認してください。'));
+    cleanup();
+    await draftWith(result);
+    assert.equal(document.querySelector('.ai-result-warning'), null);
+  });
+
   it('works in Japanese', async () => {
     await draftWith(result, 'ja');
     assert.ok(screen.getByRole('region', { name: '入力した文章（各行の根拠を強調表示）' }));

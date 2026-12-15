@@ -147,7 +147,7 @@ describe('draftEstimate against a fake OpenAI-compatible server (real HTTP, stre
   after(() => new Promise<void>((resolve) => server.close(() => resolve())));
 
   it('streams, validates and returns the draft with the configured model', async () => {
-    const result = await draftEstimate('x', { env: { AI_PROVIDER: 'ollama', OLLAMA_BASE_URL: baseUrl, OLLAMA_MODEL: 'fake-local' } });
+    const result = await draftEstimate('A 3-page web site', { lang: 'en', env: { AI_PROVIDER: 'ollama', OLLAMA_BASE_URL: baseUrl, OLLAMA_MODEL: 'fake-local' } });
     assert.equal(seen.url, '/v1/chat/completions');
     assert.equal(seen.body?.model, 'fake-local');
     assert.deepEqual(result, { mode: 'ollama', model: 'fake-local', draft: good, sources: [[]] });
