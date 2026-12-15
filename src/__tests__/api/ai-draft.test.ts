@@ -221,10 +221,13 @@ describe('POST /api/estimates/draft (demo mode)', () => {
 });
 
 describe('draft language', () => {
-  it('asks Claude for English output when lang is en', async () => {
+  it('asks Claude for the language of the request, or the UI language when the text cannot tell', async () => {
     const calls: Record<string, any>[] = [];
     await draftEstimate('5ページのサイト', { lang: 'en', env: { ANTHROPIC_API_KEY: 'k' }, client: fakeClient({ stop_reason: 'end_turn', model: DEFAULT_MODEL, parsed_output: goodOutput }, calls) });
-    assert.ok(calls[0].messages[0].content.startsWith('<output_language>English</output_language>'));
+    assert.ok(calls[0].messages[0].content.startsWith('<output_language>Japanese</output_language>'));
+    const short: Record<string, any>[] = [];
+    await draftEstimate('LP', { lang: 'en', env: { ANTHROPIC_API_KEY: 'k' }, client: fakeClient({ stop_reason: 'end_turn', model: DEFAULT_MODEL, parsed_output: { ...goodOutput, items: [{ description: 'LP', quantity: 1, unit_price: 1 }] } }, short) });
+    assert.ok(short[0].messages[0].content.startsWith('<output_language>English</output_language>'));
     assert.match(SYSTEM_PROMPT, /output_language/);
   });
   it('maps Claude failures to a message in each language', async () => {

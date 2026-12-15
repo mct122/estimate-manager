@@ -125,8 +125,14 @@ export type EmailScore = {
   rows: { description: string; kind: RowKind }[]
   extra: number
   forbidden: number
+  /** Rows not in the email's language (no label needed): Japanese in an English draft, none in a Japanese one. */
+  wrongLanguage: number
   items: ItemScore[]
 }
+
+const JAPANESE = /[\u3040-\u30ff\u3400-\u9fff\uff66-\uff9f]/
+export const wrongLanguageRows = (rows: Row[], lang: 'en' | 'ja') =>
+  rows.filter((r) => JAPANESE.test(r.description) !== (lang === 'ja')).length
 
 /**
  * Scores one draft. For a found item the detected unit chooses which accepted
@@ -179,6 +185,7 @@ export function scoreEmail(label: EmailLabel, rows: Row[] | null, labels: Pick<L
     rows: drafted.map((r, j) => ({ description: r.description, kind: kinds[j] })),
     extra: kinds.filter((k) => k === 'extra').length,
     forbidden: kinds.filter((k) => k === 'forbidden').length,
+    wrongLanguage: wrongLanguageRows(drafted, label.lang),
     items,
   }
 }
@@ -194,6 +201,8 @@ export type Totals = {
   forbidden: number
   split: number
   emailsWithForbidden: number
+  wrongLanguage: number
+  emailsWithWrongLanguage: number
   unitOk: number
   qtyScored: number
   qtyOk: number
@@ -213,6 +222,8 @@ export function totals(scores: EmailScore[]): Totals {
     forbidden: sum((s) => s.forbidden),
     split: sum((s) => s.rows.filter((r) => r.kind === 'split').length),
     emailsWithForbidden: scores.filter((s) => s.forbidden > 0).length,
+    wrongLanguage: sum((s) => s.wrongLanguage),
+    emailsWithWrongLanguage: scores.filter((s) => s.wrongLanguage > 0).length,
     unitOk: sum((s) => s.unitOk),
     qtyScored: sum((s) => s.qtyScored),
     qtyOk: sum((s) => s.qtyOk),
@@ -222,26 +233,40 @@ export function totals(scores: EmailScore[]): Totals {
 
 const pct = (n: number, d: number) => (d === 0 ? 'n/a' : `${n} / ${d} (${Math.round((n / d) * 100)}%)`)
 
+const FIELDS: [string, (x: Totals) => string][] = [
+  ['Expected items found (recall)', (x) => pct(x.found, x.expected)],
+  ['Expected items missed', (x) => String(x.missed)],
+  ['Unit right (of found)', (x) => pct(x.unitOk, x.found)],
+  ['Quantity right (of found, quantity stated or bounded)', (x) => pct(x.qtyOk, x.qtyScored)],
+  ['Unit price in range (of found)', (x) => pct(x.priceOk, x.found)],
+  ['Drafted rows', (x) => String(x.drafted)],
+  ['Unrequested rows (extra, not optional)', (x) => pct(x.extra, x.drafted)],
+  ['Rows the email excluded (must not appear)', (x) => `${x.forbidden} (in ${x.emailsWithForbidden} emails)`],
+  ["Rows not in the email's language", (x) => `${x.wrongLanguage} (in ${x.emailsWithWrongLanguage} emails)`],
+  ['Failed drafts (error, no rows)', (x) => String(x.failed)],
+]
+
+const byLanguage = (scores: EmailScore[]) => [scores, scores.filter((s) => s.lang === 'en'), scores.filter((s) => s.lang === 'ja')]
+
 /** The per-field table for the docs: all emails, then English and Japanese. */
 export function markdownTable(scores: EmailScore[]): string {
-  const groups: [string, EmailScore[]][] = [
-    ['All (n = ' + scores.length + ')', scores],
-    ['English emails', scores.filter((s) => s.lang === 'en')],
-    ['Japanese emails', scores.filter((s) => s.lang === 'ja')],
-  ]
-  const t = groups.map(([name, s]) => [name, totals(s)] as const)
-  const line = (label: string, f: (x: Totals) => string) => `| ${label} | ${t.map(([, x]) => f(x)).join(' | ')} |`
+  const t = byLanguage(scores).map(totals)
+  const names = ['All (n = ' + scores.length + ')', 'English emails', 'Japanese emails']
   return [
-    `| Field | ${t.map(([n]) => n).join(' | ')} |`,
-    `| --- | ${t.map(() => '---:').join(' | ')} |`,
-    line('Expected items found (recall)', (x) => pct(x.found, x.expected)),
-    line('Expected items missed', (x) => String(x.missed)),
-    line('Unit right (of found)', (x) => pct(x.unitOk, x.found)),
-    line('Quantity right (of found, quantity stated or bounded)', (x) => pct(x.qtyOk, x.qtyScored)),
-    line('Unit price in range (of found)', (x) => pct(x.priceOk, x.found)),
-    line('Drafted rows', (x) => String(x.drafted)),
-    line('Unrequested rows (extra, not optional)', (x) => pct(x.extra, x.drafted)),
-    line('Rows the email excluded (must not appear)', (x) => `${x.forbidden} (in ${x.emailsWithForbidden} emails)`),
-    line('Failed drafts (error, no rows)', (x) => String(x.failed)),
+    `| Field | ${names.join(' | ')} |`,
+    `| --- | ${names.map(() => '---:').join(' | ')} |`,
+    ...FIELDS.map(([label, f]) => `| ${label} | ${t.map(f).join(' | ')} |`),
+  ].join('\n')
+}
+
+/** Two runs on the same labels side by side: before → after, for all emails and per language. */
+export function markdownCompare(before: EmailScore[], after: EmailScore[]): string {
+  const b = byLanguage(before).map(totals)
+  const a = byLanguage(after).map(totals)
+  const names = [`All (n = ${after.length})`, 'English', 'Japanese']
+  return [
+    `| Field | ${names.map((n) => `${n}: before → after`).join(' | ')} |`,
+    `| --- | ${names.map(() => '---').join(' | ')} |`,
+    ...FIELDS.map(([label, f]) => `| ${label} | ${b.map((x, i) => `${f(x)} → ${f(a[i])}`).join(' | ')} |`),
   ].join('\n')
 }

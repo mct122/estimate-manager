@@ -1087,6 +1087,14 @@ textarea:focus-visible {
   outline-offset: 2px;
   border-radius: 2px;
 }
+.ai-result-warning {
+  margin: 6px 0 0;
+  padding: 6px 10px;
+  border-radius: 10px;
+  background: #fff4e5;
+  color: var(--ink-900);
+  font-weight: 600;
+}
 .ai-result-label {
   margin-top: 6px;
   color: var(--text-muted);

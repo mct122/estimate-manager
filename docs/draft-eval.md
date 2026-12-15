@@ -91,6 +91,17 @@ The scorer is mechanical; reading the drafts shows where it is too kind or too s
 
 Weak for unattended use, usable as a rough first pass that a person corrects. About 4 in 5 requested items show up, but a third of the found rows have the wrong or no unit, a quarter have the wrong quantity, 4 English drafts slipped into Japanese, and 5 Japanese drafts lost a stated client name. Every draft would need editing before it goes to a client, which is the workflow the app enforces (nothing is saved until a person presses Save).
 
+## Changes made after this evaluation (not re-measured)
+
+The run above found three problems. The code now handles them as follows. **The 20 emails have not been re-run since**, so the numbers above describe the app before these changes; no after-fix numbers are claimed.
+
+- **Draft language.** Claude and the local model now draft in the language of the email itself (`detectTextLang` in [`src/lib/ai-estimate.ts`](../src/lib/ai-estimate.ts)); the UI language is used only when the text is too short to tell. After a draft, the rows are checked: in an English draft no row may contain Japanese, in a Japanese draft at least half the rows must. If the check fails, the model is asked once more with a stricter instruction; if the rows are still wrong, the draft is kept and the panel shows "Some rows may not be in the language of the email. Check them before saving." On the Claude path the retry is a second paid call, made only when the first answer fails the check.
+- **Client name.** The prompt now says the client is whoever sent the request and points at the greeting, self-introduction, signature and sign-off. When a model still leaves the name empty, [`src/lib/client-name.ts`](../src/lib/client-name.ts) fills it from the email's own text: a "Company:" / "会社名：" line, a company with a legal form (株式会社…, 有限会社…, Inc., Ltd., K.K.), "〇〇様より", a self-introduction near the top ("〇〇の総務担当です", "〇〇です"), "… here." in English, or a signature on its own line at the end. It never guesses; with none of these it stays empty.
+- **Unit labels.** A trailing unit bracket is rewritten to the labels the app already uses, in the draft language ([`src/lib/units.ts`](../src/lib/units.ts)): hours / 時間, person-days / 人日, months / 月, pages / ページ, and items as "(lump sum)" / "（一式）" for one or "(items)" / "（個）" for several. "Bug fixes (人日)" in an English draft becomes "Bug fixes (person-days)" without a retry. Brackets that are not exactly a unit word ("（3案）", "(5 pages)") are left alone.
+- Demo mode is unchanged (rule-based, follows the UI language).
+
+These rules were written after reading the 20 drafts above, so the same 20 emails would no longer be a fair test of them. Their unit tests use different fictional text (`client-name.test.ts`, `units.test.ts`, `draft-language.test.ts`). The scripts can score a later run next to this one (`EVAL_RUN=<name>` for `run.mts` and `report.mts`), and the scorer now also counts rows not in the email's language (11 rows in 4 English drafts in the run above).
+
 ## Limits
 
 - **n = 20, one run, one 7B model.** Differences of a few items between languages are within noise; per-language numbers are 10 emails each.

@@ -296,6 +296,9 @@ export default function AiDraftPanel({
                     ? t('ai.byLocal', { model: applied.model ?? '' })
                     : t('ai.byDemo')}
               </strong>
+              {applied.warnings?.includes('languageMismatch') && (
+                <p className="ai-result-warning">{t('ai.languageWarning')}</p>
+              )}
               {showSources && (
                 <>
                   <div className="ai-result-label">{t('ai.sourcesTitle')}</div>

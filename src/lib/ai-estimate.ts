@@ -8,6 +8,8 @@ import { demoDraft } from './demo-drafter'
 import { DEFAULT_LANG, isLang, type Lang } from './i18n'
 import { isCurrency, type Currency } from './currency'
 import { locateQuote, validateSpans, type SourceSpan } from './draft-sources'
+import { findClientName } from './client-name'
+import { normalizeUnits, withoutUnitLabel } from './units'
 
 // ============================================================
 // AI estimate drafting
@@ -37,6 +39,9 @@ export type EstimateDraft = {
 
 export type DraftMode = 'claude' | 'ollama' | 'demo'
 
+/** Set when a model's rows are still not in the draft language after one stricter retry. */
+export type DraftWarning = 'languageMismatch'
+
 export type DraftResult = {
   mode: DraftMode
   model: string | null
@@ -46,6 +51,8 @@ export type DraftResult = {
    * (trimmed) the row came from. An empty list means no exact source.
    */
   sources: SourceSpan[][]
+  /** Only present when there is something to check before saving. */
+  warnings?: DraftWarning[]
 }
 
 /** Schema Claude must answer in (structured outputs). Limits are enforced in sanitizeDraft. */
@@ -53,11 +60,13 @@ export const DraftSchema = z.object({
   title: z.string().describe('Short project title for the estimate, in the language of the request'),
   client_name: z
     .string()
-    .describe('Client company or person name if stated in the text, otherwise an empty string'),
+    .describe('The company (or, if none, the person) that sent the request, if stated in the text, otherwise an empty string'),
   items: z
     .array(
       z.object({
-        description: z.string().describe('Line item name, e.g. "フロントエンド開発"'),
+        description: z
+          .string()
+          .describe('Line item name with its unit, e.g. "Frontend development (person-days)" or "フロントエンド開発（人日）"'),
         quantity: z.number().int().describe('Whole number of units (person-days, pages, months, ...)'),
         unit_price: z.number().int().describe('Tax-excluded unit price in whole units of the currency named in <currency>'),
         source_quotes: z
@@ -77,10 +86,10 @@ The user message contains a project description or a client email inside <reques
 
 Rules:
 - Break the work into 3-12 concrete line items a client would recognise (design, frontend, backend/API, specific features, testing, project management, maintenance, ...).
-- quantity is a whole number with an implied unit: person-days for development work, pages or screens for page production, months for maintenance or hosting. Mention the unit in the description, e.g. "フロントエンド開発（人日）".
+- quantity is a whole number with an implied unit: person-days for development work, pages or screens for page production, months for maintenance or hosting, hours when the request counts hours. Mention the unit in the description, in the output language: e.g. "Frontend development (person-days)" in English, "フロントエンド開発（人日）" in Japanese.
 - unit_price is a tax-excluded whole number in the currency named in <currency>: for JPY use typical Japanese market rates (around 50,000-90,000 yen per person-day for engineers); for CAD use typical Canadian market rates in Canadian dollars (around 600-1,000 dollars per person-day).
-- Use the client's name only if the text states it; otherwise return an empty string. Never invent people or companies.
-- Write the title, items and assumptions in the language named in <output_language>, translating from the request if needed. Keep company and person names as written.
+- client_name is the company (or, if no company is named, the person) that sent the request. Look at the greeting, the self-introduction (e.g. "〇〇商事の総務担当です" names 〇〇商事), the signature and the sign-off. Use it only if the text states it; otherwise return an empty string. Never invent people or companies.
+- Write the title, items and assumptions in the language named in <output_language>, translating from the request if needed. Do not mix languages: in English output use no Japanese words or unit labels, and in Japanese output write the rows in Japanese. Keep company and person names as written.
 - Put every guess you had to make (scope, page counts, deadlines, unclear requirements) in assumptions, so a salesperson can confirm them before sending the estimate.
 - For each item, list in source_quotes the short phrases (1-3 of them, a few words each) that the item is based on, copied exactly as they appear inside <request>, in the request's own language, even when the item is written in another language. Use an empty list when the item is your own addition, such as project management.`
 
@@ -238,6 +247,82 @@ export function userMessage(text: string, lang: Lang, currency: Currency): strin
   return `<output_language>${lang === 'ja' ? 'Japanese' : 'English'}</output_language>\n<currency>${currency}</currency>\n<request>\n${text}\n</request>`
 }
 
+const JAPANESE_CHAR = /[\u3040-\u30ff\u3400-\u9fff\uff66-\uff9f]/
+const JAPANESE_CHARS = /[\u3040-\u30ff\u3400-\u9fff\uff66-\uff9f]/g
+
+/**
+ * The language a request is written in: Japanese when Japanese characters are
+ * at least a quarter of the Latin letters (an English word has several letters,
+ * a Japanese word one or two characters), English otherwise. Too little text
+ * to tell (under 4 letters or characters) gives null, so the UI language is used.
+ */
+export function detectTextLang(text: string): Lang | null {
+  const japanese = text.match(JAPANESE_CHARS)?.length ?? 0
+  const latin = text.match(/[A-Za-z]/g)?.length ?? 0
+  if (japanese + latin < 4) return null
+  return japanese * 4 >= latin ? 'ja' : 'en'
+}
+
+/** The language a model drafts in: the request's own language, else the UI language. */
+export function draftLang(text: string, uiLang: Lang): Lang {
+  return detectTextLang(text) ?? uiLang
+}
+
+/**
+ * True when drafted rows are not in the draft language: in English, any row
+ * with Japanese characters; in Japanese, more than half of the rows with none
+ * (short Latin terms such as "LP" or "CSV" inside Japanese rows are fine).
+ * A trailing unit label is not counted: it is normalised separately.
+ */
+export function languageMismatch(draft: Pick<EstimateDraft, 'items'>, lang: Lang): boolean {
+  const japaneseRows = draft.items.filter((item) => JAPANESE_CHAR.test(withoutUnitLabel(item.description))).length
+  return lang === 'en' ? japaneseRows > 0 : japaneseRows * 2 < draft.items.length
+}
+
+/** Added to the system prompt for the one retry after a language mismatch. */
+export function strictLanguageRule(lang: Lang): string {
+  return lang === 'en'
+    ? '\n- IMPORTANT: the previous answer was not in English. Write the title, every item description (including its unit, e.g. "(person-days)") and every assumption in English only. Keep only company and person names as written.'
+    : '\n- IMPORTANT: the previous answer was not in Japanese. Write the title, every item description (including its unit, e.g. "（人日）") and every assumption in Japanese only. Keep only company and person names as written.'
+}
+
+type ModelAnswer = { raw: z.infer<typeof DraftSchema>; model: string }
+
+/**
+ * The checks shared by every model: sanitise, normalise unit labels, retry once with a stricter
+ * instruction when the rows are in the wrong language (keep the answer and
+ * flag it if they still are, or if the retry fails), and fill an empty
+ * client name from the request's own signature or company line.
+ */
+async function checkedDraft(
+  text: string,
+  lang: Lang,
+  mode: Exclude<DraftMode, 'demo'>,
+  ask: (strict: boolean) => Promise<ModelAnswer>,
+): Promise<DraftResult> {
+  let answer = await ask(false)
+  let draft = normalizeUnits(sanitizeDraft(answer.raw, lang), lang)
+  const warnings: DraftWarning[] = []
+  if (languageMismatch(draft, lang)) {
+    try {
+      const retry = await ask(true)
+      draft = normalizeUnits(sanitizeDraft(retry.raw, lang), lang)
+      answer = retry
+    } catch (error) {
+      console.error('[draftEstimate] language retry failed; keeping the first draft', error)
+    }
+    if (languageMismatch(draft, lang)) warnings.push('languageMismatch')
+  }
+  if (!draft.client_name) draft = { ...draft, client_name: findClientName(text) }
+  return {
+    mode,
+    model: answer.model,
+    draft,
+    sources: draftSources(text, answer.raw),
+    ...(warnings.length ? { warnings } : {}),
+  }
+}
+
 // ============================================================
 // Local model (Ollama or any OpenAI-compatible server)
 // Free to run, but slow on a CPU-only PC, so the timeout is generous.
@@ -325,13 +410,14 @@ function unfence(content: string): string {
   return match ? match[1] : content
 }
 
-async function draftWithLocalModel(
+async function askLocalModel(
   text: string,
   lang: Lang,
   currency: Currency,
   config: LocalModelConfig,
   fetchImpl: typeof fetch,
-): Promise<DraftResult> {
+  strict: boolean,
+): Promise<ModelAnswer> {
   let content: string
   try {
     const res = await fetchImpl(`${config.baseUrl}/chat/completions`, {
@@ -343,7 +429,10 @@ async function draftWithLocalModel(
         stream: true,
         temperature: 0,
         messages: [
-          { role: 'system', content: `${SYSTEM_PROMPT}\n- Answer with one JSON object only, matching the given schema.` },
+          {
+            role: 'system',
+            content: `${SYSTEM_PROMPT}\n- Answer with one JSON object only, matching the given schema.${strict ? strictLanguageRule(lang) : ''}`,
+          },
           { role: 'user', content: userMessage(text, lang, currency) },
         ],
         response_format: {
@@ -372,25 +461,10 @@ async function draftWithLocalModel(
   // Same validation as the Claude path: the schema first, then the column limits.
   const checked = DraftSchema.safeParse(parsed)
   if (!checked.success) throw new DraftError('unparseable', 502)
-  return { mode: 'ollama', model: config.model, draft: sanitizeDraft(checked.data, lang), sources: draftSources(text, checked.data) }
+  return { raw: checked.data, model: config.model }
 }
 
-export async function draftEstimate(text: string, options: DraftOptions = {}): Promise<DraftResult> {
-  const env = options.env ?? process.env
-  const lang = options.lang ?? 'ja'
-  const currency = options.currency ?? 'JPY'
-  if (!options.client && resolveMode(env) === 'demo') {
-    const raw = demoDraft(text, lang, currency)
-    return { mode: 'demo', model: null, draft: sanitizeDraft(raw, lang), sources: draftSources(text, raw) }
-  }
-  if (!options.client && resolveMode(env) === 'ollama') {
-    return draftWithLocalModel(text, lang, currency, localModelConfig(env), options.fetch ?? postWithoutHeaderTimeout)
-  }
-
-  const model = env.ANTHROPIC_MODEL || DEFAULT_MODEL
-  const client: ParseClient =
-    options.client ?? new Anthropic({ timeout: 60_000, maxRetries: 1 })
-
+async function askClaude(text: string, lang: Lang, currency: Currency, model: string, client: ParseClient, strict: boolean): Promise<ModelAnswer> {
   let response
   try {
     response = await client.beta.messages.parse({
@@ -399,7 +473,7 @@ export async function draftEstimate(text: string, options: DraftOptions = {}): P
       // On a safety decline, the API re-runs the request on a fallback model.
       betas: ['server-side-fallback-2026-07-01'],
       fallbacks: 'default',
-      system: SYSTEM_PROMPT,
+      system: strict ? SYSTEM_PROMPT + strictLanguageRule(lang) : SYSTEM_PROMPT,
       messages: [
         {
           role: 'user',
@@ -419,10 +493,28 @@ export async function draftEstimate(text: string, options: DraftOptions = {}): P
   if (!response.parsed_output) {
     throw new DraftError('unparseable', 502)
   }
-  return {
-    mode: 'claude',
-    model: response.model,
-    draft: sanitizeDraft(response.parsed_output, lang),
-    sources: draftSources(text, response.parsed_output),
+  return { raw: response.parsed_output, model: response.model }
+}
+
+export async function draftEstimate(text: string, options: DraftOptions = {}): Promise<DraftResult> {
+  const env = options.env ?? process.env
+  const uiLang = options.lang ?? 'ja'
+  const currency = options.currency ?? 'JPY'
+  if (!options.client && resolveMode(env) === 'demo') {
+    // Demo mode is rule-based and follows the UI language, as before.
+    const raw = demoDraft(text, uiLang, currency)
+    return { mode: 'demo', model: null, draft: sanitizeDraft(raw, uiLang), sources: draftSources(text, raw) }
   }
+  // A model drafts in the request's own language (UI language when it cannot be told).
+  const lang = draftLang(text, uiLang)
+  if (!options.client && resolveMode(env) === 'ollama') {
+    const config = localModelConfig(env)
+    const fetchImpl = options.fetch ?? postWithoutHeaderTimeout
+    return checkedDraft(text, lang, 'ollama', (strict) => askLocalModel(text, lang, currency, config, fetchImpl, strict))
+  }
+
+  const model = env.ANTHROPIC_MODEL || DEFAULT_MODEL
+  const client: ParseClient =
+    options.client ?? new Anthropic({ timeout: 60_000, maxRetries: 1 })
+  return checkedDraft(text, lang, 'claude', (strict) => askClaude(text, lang, currency, model, client, strict))
 }

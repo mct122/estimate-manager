@@ -1,12 +1,12 @@
 # Test Report
 
-Estimate Manager · run on 2026-12-15 (UTC; latest run: section 27) · plan: [test plan](test-plan.md)
+Estimate Manager · run on 2026-12-15 (UTC; latest run: section 28) · plan: [test plan](test-plan.md)
 
 ## 1. Summary
 
 | Level | Result |
 | --- | --- |
-| Unit + integration (`npm run test:coverage`) | **406 / 406 passed** in 76 suites, 0 skipped. Line coverage **98.75%** (branch 93.63%, functions 96.46%) across `lib/`, API routes, components and the list page (latest run, section 27) |
+| Unit + integration (`npm run test:coverage`) | **436 / 436 passed** in 87 suites, 0 skipped. Line coverage **98.69%** (branch 93.91%, functions 96.72%) across `lib/`, API routes, components and the list page (latest run, section 28) |
 | System, Chrome 158 (`npm run test:browser`) | **71 / 71 passed**: 18 UI flows, 19 English/Japanese, currency, printed estimate, copy names, draft sources and the sample deep link, 33 quality (incl. the row "…" menu and the deep-linked draft), 1 restart |
 | System, Edge 159 (`BROWSER_CHANNEL=msedge`) | **71 / 71 passed** (same checks) |
 | Accessibility (axe-core 4.14, WCAG 2.1 A/AA) | **0 violations** on 4 screens × 2 languages plus the AI panel's drafting state and its source view, and the list with a row menu open (desktop and 375 px), and the deep-linked draft, both languages, in both browsers |
@@ -37,7 +37,10 @@ Note: jsdom 31 declares Node ≥ 24.15; the component tests pass on 24.12 here, 
 | `__tests__/components/row-actions-menu.test.tsx` | Unit (frontend) | 12 | the list row's "…" menu: button attributes, keyboard (open, arrows, Home/End, Esc, Tab), focus return, click outside, one menu open, Delete confirm, Duplicate, Japanese name, on-screen placement, busy state (added in section 23) |
 | `__tests__/lib/sample-deeplink.test.ts` | Unit | 11 | `?sample=<slug>` and `?lang=` parsing: unique URL-safe slugs, known samples, case and spaces, unknown / empty / missing, next to `lang=ja`; one prerendered page per slug, the rewrite matching only exact known slugs, the Japanese rewrite listed first and the route that selects Japanese (added in section 24) |
 | `__tests__/components/sample-deeplink.test.tsx` | Unit (frontend) | 18 | the deep link on the new-estimate form: the sample text in the server-rendered HTML and kept in the same box until the highlights arrive; the Japanese sample page rendered in Japanese on the server (header, panel, form, `<html lang="ja">`), drafting in Japanese with no switch and remembering Japanese; demo mode drafts once through the real draft route (EN, JA via `?lang=ja`, JA from the saved choice) with sources and focus on the result heading and no save; live modes (Claude, local model) and an unreadable mode only paste the text; unknown / empty / missing samples give the empty form; a failed draft shows the error (added in section 24) |
-| `__tests__/scripts/draft-eval-score.test.ts` | Unit | 13 | the AI draft evaluation scorer: unit detection from brackets and text (EN/JA, kanji counters only after a number), keyword rules (word start, `a+b`), maximum matching of rows to expected items, quantity/price/unit scoring with the main-reading fallback, row classes (split, optional, excluded, unrequested), failed drafts, totals and the per-language table (added in section 27) |
+| `__tests__/scripts/draft-eval-score.test.ts` | Unit | 15 | the AI draft evaluation scorer: rows not in the email's language and two runs side by side (section 28); unit detection from brackets and text (EN/JA, kanji counters only after a number), keyword rules (word start, `a+b`), maximum matching of rows to expected items, quantity/price/unit scoring with the main-reading fallback, row classes (split, optional, excluded, unrequested), failed drafts, totals and the per-language table (added in section 27) |
+| `__tests__/lib/draft-language.test.ts` | Unit | 14 | draft language: detection from the text with the UI fallback, the mismatch rule per language (unit labels ignored), one stricter retry for Claude and the local model, keep-and-flag when still wrong or when the retry fails, demo mode unchanged, client-name fallback only for an empty name, unit labels normalised before the check (added in section 28) |
+| `__tests__/lib/client-name.test.ts` | Unit | 6 | client name from the request: labelled lines, Japanese and English legal forms, "様より", self-introductions (roles and ordinary words skipped), stand-alone signatures, and empty when nobody is named (added in section 28) |
+| `__tests__/lib/units.test.ts` | Unit | 7 | unit labels: synonyms in both languages, non-units left alone, the app's labels per language (lump sum for one item), trailing-bracket rewrite, per-row quantity (added in section 28) |
 | `docs/evidence/browser-check.cjs` | System | 16 | UI flows in a real browser incl. 320/375 px and A4 print |
 | `docs/evidence/i18n-check.cjs` | System | 9 | default English, switching, persistence, input kept, messages, AI drafts |
 | `docs/evidence/quality-check.cjs` | System | 18 | headers, XSS, SQL-like input, malformed input, 404s, axe × 8, keyboard-only flow, visible focus, performance, 50 parallel saves, page errors |
@@ -390,3 +393,15 @@ Accessibility was 100 on every run of both builds.
 - **Results of the evaluation** (`qwen2.5:7b-instruct` Q4_K_M, Ollama 0.40.22, CPU only): recall 41 / 51 expected items (80%; EN 74%, JA 88%), unit right 28 / 41, quantity right 31 / 41, price in range 38 / 41, 10 of 84 rows unrequested, 1 excluded row, 0 failed drafts; 4 English drafts partly or wholly in Japanese, 5 Japanese drafts lost a stated client name. Weak; see [draft-eval.md](draft-eval.md). Claude (paid) was not called.
 - **Tests**: new `draft-eval-score.test.ts` (13).
 - **Results** (local, Windows 11): **406 / 406** unit and integration tests in 76 suites (`npm run test:coverage`), line coverage **98.75%** (branch 93.63%, functions 96.46%; the scorer is outside the coverage scope, which is `lib/`, API routes and components); type check passed. One earlier run of the same suite, while the model was running on the same CPU, failed the timing-based motion test in `estimate-form.test.tsx` (the total had already reached its final value); it passed on the rerun with the CPU idle. No runtime code changed, so the system tests run in CI (Chrome and Edge).
+
+## 28. Review round 21 (2026-12-16): draft language, client name and unit labels
+
+- **Why**: section 27's evaluation found English emails drafted in Japanese (11 rows in 4 drafts), Japanese emails losing a stated client name (5 of 9), and mixed unit labels.
+- **Change** (Claude and the local model; demo mode unchanged):
+  - The draft language is the email's own (`detectTextLang`), the UI language only when the text is too short to tell. Rows in the wrong language get one retry with a stricter instruction; if still wrong (or the retry fails) the draft is kept with `warnings: ["languageMismatch"]`, and the AI panel shows a notice in English or Japanese.
+  - The prompt describes where the client name is (greeting, self-introduction, signature); an empty name is then filled by `findClientName` (`src/lib/client-name.ts`) from the request's own text only.
+  - Trailing unit labels are rewritten to the app's labels in the draft language (`src/lib/units.ts`), before the language check.
+  - The eval scripts can write and compare a second run (`EVAL_RUN`), and the scorer counts rows not in the email's language.
+- **Not re-measured**: the 20-email evaluation was not run again after these changes (a re-run was started and stopped on request), so no after-fix quality numbers are claimed. The rules were written after reading those 20 drafts; their tests use other fictional text.
+- **Tests**: new `draft-language.test.ts` (14), `client-name.test.ts` (6), `units.test.ts` (7); `draft-eval-score.test.ts` +2; `draft-sources.test.tsx` +1 (the warning in both languages, absent otherwise); `ai-draft.test.ts` and `local-model.test.ts` updated for the email-language rule.
+- **Results** (local, Windows 11): **436 / 436** unit and integration tests in 87 suites (`npm run test:coverage`), line coverage **98.69%** (branch 93.91%, functions 96.46% → 96.72%); type check and production build passed. The system tests run in CI (Chrome and Edge); the only UI change is the warning line, which appears only on a flagged model draft.
