@@ -33,6 +33,22 @@ export const SAMPLE_REWRITE = {
   destination: '/estimates/new/sample/:slug',
 }
 
+/**
+ * ?lang=ja on the list, the new-estimate form and an estimate's pages: rewritten to a Japanese
+ * variant of the same page (a `ja` segment at the end), which the root layout renders in Japanese
+ * on the server (routeLang in components/LanguageProvider.tsx). The address bar keeps the link,
+ * pages stay static where they were, and nothing switches language after load. Only `lang=ja`
+ * exactly; other spellings still switch in the browser.
+ */
+const LANG_JA = { type: 'query' as const, key: 'lang', value: 'ja' }
+export const LANG_REWRITES_JA = [
+  { source: '/', has: [LANG_JA], destination: '/ja' },
+  // Also /estimates/new (the static form) -> /estimates/new/ja.
+  { source: '/estimates/:id', has: [LANG_JA], destination: '/estimates/:id/ja' },
+  { source: '/estimates/:id/edit', has: [LANG_JA], destination: '/estimates/:id/edit/ja' },
+  { source: '/estimates/:id/preview', has: [LANG_JA], destination: '/estimates/:id/preview/ja' },
+]
+
 const nextConfig: NextConfig = {
   poweredByHeader: false,
   async headers() {
@@ -58,7 +74,7 @@ const nextConfig: NextConfig = {
     return [{ source: '/invoices/:path*', destination: '/estimates/:path*', permanent: true }]
   },
   async rewrites() {
-    return { beforeFiles: [SAMPLE_REWRITE_JA, SAMPLE_REWRITE], afterFiles: LEGACY_API_REWRITES, fallback: [] }
+    return { beforeFiles: [SAMPLE_REWRITE_JA, SAMPLE_REWRITE, ...LANG_REWRITES_JA], afterFiles: LEGACY_API_REWRITES, fallback: [] }
   },
 }
 

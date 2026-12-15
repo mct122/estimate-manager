@@ -547,8 +547,8 @@ const percentile = (values, p) => {
   }
   for (const [lang, query] of [['en', '?sample=english-request'], ['ja', '?sample=inquiry-email&lang=ja']]) {
     await test(`deep link ${query}: focus on the result heading, no added layout shift, axe 0 [${lang}]`, async () => {
-      // The page is static and English; Japanese is applied after load, which can move the form a
-      // little on any page. Measure that alone first, so the check is on what the deep link adds.
+      // The same page without the sample (Japanese from the server too since ?lang=ja is rewritten).
+      // Measure that alone first, so the check is on what the deep link adds.
       const plain = await shiftsOn('/estimates/new' + (lang === 'ja' ? '?lang=ja' : ''))
       await plain.p.locator('.ai-badge').waitFor()
       await plain.p.waitForTimeout(700)
@@ -581,6 +581,38 @@ const percentile = (values, p) => {
       await ctx.close()
     })
   }
+
+  // ?lang=ja pages are rendered in Japanese on the server, so on a phone nothing moves when the
+  // page loads (before, the English HTML switched to Japanese after load: CLS up to 0.11).
+  await test('?lang=ja on a 375 px phone: Japanese from the first paint, layout shift < 0.01, axe 0', async () => {
+    const id = (await (await fetch(base + '/api/estimates')).json())[0].id
+    const shifts = {}
+    for (const url of ['/?lang=ja', '/estimates/new?lang=ja', `/estimates/${id}?lang=ja`]) {
+      const ctx = await browser.newContext({ viewport: { width: 375, height: 812 }, isMobile: true, hasTouch: true })
+      const p = await ctx.newPage()
+      p.on('pageerror', (e) => pageErrors.push(e.message))
+      await p.addInitScript(() => {
+        window.__shifts = []
+        new PerformanceObserver((list) => {
+          for (const e of list.getEntries()) window.__shifts.push(e.value)
+        }).observe({ type: 'layout-shift', buffered: true })
+      })
+      const response = await p.goto(base + url)
+      assert.match(await response.text(), /<html lang="ja"/, url)
+      if (url.startsWith('/?')) await p.locator('table tbody tr, .estimate-card').first().waitFor()
+      if (url.includes('/new')) await p.locator('.ai-badge').waitFor()
+      if (url.includes(`/${id}`)) await p.locator('.estimate-preview').waitFor()
+      await p.waitForTimeout(700)
+      shifts[url.replace(String(id), '<id>')] = await p.evaluate(() => window.__shifts.reduce((sum, v) => sum + v, 0))
+      assert.equal(await p.locator('html').getAttribute('lang'), 'ja', url)
+      const { violations } = await new AxeBuilder({ page: p }).withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa']).analyze()
+      a11y.push({ page: '375 px ' + url.replace(String(id), '<id>'), lang: 'ja', violations: violations.map((v) => ({ id: v.id, impact: v.impact, help: v.help })) })
+      assert.deepEqual(violations.map((v) => `${v.id} (${v.impact}): ${v.help}`), [], url)
+      await ctx.close()
+    }
+    metrics.langJaShifts375 = shifts
+    for (const [url, value] of Object.entries(shifts)) assert.ok(value < 0.01, `${url}: layout shift ${value}`)
+  })
 
   await test('accessibility (axe, WCAG 2.1 AA): new form while drafting [en]', async () => {
     const { ctx, p } = await draftInContext('no-preference', 3000)

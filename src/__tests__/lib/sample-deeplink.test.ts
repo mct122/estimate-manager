@@ -4,7 +4,7 @@ import assert from 'node:assert/strict';
 import { SAMPLE_REQUESTS, sampleBySlug, sampleFromQuery } from '../../lib/sample-requests';
 import { SAMPLE_SLUGS } from '../../lib/sample-slugs';
 import { langFromQuery } from '../../lib/i18n';
-import { SAMPLE_REWRITE, SAMPLE_REWRITE_JA } from '../../next.config';
+import { LANG_REWRITES_JA, SAMPLE_REWRITE, SAMPLE_REWRITE_JA } from '../../next.config';
 import config from '../../next.config';
 import { routeLang } from '../../components/LanguageProvider';
 import * as jaPage from '../../app/estimates/new/sample/[slug]/ja/page';
@@ -64,17 +64,58 @@ describe('Japanese sample pages (?sample=<slug>&lang=ja)', () => {
   it('rewrites to the prerendered Japanese page first, only for lang=ja exactly', async () => {
     const rewrites = await config.rewrites!();
     assert.ok(!Array.isArray(rewrites));
-    assert.deepEqual(rewrites.beforeFiles, [SAMPLE_REWRITE_JA, SAMPLE_REWRITE], 'the Japanese rule is checked first');
+    assert.deepEqual(rewrites.beforeFiles, [SAMPLE_REWRITE_JA, SAMPLE_REWRITE, ...LANG_REWRITES_JA], 'the Japanese sample rule is checked first');
     assert.equal(SAMPLE_REWRITE_JA.destination, '/estimates/new/sample/:slug/ja');
     assert.deepEqual(SAMPLE_REWRITE_JA.has[0], SAMPLE_REWRITE.has[0]);
     assert.deepEqual(SAMPLE_REWRITE_JA.has[1], { type: 'query', key: 'lang', value: 'ja' });
     assert.equal(jaPage.dynamicParams, false);
     assert.deepEqual(jaPage.generateStaticParams(), SAMPLE_SLUGS.map((slug) => ({ slug })));
   });
-  it('routeLang is Japanese only on /estimates/new/sample/<slug>/ja', () => {
-    assert.equal(routeLang(['estimates', 'new', 'sample', 'inquiry-email', 'ja']), 'ja');
-    for (const segments of [null, [], ['estimates', 'new'], ['estimates', 'new', 'sample', 'inquiry-email'], ['estimates', 'new', 'sample', 'inquiry-email', 'en'], ['estimates', 'new', 'sample', 'inquiry-email', 'ja', 'x'], ['estimates', '1', 'sample', 'x', 'ja']]) {
+  it('routeLang is Japanese only on the Japanese variants', () => {
+    for (const segments of [
+      ['estimates', 'new', 'sample', 'inquiry-email', 'ja'],
+      ['ja'],
+      ['estimates', 'new', 'ja'],
+      ['estimates', '12', 'ja'],
+      ['estimates', '12', 'edit', 'ja'],
+      ['estimates', '12', 'preview', 'ja'],
+    ]) {
+      assert.equal(routeLang(segments), 'ja', JSON.stringify(segments));
+    }
+    for (const segments of [
+      null, [], ['estimates', 'new'], ['estimates', '12'], ['estimates', '12', 'edit'], ['en'], ['estimates', 'ja'],
+      ['estimates', 'new', 'sample', 'inquiry-email'], ['estimates', 'new', 'sample', 'inquiry-email', 'en'],
+      ['estimates', 'new', 'sample', 'inquiry-email', 'ja', 'x'], ['estimates', '1', 'sample', 'x', 'ja'],
+      ['estimates', 'new', 'edit', 'ja'], ['estimates', '12', 'delete', 'ja'], ['other', 'x', 'ja'], ['estimates', 'ja', 'ja'],
+    ]) {
       assert.equal(routeLang(segments), null, JSON.stringify(segments));
+    }
+  });
+});
+
+describe('?lang=ja on the other pages', () => {
+  it('rewrites the list, the form and an estimate\'s pages to their Japanese variants, only for lang=ja exactly', () => {
+    assert.deepEqual(
+      LANG_REWRITES_JA.map((r) => [r.source, r.destination]),
+      [
+        ['/', '/ja'],
+        ['/estimates/:id', '/estimates/:id/ja'],
+        ['/estimates/:id/edit', '/estimates/:id/edit/ja'],
+        ['/estimates/:id/preview', '/estimates/:id/preview/ja'],
+      ],
+    );
+    for (const r of LANG_REWRITES_JA) assert.deepEqual(r.has, [{ type: 'query', key: 'lang', value: 'ja' }]);
+  });
+  it('each Japanese variant is the same page component', async () => {
+    const pairs: [string, string][] = [
+      ['../../app/ja/page', '../../app/page'],
+      ['../../app/estimates/new/ja/page', '../../app/estimates/new/page'],
+      ['../../app/estimates/[id]/ja/page', '../../app/estimates/[id]/page'],
+      ['../../app/estimates/[id]/edit/ja/page', '../../app/estimates/[id]/edit/page'],
+      ['../../app/estimates/[id]/preview/ja/page', '../../app/estimates/[id]/page'],
+    ];
+    for (const [variant, original] of pairs) {
+      assert.equal((await import(variant)).default, (await import(original)).default, variant);
     }
   });
 });

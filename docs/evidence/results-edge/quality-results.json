@@ -1,5 +1,5 @@
 {
-  "date": "2026-12-15T03:08:55.792Z",
+  "date": "2026-12-15T06:47:20.959Z",
   "browser": "159.0.4402.55",
   "results": [
     {
@@ -127,6 +127,10 @@
       "pass": true
     },
     {
+      "name": "?lang=ja on a 375 px phone: Japanese from the first paint, layout shift < 0.01, axe 0",
+      "pass": true
+    },
+    {
       "name": "accessibility (axe, WCAG 2.1 AA): new form while drafting [en]",
       "pass": true
     },
@@ -138,21 +142,21 @@
   "metrics": {
     "estimates": 315,
     "listApiMs": {
-      "p50": 3,
+      "p50": 4,
       "p95": 5,
-      "max": 5
+      "max": 6
     },
     "searchApiMs": {
       "p50": 4,
-      "p95": 4
+      "p95": 5
     },
     "listPageRenderMs": {
-      "p50": 74,
-      "max": 84
+      "p50": 92,
+      "max": 106
     },
-    "pageChangeMs": 80,
-    "sortMs": 112,
-    "burst50Ms": 249,
+    "pageChangeMs": 99,
+    "sortMs": 74,
+    "burst50Ms": 234,
     "draftMotion": {
       "rows": 7,
       "timing": [
@@ -227,7 +231,7 @@
           }
         ]
       ],
-      "early": "CA$1,823",
+      "early": "CA$1,805",
       "final": "CA$20,045",
       "shiftsWithoutInput": 0
     },
@@ -258,7 +262,12 @@
       "status": "status",
       "lang": "ja",
       "shifts": 0,
-      "baseline": 0.02621215712229411
+      "baseline": 0
+    },
+    "langJaShifts375": {
+      "/?lang=ja": 0,
+      "/estimates/new?lang=ja": 0,
+      "/estimates/<id>?lang=ja": 0
     }
   },
   "a11y": [
@@ -339,6 +348,21 @@
     },
     {
       "page": "deep link ?sample=inquiry-email&lang=ja",
+      "lang": "ja",
+      "violations": []
+    },
+    {
+      "page": "375 px /?lang=ja",
+      "lang": "ja",
+      "violations": []
+    },
+    {
+      "page": "375 px /estimates/new?lang=ja",
+      "lang": "ja",
+      "violations": []
+    },
+    {
+      "page": "375 px /estimates/<id>?lang=ja",
       "lang": "ja",
       "violations": []
     },

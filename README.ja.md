@@ -6,7 +6,7 @@
 
 日本語 | [English](README.md)
 
-[![CI](https://github.com/mct122/estimate-manager/actions/workflows/ci.yml/badge.svg)](https://github.com/mct122/estimate-manager/actions/workflows/ci.yml) ![Unit + integration tests](https://img.shields.io/badge/unit%20%2B%20integration%20tests-387%20passing-brightgreen) ![Coverage](https://img.shields.io/badge/line%20coverage-98.7%25-brightgreen) ![System tests](https://img.shields.io/badge/system%20tests-71%2F71%20in%20Chrome%20%2B%20Edge%20CI-brightgreen) ![Accessibility](https://img.shields.io/badge/axe%20WCAG%202.1%20AA-0%20violations-brightgreen) [![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](LICENSE)
+[![CI](https://github.com/mct122/estimate-manager/actions/workflows/ci.yml/badge.svg)](https://github.com/mct122/estimate-manager/actions/workflows/ci.yml) ![Unit + integration tests](https://img.shields.io/badge/unit%20%2B%20integration%20tests-393%20passing-brightgreen) ![Coverage](https://img.shields.io/badge/line%20coverage-98.8%25-brightgreen) ![System tests](https://img.shields.io/badge/system%20tests-73%2F73%20in%20Chrome%20%2B%20Edge%20CI-brightgreen) ![Accessibility](https://img.shields.io/badge/axe%20WCAG%202.1%20AA-0%20violations-brightgreen) [![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](LICENSE)
 
 案件の明細・税額・進捗をまとめて管理し、A4の見積書として印刷できる、個人事業主や小規模チーム向けのアプリです。顧客のメールを貼るとClaudeが見積の明細を下書きする **AI下書き機能** があります。
 
@@ -91,14 +91,14 @@ API：`GET /api/estimates?sort=created|title|client|total&order=asc|desc&page=2&
 
 ## 英語／日本語の切り替え
 
-初期表示は**英語**です。ヘッダーの **EN / 日本語** タブで、一覧・フォーム・入力エラー・AIパネル・印刷用の見積書・金額表記（`CA$1,234` / `1,234 カナダドル`、`¥1,234` / `1,234 円`）がまとめて切り替わります。選んだ言語はブラウザに保存され、入力途中のフォーム内容は切り替えても消えません。AI下書きも選んだ言語で出力します（Claudeには出力言語を指定し、デモモードは全ルールに英語・日本語の文言を用意）。
+初期表示は**英語**です。ヘッダーの **EN / 日本語** タブで、一覧・フォーム・入力エラー・AIパネル・印刷用の見積書・金額表記（`CA$1,234` / `1,234 カナダドル`、`¥1,234` / `1,234 円`）がまとめて切り替わります。選んだ言語はブラウザに保存され、入力途中のフォーム内容は切り替えても消えません。リンクで言語を指定することもでき、`?lang=ja` を付けた一覧・新規作成・見積書の各ページはサーバーから日本語で届くため（静的なページは静的なまま）、読み込み後に表示が切り替わったり動いたりしません。AI下書きも選んだ言語で出力します（Claudeには出力言語を指定し、デモモードは全ルールに英語・日本語の文言を用意）。
 
 | English | 日本語 |
 | --- | --- |
 | ![英語の見積書一覧](docs/screenshots/i18n-list-en.png) | ![日本語の見積書一覧](docs/screenshots/i18n-list-ja.png) |
 
 - コード：[`src/lib/i18n.ts`](src/lib/i18n.ts)（辞書は1か所、キーは型で管理）、[`src/components/LanguageProvider.tsx`](src/components/LanguageProvider.tsx)
-- テスト：両言語のキーとプレースホルダーが一致すること、英語に日本語が混ざらないこと、画面やコンポーネントに日本語の直書きがないことを検査します。[ブラウザ確認16項目](docs/evidence/i18n-check.cjs)で、初期言語・切り替え・再読み込み後の保持・入力内容の保持・入力エラーとAI下書きの言語、カナダドルの見積をフォームから一覧・プレビューまで、さらにカナダドルと円の見積書の印刷内容（発行元・カナダドルのみのGST/HST登録番号・有効期限・支払条件・GSTまたは消費税）を両言語で確認し、複製したコピーの名前が日本語では「[複製] …」、英語では「Copy of …」になること、AI下書きの根拠表示（語句の強調、「from:」／「根拠：」の表示、マウスとキーボードでの連動）を各言語で確認しています。英語モードでサーバーが返す文字列（APIエラー、AI下書きのエラーと下書き、コピーの名前）に日本語が混ざらないことも単体テストで検査しています。
+- テスト：両言語のキーとプレースホルダーが一致すること、英語に日本語が混ざらないこと、画面やコンポーネントに日本語の直書きがないことを検査します。[ブラウザ確認20項目](docs/evidence/i18n-check.cjs)で、初期言語・切り替え・再読み込み後の保持・入力内容の保持・入力エラーとAI下書きの言語、カナダドルの見積をフォームから一覧・プレビューまで、さらにカナダドルと円の見積書の印刷内容（発行元・カナダドルのみのGST/HST登録番号・有効期限・支払条件・GSTまたは消費税）を両言語で確認し、複製したコピーの名前が日本語では「[複製] …」、英語では「Copy of …」になること、AI下書きの根拠表示（語句の強調、「from:」／「根拠：」の表示、マウスとキーボードでの連動）を各言語で確認しています。英語モードでサーバーが返す文字列（APIエラー、AI下書きのエラーと下書き、コピーの名前）に日本語が混ざらないことも単体テストで検査しています。
 
 ## 利用シーンの例（説明用）
 
@@ -137,7 +137,7 @@ API：`GET /api/estimates?sort=created|title|client|total&order=asc|desc&page=2&
 - **設計判断**：SQLite・単一のNext.jsプロジェクト・印刷CSSという小さな構成を選び、理由を[判断記録](docs/adr/001-local-scope.ja.md)に残す
 - **実装と修復**：絞り込みと更新の不整合、備考の型検証不足、長い明細の印刷はみ出し、保存ボタン連打による二重保存を再現して修正
 - **AI機能**：「AIが下書き、人が確認して保存」の流れ、Structured Outputsのスキーマ、入出力のガードレール、キー不要のデモモードを設計
-- **検証**：[テスト計画書](docs/test-plan.md)を作り、単体・結合テスト387件（API・ロジック・画面部品）と総合テスト71項目（Chrome・Edge、アクセシビリティ、セキュリティ、性能、再起動）を実施。見つかった不具合6件を修正し[テスト結果報告書](docs/test-report.md)にまとめる
+- **検証**：[テスト計画書](docs/test-plan.md)を作り、単体・結合テスト393件（API・ロジック・画面部品）と総合テスト73項目（Chrome・Edge、アクセシビリティ、セキュリティ、性能、再起動）を実施。見つかった不具合6件を修正し[テスト結果報告書](docs/test-report.md)にまとめる
 
 ## 主な判断
 
@@ -147,7 +147,7 @@ API：`GET /api/estimates?sort=created|title|client|total&order=asc|desc&page=2&
 | 英語を既定にし、ページ内で EN / 日本語、通貨はカナダドル / 円 | 読み手はカナダ、元の利用者は日本 | 辞書の一致テスト、日本語の直書き検出、両言語・両通貨のブラウザ確認 |
 | 合格基準つきのテスト計画書と、公開デモのスモークチェック | 単体テストが通っていても実際の不具合を見逃した | 公開デモのスモークチェックで英語メールのページ数の読み落としを見つけ、回帰テストつきで修正 |
 | 公開デモと評価で有料APIを使わない | デモを無料で動かし、安心して共有するため | ルールベースのデモモード、ライブモードのレート制限、Claudeの出力品質は「未測定」と明記 |
-| すべての変更はCIを通ってからマージ | 小さく安全にリリースするため | 型チェック、カバレッジ90%基準つきの387件のテスト、ビルド、Chrome・Edgeでの総合テスト |
+| すべての変更はCIを通ってからマージ | 小さく安全にリリースするため | 型チェック、カバレッジ90%基準つきの393件のテスト、ビルド、Chrome・Edgeでの総合テスト |
 
 ## 技術構成
 
@@ -194,8 +194,8 @@ node ../docs/evidence/smoke-check.cjs   # 公開デモへの読み取り専用�
 
 | レベル | 内容 | 結果 |
 | --- | --- | --- |
-| 単体・結合 | API、検証、計算、通貨、AI下書き、レート制限、言語切り替え、画面部品（jsdom） | **387件**成功、行カバレッジ **98.7%**（分岐93.6%） |
-| 総合（画面） | 作成・編集・検索・印刷（発行元・有効期限・支払条件・税）・言語と通貨の切り替え・キーボード操作・下書き時の動きと「動きを減らす」設定・下書きの根拠表示（レイアウトが動かないこと、axe）・一覧の「…」メニュー（実キー操作、375px、開いた状態のaxe）・サンプルを開くリンク（自動下書き、フォーカス、axe）・再起動 | Chrome / Edge 各 **71項目**成功（両方ともCIで毎回実行） |
+| 単体・結合 | API、検証、計算、通貨、AI下書き、レート制限、言語切り替え、画面部品（jsdom） | **393件**成功、行カバレッジ **98.8%**（分岐93.6%） |
+| 総合（画面） | 作成・編集・検索・印刷（発行元・有効期限・支払条件・税）・言語と通貨の切り替え・キーボード操作・下書き時の動きと「動きを減らす」設定・下書きの根拠表示（レイアウトが動かないこと、axe）・一覧の「…」メニュー（実キー操作、375px、開いた状態のaxe）・サンプルを開くリンク（自動下書き、フォーカス、axe）・`?lang=ja` のページ（サーバーから日本語、375pxでレイアウトが動かないこと）・再起動 | Chrome / Edge 各 **73項目**成功（両方ともCIで毎回実行） |
 | アクセシビリティ | axeでWCAG 2.1 A/AA、4画面×英語・日本語＋下書き中のAIパネル | 違反 **0件** |
 | Lighthouse（デスクトップ、ローカルビルド） | 一覧・新規作成・プレビュー | パフォーマンス **100**、一覧のCLSは0.120 → **0**、アクセシビリティ100 |
 | セキュリティ | XSS、SQLらしき入力、不正・巨大な入力、セキュリティヘッダー | すべて成功 |

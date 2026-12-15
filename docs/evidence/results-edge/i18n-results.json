@@ -1,5 +1,5 @@
 {
-  "date": "2026-12-15T03:08:06.239Z",
+  "date": "2026-12-15T06:46:30.291Z",
   "results": [
     {
       "name": "first visit shows English by default",
@@ -63,6 +63,10 @@
     },
     {
       "name": "deep link ?sample=inquiry-email&lang=ja opens in Japanese and drafts Japanese rows",
+      "pass": true
+    },
+    {
+      "name": "?lang=ja on the list, the form and an estimate arrives as Japanese HTML; EN still switches and is saved",
       "pass": true
     },
     {

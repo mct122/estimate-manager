@@ -27,14 +27,22 @@ type I18n = {
 const I18nContext = createContext<I18n | null>(null)
 
 /**
- * The language a route is prerendered in, or null for the default. Only the Japanese sample
- * pages (/estimates/new/sample/<slug>/ja, the target of ?sample=<slug>&lang=ja) have one, so
- * the deep link is in Japanese from the first paint instead of switching after load.
+ * The language a route is rendered in, or null for the default. The Japanese variants (the
+ * targets of the ?lang=ja rewrites in next.config.ts) have one, so a Japanese link is in Japanese
+ * from the first paint instead of switching after load:
+ * /ja, /estimates/<id or new>/ja, /estimates/<id>/edit/ja, /estimates/<id>/preview/ja and
+ * /estimates/new/sample/<slug>/ja.
  */
 export function routeLang(segments: string[] | null): Lang | null {
-  if (!segments) return null
-  const [a, b, c, slug, lang] = segments
-  return a === 'estimates' && b === 'new' && c === 'sample' && slug && lang === 'ja' && segments.length === 5 ? 'ja' : null
+  if (!segments || segments.at(-1) !== 'ja') return null
+  const [a, b, c, d] = segments
+  const n = segments.length
+  if (n === 1) return 'ja'
+  if (a !== 'estimates' || !b || b === 'ja') return null
+  if (n === 3) return 'ja'
+  if (n === 4 && (c === 'edit' || c === 'preview') && b !== 'new') return 'ja'
+  if (n === 5 && b === 'new' && c === 'sample' && d && d !== 'ja') return 'ja'
+  return null
 }
 
 export function LanguageProvider({ children }: { children: React.ReactNode }) {
@@ -150,7 +158,7 @@ export function AppHeader() {
 }
 
 /**
- * <html> with the route's language in the server HTML (Japanese on the Japanese sample pages).
+ * <html> with the route's language in the server HTML (Japanese on the Japanese variants).
  * Read once; after that LanguageProvider keeps the attribute in step with the toggle.
  */
 export function HtmlRoot({ className, children }: { className?: string; children: React.ReactNode }) {
