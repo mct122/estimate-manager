@@ -70,6 +70,20 @@ export function locateQuote(text: string, quote: unknown): SourceSpan | null {
   return start < 0 ? null : { start, end: start + q.length }
 }
 
+/**
+ * A quote that points back at an earlier order ("same setup as last quarter",
+ * "前回と同じ") is a real source, but it only proves the client said "same as
+ * before". The specs and price of that earlier order are not in the text, so
+ * the row needs a check against the old order.
+ */
+const BACK_REFERENCE =
+  /\b(same|as)\b[^.!?]{0,30}\b(last|previous|prior|before|usual)\b|\bas (usual|before)\b|\blike last (time|year|quarter|month)\b|前回|前年|昨年|去年|先月|先期|いつもの|従来(と|通り)|同様の?(構成|内容|仕様)/i
+
+/** True when the quoted phrase refers back to an earlier order instead of stating the specs. */
+export function isBackReference(quote: string): boolean {
+  return BACK_REFERENCE.test(quote)
+}
+
 /** Every range a pattern matches in the text (used by the demo drafter's keyword rules). */
 export function matchSpans(text: string, pattern: RegExp): SourceSpan[] {
   const flags = pattern.flags.includes('g') ? pattern.flags : pattern.flags + 'g'
