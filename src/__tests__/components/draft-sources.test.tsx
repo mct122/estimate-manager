@@ -70,6 +70,23 @@ describe('AI draft sources', () => {
     for (const row of rows()) assert.equal(row.tabIndex, 0);
   });
 
+  it('asks to confirm specs and price when a row is sourced from "same as last time"', async () => {
+    const backEmail = 'Hosting: same setup as last quarter. Also a 5-page site.';
+    const quoted = (p: string) => ({ start: backEmail.indexOf(p), end: backEmail.indexOf(p) + p.length });
+    const body = {
+      ...result,
+      draft: { ...result.draft, items: result.draft.items.slice(0, 2) },
+      sources: [[quoted('same setup as last quarter')], [quoted('5-page')]],
+    };
+    fakeFetch((url, init) => (init?.method === 'POST' ? json(body) : json({ mode: 'demo' })));
+    render(wrap(<AiDraftPanel onApply={() => {}} />));
+    await settle();
+    fireEvent.change(screen.getByRole('textbox'), { target: { value: backEmail } });
+    await act(async () => { fireEvent.click(screen.getByRole('button', { name: 'Draft line items' })); });
+    const checks = rows().map((r) => r.querySelector('.ai-source-check')?.textContent ?? null);
+    assert.deepEqual(checks, ['Refers to an earlier order: confirm its specs and price with the client.', null]);
+  });
+
   it('describes each phrase by the rows it produced', async () => {
     await draftWith(result);
     const [page, checkout] = marks();

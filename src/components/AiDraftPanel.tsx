@@ -4,7 +4,7 @@ import { useEffect, useId, useRef, useState } from 'react'
 import type { DraftMode, DraftResult, EstimateDraft } from '@/lib/ai-estimate'
 import { SAMPLE_REQUESTS, sampleFromQuery, type SampleRequest } from '@/lib/sample-requests'
 import type { Currency } from '@/lib/currency'
-import { sourceSegments, type SourceSpan } from '@/lib/draft-sources'
+import { isBackReference, sourceSegments, type SourceSpan } from '@/lib/draft-sources'
 import { useI18n } from './LanguageProvider'
 
 /** Placeholder used to split a translated template around a React node. */
@@ -318,6 +318,9 @@ export default function AiDraftPanel({
                         <span className={`ai-source-from${sources[i]?.length ? '' : ' is-none'}`}>
                           {sources[i]?.length ? fromText(sources[i]) : t('ai.sourceNone')}
                         </span>
+                        {sources[i]?.some((s) => isBackReference((sourceText ?? '').slice(s.start, s.end))) && (
+                          <span className="ai-source-check">{t('ai.sourceBackRef')}</span>
+                        )}
                       </li>
                     ))}
                   </ol>

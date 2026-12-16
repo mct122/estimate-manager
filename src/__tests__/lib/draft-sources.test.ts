@@ -13,7 +13,7 @@ process.env.DATA_DIR = fs.mkdtempSync(path.join(os.tmpdir(), 'draft-sources-db-'
 delete process.env.ANTHROPIC_API_KEY;
 
 import {
-  MAX_SPANS_PER_ITEM, MAX_SPAN_CHARS, locateQuote, matchSpans, sourceSegments, validateSpans,
+  MAX_SPANS_PER_ITEM, MAX_SPAN_CHARS, isBackReference, locateQuote, matchSpans, sourceSegments, validateSpans,
 } from '../../lib/draft-sources';
 import {
   DRAFT_JSON_SCHEMA, SYSTEM_PROMPT, draftEstimate, draftSources, sanitizeDraft, type ParseClient,
@@ -23,6 +23,19 @@ import { SAMPLE_REQUESTS } from '../../lib/sample-requests';
 import { POST as draftRoute } from '../../app/api/estimates/draft/route';
 
 const slice = (text: string, spans: { start: number; end: number }[]) => spans.map((s) => text.slice(s.start, s.end));
+
+describe('isBackReference (a quote that only points at an earlier order)', () => {
+  it('flags phrases that refer back to a past order, in English and Japanese', () => {
+    for (const q of ['same setup as last quarter', 'Same as last time', 'as usual', 'like last year', 'same as before', '前回と同じ構成で', '昨年と同様の内容', 'いつものプラン', '従来通り']) {
+      assert.equal(isBackReference(q), true, q);
+    }
+  });
+  it('leaves quotes that state the specs themselves alone', () => {
+    for (const q of ['5-page site', 'Stripe checkout', 'last updated in May', 'same-day delivery', '前払い', '5ページ', 'ロゴ制作']) {
+      assert.equal(isBackReference(q), false, q);
+    }
+  });
+});
 
 describe('validateSpans (server-side check of every source range)', () => {
   const text = 'Build a shop with Stripe checkout 😀 and a blog.';

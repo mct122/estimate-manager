@@ -6,7 +6,7 @@ Estimate Manager · run on 2026-12-15 (UTC; latest run: section 28) · plan: [te
 
 | Level | Result |
 | --- | --- |
-| Unit + integration (`npm run test:coverage`) | **436 / 436 passed** in 87 suites, 0 skipped. Line coverage **98.69%** (branch 93.91%, functions 96.72%) across `lib/`, API routes, components and the list page (latest run, section 28) |
+| Unit + integration (`npm run test:coverage`) | **439 / 439 passed** in 88 suites, 0 skipped. Line coverage **98.69%** (branch 93.91%, functions 96.72%) across `lib/`, API routes, components and the list page (latest run, section 28) |
 | System, Chrome 158 (`npm run test:browser`) | **71 / 71 passed**: 18 UI flows, 19 English/Japanese, currency, printed estimate, copy names, draft sources and the sample deep link, 33 quality (incl. the row "…" menu and the deep-linked draft), 1 restart |
 | System, Edge 159 (`BROWSER_CHANNEL=msedge`) | **71 / 71 passed** (same checks) |
 | Accessibility (axe-core 4.14, WCAG 2.1 A/AA) | **0 violations** on 4 screens × 2 languages plus the AI panel's drafting state and its source view, and the list with a row menu open (desktop and 375 px), and the deep-linked draft, both languages, in both browsers |
@@ -404,4 +404,4 @@ Accessibility was 100 on every run of both builds.
   - The eval scripts can write and compare a second run (`EVAL_RUN`), and the scorer counts rows not in the email's language.
 - **Not re-measured**: the 20-email evaluation was not run again after these changes (a re-run was started and stopped on request), so no after-fix quality numbers are claimed. The rules were written after reading those 20 drafts; their tests use other fictional text.
 - **Tests**: new `draft-language.test.ts` (14), `client-name.test.ts` (6), `units.test.ts` (7); `draft-eval-score.test.ts` +2; `draft-sources.test.tsx` +1 (the warning in both languages, absent otherwise); `ai-draft.test.ts` and `local-model.test.ts` updated for the email-language rule.
-- **Results** (local, Windows 11): **436 / 436** unit and integration tests in 87 suites (`npm run test:coverage`), line coverage **98.69%** (branch 93.91%, functions 96.46% → 96.72%); type check and production build passed. The system tests run in CI (Chrome and Edge); the only UI change is the warning line, which appears only on a flagged model draft.
+- **Results** (local, Windows 11): **439 / 439** unit and integration tests in 88 suites (`npm run test:coverage`), line coverage **98.69%** (branch 93.91%, functions 96.46% → 96.72%); type check and production build passed. The system tests run in CI (Chrome and Edge); the only UI change is the warning line, which appears only on a flagged model draft.
