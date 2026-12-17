@@ -1,5 +1,6 @@
 import { parseEstimateId, duplicateTitle, copyLang } from '@/lib/estimate-validation'
 import { errorBody } from '@/lib/api-errors'
+import { writeLimited } from '@/lib/write-limit'
 import { NextRequest, NextResponse } from 'next/server'
 import getDb, { getEstimateWithItems, ItemRow } from '@/lib/db'
 
@@ -14,6 +15,8 @@ type RouteContext = {
 // ============================================================
 
 export async function POST(request: NextRequest, context: RouteContext) {
+  const limited = writeLimited(request.headers)
+  if (limited) return limited
   try {
     const db = getDb()
     const { id: idStr } = await context.params

@@ -98,6 +98,9 @@ const en = {
   'apiError.order_invalid': 'That sort direction is not available.',
   'apiError.page_invalid': 'That page does not exist.',
   'apiError.per_page_invalid': 'Choose between 1 and 100 rows a page.',
+  'apiError.notes_too_long': 'Keep notes to 2,000 characters or fewer.',
+  'apiError.too_many_items': 'An estimate can have up to 100 line items.',
+  'apiError.rate_limited': 'Too many saves in a short time. Wait a minute and try again.',
   'apiError.internal': 'Something went wrong on the server. Try again in a moment.',
 
   'action.preview': 'Preview',
@@ -312,6 +315,9 @@ const ja: Record<MessageKey, string> = {
   'apiError.order_invalid': 'その並び順は使えません',
   'apiError.page_invalid': 'そのページはありません',
   'apiError.per_page_invalid': '1ページの件数は1〜100で指定してください',
+  'apiError.notes_too_long': '備考は2,000文字以内で入力してください',
+  'apiError.too_many_items': '明細行は100件までです',
+  'apiError.rate_limited': '短時間に保存が続いたため止めました。1分ほど待ってから再度お試しください',
   'apiError.internal': 'サーバーでエラーが起きました。少し待ってから再度お試しください',
 
   'action.preview': 'プレビュー',

@@ -1,5 +1,6 @@
 import { validateBody } from '@/lib/estimate-validation'
 import { errorBody } from '@/lib/api-errors'
+import { writeLimited } from '@/lib/write-limit'
 import { NextRequest, NextResponse } from 'next/server'
 import getDb, { getEstimateWithItems, EstimateRow, EstimateStatus } from '@/lib/db'
 import { isCurrency, taxLines } from '@/lib/currency'
@@ -95,6 +96,8 @@ export async function GET(request: NextRequest) {
 // ============================================================
 
 export async function POST(request: NextRequest) {
+  const limited = writeLimited(request.headers)
+  if (limited) return limited
   try {
     const db = getDb()
 

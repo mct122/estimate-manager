@@ -3,6 +3,10 @@ import { DEFAULT_LANG, isLang, type Lang } from './i18n'
 import { isCurrency, taxLines, type Currency } from './currency'
 import { isPaymentTerms, isValidDays, type PaymentTerms } from './estimate-terms'
 
+/** Upper bounds so one request cannot store an unbounded amount of data. */
+export const MAX_NOTES_CHARS = 2000
+export const MAX_ITEMS = 100
+
 type ItemInput = {
   description: string
   quantity: number
@@ -75,6 +79,9 @@ export function validateBody(
   ) {
     return { error: 'notes_invalid' }
   }
+  if (typeof b.notes === 'string' && b.notes.length > MAX_NOTES_CHARS) {
+    return { error: 'notes_too_long' }
+  }
   if (b.valid_days !== undefined && !isValidDays(b.valid_days)) {
     return { error: 'valid_days_invalid' }
   }
@@ -87,6 +94,9 @@ export function validateBody(
     (b.items as unknown[]).length < 1
   ) {
     return { error: 'items_required' }
+  }
+  if ((b.items as unknown[]).length > MAX_ITEMS) {
+    return { error: 'too_many_items' }
   }
 
   for (const item of b.items as unknown[]) {

@@ -1,5 +1,6 @@
 import { validateBody, parseEstimateId } from '@/lib/estimate-validation'
 import { errorBody } from '@/lib/api-errors'
+import { writeLimited } from '@/lib/write-limit'
 import { NextRequest, NextResponse } from 'next/server'
 import getDb, { getEstimateWithItems, EstimateStatus } from '@/lib/db'
 import { taxLines } from '@/lib/currency'
@@ -53,6 +54,8 @@ export async function GET(_request: NextRequest, context: RouteContext) {
 // ============================================================
 
 export async function PUT(request: NextRequest, context: RouteContext) {
+  const limited = writeLimited(request.headers)
+  if (limited) return limited
   try {
     const db = getDb()
     const { id: idStr } = await context.params
@@ -158,7 +161,9 @@ export async function PUT(request: NextRequest, context: RouteContext) {
 // DELETE /api/estimates/[id]: delete an estimate (line items cascade)
 // ============================================================
 
-export async function DELETE(_request: NextRequest, context: RouteContext) {
+export async function DELETE(request: NextRequest, context: RouteContext) {
+  const limited = writeLimited(request.headers)
+  if (limited) return limited
   try {
     const db = getDb()
     const { id: idStr } = await context.params
