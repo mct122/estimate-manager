@@ -16,3 +16,6 @@ private-backup/
 original-manifest.json
 .DS_Store
 **/generated/
+
+# repomix (packed repo for AI review; regenerate with npx repomix)
+repomix-output.*
