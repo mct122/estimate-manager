@@ -1,0 +1,12 @@
+{
+  "skills": {
+    "design-dna": {
+      "commit": "593e39bc9e3652734653bd75544a333d7d43615e",
+      "computedHash": "8a4b3f7999fed6d1ef1f713f5efb1dbda197df093acbb52e6403afca201fbde9",
+      "skillPath": "SKILL.md",
+      "source": "zanwei/design-dna",
+      "sourceType": "github"
+    }
+  },
+  "version": 2
+}
