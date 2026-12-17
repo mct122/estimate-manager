@@ -30,6 +30,9 @@ export const API_ERRORS = {
   order_invalid: 'order must be asc or desc.',
   page_invalid: 'page must be a whole number of 1 or more.',
   per_page_invalid: 'per_page must be a whole number from 1 to 100.',
+  notes_too_long: 'notes must be 2,000 characters or fewer.',
+  too_many_items: 'An estimate can have at most 100 line items.',
+  rate_limited: 'Too many writes from this client. Retry after the time in Retry-After.',
   internal: 'Internal Server Error',
 } as const
 
