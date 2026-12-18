@@ -8,7 +8,7 @@ import AiDraftPanel from './AiDraftPanel'
 import type { SampleRequest } from '@/lib/sample-requests'
 import { countUp, revealRows } from './draft-motion'
 import { useI18n } from './LanguageProvider'
-import { apiErrorMessage, type MessageKey } from '@/lib/i18n'
+import { apiErrorMessage } from '@/lib/i18n'
 import {
   CURRENCIES,
   defaultCurrencyFor,
@@ -22,50 +22,19 @@ import {
   MAX_VALID_DAYS,
   PAYMENT_TERMS,
   defaultPaymentTerms,
-  isValidDays,
   type PaymentTerms,
 } from '@/lib/estimate-terms'
-
-type ItemForm = {
-  description: string
-  quantity: string
-  unit_price: string
-}
-
-// Errors hold message keys so they follow the language toggle.
-type FormErrors = {
-  title?: MessageKey
-  client_name?: MessageKey
-  tax_rate?: MessageKey
-  pst_rate?: MessageKey
-  valid_days?: MessageKey
-  items?: MessageKey
-  itemErrors?: {
-    description?: MessageKey
-    quantity?: MessageKey
-    unit_price?: MessageKey
-  }[]
-}
-
-const emptyItem = (): ItemForm => ({
-  description: '',
-  quantity: '1',
-  unit_price: '0',
-})
-
-function calcAmount(item: ItemForm): number {
-  const q = Number(item.quantity)
-  const p = Number(item.unit_price)
-  if (
-    !Number.isSafeInteger(q) ||
-    !Number.isSafeInteger(p) ||
-    q < 1 ||
-    p < 0 ||
-    !Number.isSafeInteger(q * p)
-  )
-    return 0
-  return q * p
-}
+import {
+  emptyItem,
+  itemAmount,
+  toItemForms,
+  toRequestBody,
+  totalsValid as formTotalsValid,
+  validateForm,
+  type FormErrors,
+  type FormFields,
+  type ItemForm,
+} from '@/lib/estimate-form'
 
 export type EstimateFormData = {
   title: string
@@ -114,11 +83,7 @@ export default function EstimateForm({
   const [termsChoice, setTermsChoice] = useState<PaymentTerms | null>(initial?.payment_terms ?? null)
   const paymentTerms = termsChoice ?? defaultPaymentTerms(currency)
   const [items, setItems] = useState<ItemForm[]>(
-    initial?.items.map((item) => ({
-      description: item.description,
-      quantity: String(item.quantity),
-      unit_price: String(item.unit_price),
-    })) ?? [emptyItem()],
+    initial ? toItemForms(initial.items) : [emptyItem()],
   )
   const [errors, setErrors] = useState<FormErrors>({})
   const [saving, setSaving] = useState(false)
@@ -137,28 +102,24 @@ export default function EstimateForm({
     return countUp((progress) => setCountProgress(progress >= 1 ? null : progress))
   }, [draftCount])
 
+  // What the pure form logic in lib/estimate-form reads.
+  const fields: FormFields = {
+    title,
+    clientName,
+    currency,
+    taxRate,
+    pstRate,
+    notes,
+    validDays,
+    paymentTerms,
+    items,
+  }
+
   // Live totals while typing
-  const amounts = items.map(calcAmount)
+  const amounts = items.map(itemAmount)
   const subtotal = amounts.reduce((a, b) => a + b, 0)
   const taxRateNum = Number(taxRate)
-  const totalsValid =
-    items.every(
-      (item) =>
-        !!item.quantity.trim() &&
-        !!item.unit_price.trim() &&
-        Number.isSafeInteger(Number(item.quantity)) &&
-        Number.isSafeInteger(Number(item.unit_price)) &&
-        Number(item.quantity) >= 1 &&
-        Number(item.unit_price) >= 0 &&
-        Number.isSafeInteger(Number(item.quantity) * Number(item.unit_price)),
-    ) &&
-    !!taxRate.trim() &&
-    Number.isFinite(taxRateNum) &&
-    taxRateNum >= 0 &&
-    taxRateNum <= 100 &&
-    (currency !== 'CAD' ||
-      (!!pstRate.trim() && Number.isFinite(pstRateNum) && pstRateNum >= 0 && pstRateNum <= 100)) &&
-    amounts.every(Number.isSafeInteger)
+  const totalsValid = formTotalsValid(fields)
   const { tax_amount: taxAmount, pst_amount: pstAmount, total_amount: total } = taxLines(
     subtotal,
     taxRateNum,
@@ -179,13 +140,7 @@ export default function EstimateForm({
   const applyDraft = (draft: EstimateDraft) => {
     setTitle(draft.title)
     if (draft.client_name) setClientName(draft.client_name)
-    setItems(
-      draft.items.map((item) => ({
-        description: item.description,
-        quantity: String(item.quantity),
-        unit_price: String(item.unit_price),
-      })),
-    )
+    setItems(toItemForms(draft.items))
     setErrors({})
     setDraftCount((n) => n + 1)
   }
@@ -204,54 +159,9 @@ export default function EstimateForm({
   }
 
   const validate = (): boolean => {
-    const errs: FormErrors = {}
-
-    if (!title.trim() || title.length > 200) {
-      errs.title = 'form.err.title'
-    }
-    if (!clientName.trim() || clientName.length > 200) {
-      errs.client_name = 'form.err.client'
-    }
-    const tr = Number(taxRate)
-    if (!taxRate.trim() || !Number.isFinite(tr) || tr < 0 || tr > 100) {
-      errs.tax_rate = 'form.err.taxRate'
-    }
-    const pr = Number(pstRate)
-    if (currency === 'CAD' && (!pstRate.trim() || !Number.isFinite(pr) || pr < 0 || pr > 100)) {
-      errs.pst_rate = 'form.err.pstRate'
-    }
-    if (!isValidDays(Number(validDays)) || !validDays.trim()) {
-      errs.valid_days = 'form.err.validDays'
-    }
-    if (items.length < 1) {
-      errs.items = 'form.err.items'
-    }
-
-    const itemErrors = items.map((item) => {
-      const e: {
-        description?: MessageKey
-        quantity?: MessageKey
-        unit_price?: MessageKey
-      } = {}
-      if (!item.description.trim() || item.description.length > 500) {
-        e.description = 'form.err.description'
-      }
-      const q = Number(item.quantity)
-      if (!Number.isSafeInteger(q) || q < 1) {
-        e.quantity = 'form.err.quantity'
-      }
-      const p = Number(item.unit_price)
-      if (!item.unit_price.trim() || !Number.isSafeInteger(p) || p < 0) {
-        e.unit_price = 'form.err.unitPrice'
-      }
-      return e
-    })
-
-    const hasItemError = itemErrors.some((e) => Object.keys(e).length > 0)
-    if (hasItemError) errs.itemErrors = itemErrors
-
+    const errs = validateForm(fields)
     setErrors(errs)
-    return Object.keys(errs).length === 0 && !hasItemError
+    return Object.keys(errs).length === 0
   }
 
   const handleSubmit = async () => {
@@ -261,21 +171,7 @@ export default function EstimateForm({
     setSaving(true)
     let saved = false
     try {
-      const body = {
-        title: title.trim(),
-        client_name: clientName.trim(),
-        currency,
-        tax_rate: Number(taxRate),
-        pst_rate: currency === 'CAD' ? Number(pstRate) : 0,
-        notes: notes.trim() || undefined,
-        valid_days: Number(validDays),
-        payment_terms: paymentTerms,
-        items: items.map((item) => ({
-          description: item.description.trim(),
-          quantity: Number(item.quantity),
-          unit_price: Number(item.unit_price),
-        })),
-      }
+      const body = toRequestBody(fields)
       const validated = validateBody(body)
       if ('error' in validated) {
         // The shared validator returns a code; show it in the current language.
