@@ -1,6 +1,3 @@
-import http from 'node:http'
-import https from 'node:https'
-import { Readable } from 'node:stream'
 import Anthropic from '@anthropic-ai/sdk'
 import { betaZodOutputFormat } from '@anthropic-ai/sdk/helpers/beta/zod'
 import { z } from 'zod'
@@ -9,7 +6,20 @@ import { DEFAULT_LANG, isLang, type Lang } from './i18n'
 import { isCurrency, type Currency } from './currency'
 import { locateQuote, validateSpans, type SourceSpan } from './draft-sources'
 import { findClientName } from './client-name'
-import { normalizeUnits, withoutUnitLabel } from './units'
+import { normalizeUnits } from './units'
+import { draftLang, languageMismatch, strictLanguageRule } from './draft-lang'
+import {
+  LocalModelHttpError, localModelConfig, postWithoutHeaderTimeout, requestJsonCompletion, unfence,
+  type LocalModelConfig,
+} from './local-model'
+
+// The language rules and the local-model transport live in their own modules;
+// their names stay importable from here.
+export { detectTextLang, draftLang, languageMismatch, strictLanguageRule } from './draft-lang'
+export {
+  OLLAMA_DEFAULTS, localModelConfig, postWithoutHeaderTimeout, readChatCompletion,
+  type LocalModelConfig,
+} from './local-model'
 
 // ============================================================
 // AI estimate drafting
@@ -247,45 +257,6 @@ export function userMessage(text: string, lang: Lang, currency: Currency): strin
   return `<output_language>${lang === 'ja' ? 'Japanese' : 'English'}</output_language>\n<currency>${currency}</currency>\n<request>\n${text}\n</request>`
 }
 
-const JAPANESE_CHAR = /[\u3040-\u30ff\u3400-\u9fff\uff66-\uff9f]/
-const JAPANESE_CHARS = /[\u3040-\u30ff\u3400-\u9fff\uff66-\uff9f]/g
-
-/**
- * The language a request is written in: Japanese when Japanese characters are
- * at least a quarter of the Latin letters (an English word has several letters,
- * a Japanese word one or two characters), English otherwise. Too little text
- * to tell (under 4 letters or characters) gives null, so the UI language is used.
- */
-export function detectTextLang(text: string): Lang | null {
-  const japanese = text.match(JAPANESE_CHARS)?.length ?? 0
-  const latin = text.match(/[A-Za-z]/g)?.length ?? 0
-  if (japanese + latin < 4) return null
-  return japanese * 4 >= latin ? 'ja' : 'en'
-}
-
-/** The language a model drafts in: the request's own language, else the UI language. */
-export function draftLang(text: string, uiLang: Lang): Lang {
-  return detectTextLang(text) ?? uiLang
-}
-
-/**
- * True when drafted rows are not in the draft language: in English, any row
- * with Japanese characters; in Japanese, more than half of the rows with none
- * (short Latin terms such as "LP" or "CSV" inside Japanese rows are fine).
- * A trailing unit label is not counted: it is normalised separately.
- */
-export function languageMismatch(draft: Pick<EstimateDraft, 'items'>, lang: Lang): boolean {
-  const japaneseRows = draft.items.filter((item) => JAPANESE_CHAR.test(withoutUnitLabel(item.description))).length
-  return lang === 'en' ? japaneseRows > 0 : japaneseRows * 2 < draft.items.length
-}
-
-/** Added to the system prompt for the one retry after a language mismatch. */
-export function strictLanguageRule(lang: Lang): string {
-  return lang === 'en'
-    ? '\n- IMPORTANT: the previous answer was not in English. Write the title, every item description (including its unit, e.g. "(person-days)") and every assumption in English only. Keep only company and person names as written.'
-    : '\n- IMPORTANT: the previous answer was not in Japanese. Write the title, every item description (including its unit, e.g. "（人日）") and every assumption in Japanese only. Keep only company and person names as written.'
-}
-
 type ModelAnswer = { raw: z.infer<typeof DraftSchema>; model: string }
 
 /**
@@ -323,92 +294,8 @@ async function checkedDraft(
   }
 }
 
-// ============================================================
-// Local model (Ollama or any OpenAI-compatible server)
-// Free to run, but slow on a CPU-only PC, so the timeout is generous.
-// ============================================================
-
-export const OLLAMA_DEFAULTS = {
-  baseUrl: 'http://localhost:11434/v1',
-  model: 'qwen2.5:7b-instruct',
-  timeoutMs: 600_000,
-}
-
-export type LocalModelConfig = { baseUrl: string; model: string; timeoutMs: number }
-
-export function localModelConfig(env: Record<string, string | undefined>): LocalModelConfig {
-  const timeout = Number(env.OLLAMA_TIMEOUT_MS)
-  return {
-    baseUrl: (env.OLLAMA_BASE_URL?.trim() || OLLAMA_DEFAULTS.baseUrl).replace(/\/+$/, ''),
-    model: env.OLLAMA_MODEL?.trim() || OLLAMA_DEFAULTS.model,
-    timeoutMs: Number.isFinite(timeout) && timeout > 0 ? timeout : OLLAMA_DEFAULTS.timeoutMs,
-  }
-}
-
 /** JSON Schema the local server constrains its output to (same shape as the Claude schema). */
 export const DRAFT_JSON_SCHEMA = z.toJSONSchema(DraftSchema)
-
-/**
- * Reads an OpenAI-style chat completion: either one JSON body, or a
- * server-sent event stream of `data: {...}` chunks ending in `data: [DONE]`.
- * Streaming keeps bytes flowing, so a slow CPU-only model does not hit an
- * idle header timeout before the first token.
- */
-export async function readChatCompletion(res: Response): Promise<string> {
-  const contentType = res.headers.get('content-type') ?? ''
-  if (!contentType.includes('text/event-stream')) {
-    const body = (await res.json()) as { choices?: { message?: { content?: unknown } }[] }
-    const content = body.choices?.[0]?.message?.content
-    return typeof content === 'string' ? content : ''
-  }
-  const raw = await res.text()
-  let content = ''
-  for (const line of raw.split(/\r?\n/)) {
-    const data = line.startsWith('data:') ? line.slice(5).trim() : ''
-    if (!data || data === '[DONE]') continue
-    const chunk = JSON.parse(data) as { choices?: { delta?: { content?: unknown } }[] }
-    const piece = chunk.choices?.[0]?.delta?.content
-    if (typeof piece === 'string') content += piece
-  }
-  return content
-}
-
-/**
- * POST with node:http instead of global fetch. Node's fetch gives up when
- * response headers take more than 300 s, and a CPU-only model can spend that
- * long before its first token (found in the local-model evaluation), so only
- * the caller's AbortSignal decides when to stop waiting.
- */
-export const postWithoutHeaderTimeout: typeof fetch = (input, init = {}) =>
-  new Promise<Response>((resolve, reject) => {
-    const url = new URL(String(input))
-    const transport = url.protocol === 'https:' ? https : http
-    const req = transport.request(
-      url,
-      {
-        method: init.method ?? 'POST',
-        headers: init.headers as Record<string, string>,
-        signal: init.signal ?? undefined,
-      },
-      (res) => {
-        const headers = new Headers()
-        for (const [key, value] of Object.entries(res.headers)) {
-          if (typeof value === 'string') headers.set(key, value)
-        }
-        resolve(
-          new Response(Readable.toWeb(res) as ReadableStream, { status: res.statusCode ?? 500, headers }),
-        )
-      },
-    )
-    req.on('error', reject)
-    req.end(typeof init.body === 'string' ? init.body : undefined)
-  })
-
-/** Strip a ```json fence some small models add even in JSON mode. */
-function unfence(content: string): string {
-  const match = content.trim().match(/^```(?:json)?\s*([\s\S]*?)\s*```$/)
-  return match ? match[1] : content
-}
 
 async function askLocalModel(
   text: string,
@@ -420,35 +307,15 @@ async function askLocalModel(
 ): Promise<ModelAnswer> {
   let content: string
   try {
-    const res = await fetchImpl(`${config.baseUrl}/chat/completions`, {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      signal: AbortSignal.timeout(config.timeoutMs),
-      body: JSON.stringify({
-        model: config.model,
-        stream: true,
-        temperature: 0,
-        messages: [
-          {
-            role: 'system',
-            content: `${SYSTEM_PROMPT}\n- Answer with one JSON object only, matching the given schema.${strict ? strictLanguageRule(lang) : ''}`,
-          },
-          { role: 'user', content: userMessage(text, lang, currency) },
-        ],
-        response_format: {
-          type: 'json_schema',
-          json_schema: { name: 'estimate_draft', strict: true, schema: DRAFT_JSON_SCHEMA },
-        },
-      }),
+    content = await requestJsonCompletion(config, fetchImpl, {
+      system: `${SYSTEM_PROMPT}\n- Answer with one JSON object only, matching the given schema.${strict ? strictLanguageRule(lang) : ''}`,
+      user: userMessage(text, lang, currency),
+      schemaName: 'estimate_draft',
+      schema: DRAFT_JSON_SCHEMA,
     })
-    if (!res.ok) {
-      console.error('[draftEstimate] local model HTTP', res.status)
-      throw new DraftError('apiError', 502)
-    }
-    content = await readChatCompletion(res)
   } catch (error) {
-    if (error instanceof DraftError) throw error
-    console.error('[draftEstimate] local model error', error)
+    if (error instanceof LocalModelHttpError) console.error('[draftEstimate] local model HTTP', error.status)
+    else console.error('[draftEstimate] local model error', error)
     throw new DraftError('apiError', 502)
   }
 
