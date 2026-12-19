@@ -1320,13 +1320,11 @@ textarea:focus-visible {
   visibility: hidden;
 }
 .hero-demo-caret {
-  display: inline-block;
-  /* Takes no room in the line (margin cancels the width), so text never reflows as it types. */
-  width: 2px;
-  height: 1.05em;
-  margin: 0 -2px -2px 0;
-  vertical-align: baseline;
-  background: var(--accent);
+  /* A plain inline box with no content: it adds no line-break opportunity
+     (an inline-block would), and the negative margin cancels its border, so
+     the text never reflows as it types. */
+  border-left: 2px solid var(--accent);
+  margin-right: -2px;
   animation: hero-caret 0.9s steps(1) infinite;
 }
 @keyframes hero-caret {
