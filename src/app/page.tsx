@@ -9,6 +9,7 @@ import { CURRENCIES, type Currency } from '@/lib/currency'
 import type { CurrencySummary } from '@/lib/summary'
 import PipelineSummary, { parseSummary } from '@/components/PipelineSummary'
 import RowActionsMenu from '@/components/RowActionsMenu'
+import HeroDemo from '@/components/HeroDemo'
 import {
   DEFAULT_PER_PAGE,
   defaultOrder,
@@ -242,14 +243,15 @@ export default function HomePage() {
         </Link>
       </div>
 
-      <section className="hero-card" aria-labelledby="hero-title">
-        <div>
+      <section className="hero-card hero-card-demo" aria-labelledby="hero-title">
+        <div className="hero-copy">
           <h2 id="hero-title" className="hero-title">{t('list.heroTitle')}</h2>
           <p className="hero-body">{t('list.heroBody')}</p>
+          <Link href="/estimates/new" className="btn btn-accent btn-lg hero-cta">
+            {t('list.heroCta')}
+          </Link>
         </div>
-        <Link href="/estimates/new" className="btn btn-accent btn-lg hero-cta">
-          {t('list.heroCta')}
-        </Link>
+        <HeroDemo />
       </section>
 
       <PipelineSummary rows={summary} />

@@ -6,7 +6,7 @@
 
 [日本語](README.ja.md) | English
 
-[![CI](https://github.com/mct122/estimate-manager/actions/workflows/ci.yml/badge.svg)](https://github.com/mct122/estimate-manager/actions/workflows/ci.yml) ![Unit + integration tests](https://img.shields.io/badge/unit%20%2B%20integration%20tests-439%20passing-brightgreen) ![Coverage](https://img.shields.io/badge/line%20coverage-98.7%25-brightgreen) ![System tests](https://img.shields.io/badge/system%20tests-73%2F73%20in%20Chrome%20%2B%20Edge%20CI-brightgreen) ![Accessibility](https://img.shields.io/badge/axe%20WCAG%202.1%20AA-0%20violations-brightgreen) [![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](LICENSE)
+[![CI](https://github.com/mct122/estimate-manager/actions/workflows/ci.yml/badge.svg)](https://github.com/mct122/estimate-manager/actions/workflows/ci.yml) ![Unit + integration tests](https://img.shields.io/badge/unit%20%2B%20integration%20tests-466%20passing-brightgreen) ![Coverage](https://img.shields.io/badge/line%20coverage-98.6%25-brightgreen) ![System tests](https://img.shields.io/badge/system%20tests-75%2F75%20in%20Chrome%20%2B%20Edge%20CI-brightgreen) ![Accessibility](https://img.shields.io/badge/axe%20WCAG%202.1%20AA-0%20violations-brightgreen) [![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](LICENSE)
 
 An estimate (見積書) tool for freelancers and small teams: line items, tax, order status and A4 printing in one place, plus an **AI draft** that turns a client email into estimate line items with Claude.
 
@@ -155,7 +155,7 @@ This is a personal project, so I handled everything from planning to verificatio
 - **Design decisions**: Chose a small setup (SQLite, a single Next.js project, print CSS) and recorded the reasons in a [decision record](docs/adr/001-local-scope.md)
 - **Implementation and repair**: Reproduced and fixed the filter/update mismatch, missing note validation, print overflow for long line items, and duplicate saves from repeated clicks on the save button
 - **AI feature**: Designed the draft-then-review flow, the structured-output schema, the input/output guardrails and the key-free demo mode
-- **Verification**: Wrote the [test plan](docs/test-plan.md) and ran it: 439 unit and integration tests (backend and React components), 73 system tests in Chrome and Edge including accessibility, security and performance, and a read-only check of the deployed demo ([test report](docs/test-report.md))
+- **Verification**: Wrote the [test plan](docs/test-plan.md) and ran it: 466 unit and integration tests (backend and React components), 75 system tests in Chrome and Edge including accessibility, security and performance, and a read-only check of the deployed demo ([test report](docs/test-report.md))
 
 ## Key Decisions
 
@@ -212,8 +212,8 @@ Testing follows a written **[test plan](docs/test-plan.md)** (unit, integration,
 
 | Level | Result |
 | --- | --- |
-| Unit + integration | **439 / 439** passed: API routes with SQLite, libraries, and React components (jsdom + Testing Library); line coverage **98.7%** (branch 93.9%) |
-| System (Playwright) | **73 / 73** in **Chrome and Edge**: 18 UI flows, 20 English/Japanese, currency, printed-estimate, draft-source, sample deep-link and `?lang=ja` checks, 34 quality checks (incl. motion, reduced motion, layout stability, axe on the source view and on the deep-linked draft, `?lang=ja` pages at 375 px with no layout shift, and the row "…" menu with real keys, at 375 px and with axe while open), 1 restart check. Both browsers run in CI on every pull request |
+| Unit + integration | **466 / 466** passed: API routes with SQLite, libraries, and React components (jsdom + Testing Library); line coverage **98.6%** (branch 93.7%) |
+| System (Playwright) | **75 / 75** in **Chrome and Edge**: 18 UI flows, 20 English/Japanese, currency, printed-estimate, draft-source, sample deep-link and `?lang=ja` checks, 36 quality checks (incl. the list hero demo, motion, reduced motion, layout stability, axe on the source view and on the deep-linked draft, `?lang=ja` pages at 375 px with no layout shift, and the row "…" menu with real keys, at 375 px and with axe while open), 1 restart check. Both browsers run in CI on every pull request |
 | Accessibility | axe-core, WCAG 2.1 A/AA: **0 violations** on every screen in both languages; keyboard-only flow and visible focus checked |
 | Lighthouse (desktop, local build) | performance **100** on the list, new-estimate and preview pages; list CLS 0.120 → **0** after this round's fix; accessibility 100 ([details](docs/test-report.md#lighthouse-1380-desktop-preset-local-production-build-in-demo-mode)) |
 | Security | security headers, HTML/script in data never runs, SQL-like search text is plain text, oversized input rejected, AI rate limit (429) |
