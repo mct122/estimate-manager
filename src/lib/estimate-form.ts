@@ -11,6 +11,8 @@ export type ItemForm = {
   description: string
   quantity: string
   unit_price: string
+  /** Request phrases an AI-drafted row came from (not an input; saved with the row). */
+  source?: string
 }
 
 type ItemErrors = {
@@ -51,12 +53,13 @@ export const emptyItem = (): ItemForm => ({
 
 /** Stored or drafted numbers -> the text the inputs show. */
 export function toItemForms(
-  items: { description: string; quantity: number; unit_price: number }[],
+  items: { description: string; quantity: number; unit_price: number; source?: string | null }[],
 ): ItemForm[] {
   return items.map((item) => ({
     description: item.description,
     quantity: String(item.quantity),
     unit_price: String(item.unit_price),
+    ...(item.source ? { source: item.source } : {}),
   }))
 }
 
@@ -159,6 +162,7 @@ export function toRequestBody(fields: FormFields) {
       description: item.description.trim(),
       quantity: Number(item.quantity),
       unit_price: Number(item.unit_price),
+      ...(item.source ? { source: item.source } : {}),
     })),
   }
 }

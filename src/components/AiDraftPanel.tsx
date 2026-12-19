@@ -4,7 +4,7 @@ import { useEffect, useId, useRef, useState } from 'react'
 import type { DraftMode, DraftResult, EstimateDraft } from '@/lib/ai-estimate'
 import { SAMPLE_REQUESTS, sampleFromQuery, type SampleRequest } from '@/lib/sample-requests'
 import type { Currency } from '@/lib/currency'
-import { isBackReference, sourceSegments, type SourceSpan } from '@/lib/draft-sources'
+import { isBackReference, itemSourceNotes, sourceSegments, type SourceSpan } from '@/lib/draft-sources'
 import { useI18n } from './LanguageProvider'
 
 /** Placeholder used to split a translated template around a React node. */
@@ -17,7 +17,7 @@ export default function AiDraftPanel({
   currency = 'JPY',
   sample,
 }: {
-  onApply: (draft: EstimateDraft) => void
+  onApply: (draft: EstimateDraft, sourceNotes?: (string | undefined)[]) => void
   /** Currency the drafted unit prices are in (the form's current currency). */
   currency?: Currency
   /** Deep-linked sample (from the prerendered sample page): in the HTML from the first paint. */
@@ -107,7 +107,7 @@ export default function AiDraftPanel({
         return
       }
       const result = data as DraftResult
-      onApply(result.draft)
+      onApply(result.draft, itemSourceNotes(input.trim(), result.sources, result.draft.items.length))
       setApplied(result)
       setActive([])
       setSourceText(input.trim())

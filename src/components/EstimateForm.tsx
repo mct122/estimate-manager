@@ -45,7 +45,7 @@ export type EstimateFormData = {
   notes: string | null
   valid_days?: number
   payment_terms?: PaymentTerms
-  items: { description: string; quantity: number; unit_price: number }[]
+  items: { description: string; quantity: number; unit_price: number; source?: string | null }[]
 }
 
 export default function EstimateForm({
@@ -137,10 +137,10 @@ export default function EstimateForm({
   const counted = (n: number) => moneyOrDash(countProgress === null ? n : Math.round(n * countProgress))
 
   // AI draft fills the form only; the user still reviews and saves it.
-  const applyDraft = (draft: EstimateDraft) => {
+  const applyDraft = (draft: EstimateDraft, sourceNotes?: (string | undefined)[]) => {
     setTitle(draft.title)
     if (draft.client_name) setClientName(draft.client_name)
-    setItems(toItemForms(draft.items))
+    setItems(toItemForms(draft.items.map((item, i) => ({ ...item, source: sourceNotes?.[i] }))))
     setErrors({})
     setDraftCount((n) => n + 1)
   }

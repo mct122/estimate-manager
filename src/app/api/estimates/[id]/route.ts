@@ -123,7 +123,7 @@ export async function PUT(request: NextRequest, context: RouteContext) {
 
       // Insert the new line items
       const insertItem = db.prepare(
-        'INSERT INTO estimate_items (estimate_id, description, quantity, unit_price, amount) VALUES (?, ?, ?, ?, ?)',
+        'INSERT INTO estimate_items (estimate_id, description, quantity, unit_price, amount, source) VALUES (?, ?, ?, ?, ?, ?)',
       )
       for (const item of itemsWithAmounts) {
         insertItem.run(
@@ -132,6 +132,7 @@ export async function PUT(request: NextRequest, context: RouteContext) {
           item.quantity,
           item.unit_price,
           item.amount,
+          item.source ?? null,
         )
       }
 

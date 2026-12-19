@@ -6,6 +6,7 @@ import { useI18n } from '@/components/LanguageProvider'
 import type { MessageKey } from '@/lib/i18n'
 import type { Currency } from '@/lib/currency'
 import type { PaymentTerms } from '@/lib/estimate-terms'
+import { isBackReference, sourceNotePhrases } from '@/lib/draft-sources'
 
 type EstimateStatus = 'draft' | 'sent' | 'won' | 'lost'
 
@@ -15,6 +16,7 @@ type ItemRow = {
   quantity: number
   unit_price: number
   amount: number
+  source?: string | null
 }
 
 type Estimate = {
@@ -320,7 +322,20 @@ export default function EstimateDetailPage() {
           <tbody>
             {estimate.items.map((item) => (
               <tr key={item.id}>
-                <td>{item.description}</td>
+                <td>
+                  {item.description}
+                  {sourceNotePhrases(item.source).length > 0 && (
+                    <div className="item-source no-print" data-testid="item-source">
+                      {t('detail.sourceFrom')}{' '}
+                      {sourceNotePhrases(item.source)
+                        .map((quote) => t('ai.sourceQuote', { quote }))
+                        .join(t('ai.sourceSep'))}
+                      {sourceNotePhrases(item.source).some(isBackReference) && (
+                        <span className="item-source-backref"> {t('ai.sourceBackRef')}</span>
+                      )}
+                    </div>
+                  )}
+                </td>
                 <td className="text-right">
                   {item.quantity.toLocaleString('ja-JP')}
                 </td>

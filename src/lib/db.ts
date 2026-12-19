@@ -42,6 +42,8 @@ export type ItemRow = {
   quantity: number
   unit_price: number
   amount: number
+  /** Request phrases an AI-drafted row was based on, one per line; null when typed by hand. */
+  source: string | null
 }
 
 export type EstimateWithItems = EstimateRow & {
@@ -149,6 +151,18 @@ export function addTermsColumns(db: DatabaseSync): void {
 }
 
 /**
+ * Adds the request phrases each AI-drafted line item was based on, so the
+ * reason a row was drafted (or flagged) is still there after it is saved.
+ */
+export function addItemSourceColumn(db: DatabaseSync): void {
+  const columns = db.prepare('PRAGMA table_info(estimate_items)').all() as { name: string }[]
+  if (columns.length === 0) return
+  if (!columns.some((c) => c.name === 'source')) {
+    db.exec('ALTER TABLE estimate_items ADD COLUMN source TEXT')
+  }
+}
+
+/**
  * Returns the singleton DatabaseSync instance.
  * Initialises the DB (DDL + PRAGMA) on first call.
  * Using lazy init avoids DB lock errors at Next.js build time.
@@ -215,7 +229,8 @@ export default function getDb(): DatabaseSync {
                             CHECK(length(description) >= 1 AND length(description) <= 500),
       quantity     INTEGER  NOT NULL DEFAULT 1 CHECK(quantity >= 1),
       unit_price   INTEGER  NOT NULL DEFAULT 0 CHECK(unit_price >= 0),
-      amount       INTEGER  NOT NULL DEFAULT 0 CHECK(amount >= 0)
+      amount       INTEGER  NOT NULL DEFAULT 0 CHECK(amount >= 0),
+      source       TEXT
     );
 
     CREATE INDEX IF NOT EXISTS idx_estimates_status
@@ -234,6 +249,7 @@ export default function getDb(): DatabaseSync {
     addPstColumn(db)
     addWonAtColumn(db)
     addTermsColumns(db)
+    addItemSourceColumn(db)
 
     if (process.env.SEED_SAMPLE_DATA === '1' || process.env.VERCEL === '1') {
       seedSampleData(db)
