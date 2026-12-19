@@ -114,3 +114,37 @@ export function sourceSegments(text: string, sources: SourceSpan[][]): { text: s
   }
   return segments
 }
+
+/** Longest source note kept with one saved line item (the API's limit too). */
+export const MAX_SOURCE_NOTE_CHARS = 1000
+
+/**
+ * The phrases each drafted row was based on, as one note per row (one phrase
+ * per line), so they can be saved with the row. Undefined for a row with no
+ * located source. Notes are cut at whole phrases to stay within the limit.
+ */
+export function itemSourceNotes(
+  text: string,
+  sources: SourceSpan[][] | undefined,
+  count: number,
+): (string | undefined)[] {
+  return Array.from({ length: count }, (_, i) => {
+    const phrases: string[] = []
+    let used = 0
+    for (const span of sources?.[i] ?? []) {
+      if (span.start < 0 || span.end > text.length || span.start >= span.end) continue
+      const phrase = text.slice(span.start, span.end).replace(/\s+/g, ' ').trim()
+      if (!phrase || phrases.includes(phrase)) continue
+      const cost = phrase.length + (phrases.length ? 1 : 0)
+      if (used + cost > MAX_SOURCE_NOTE_CHARS) break
+      phrases.push(phrase)
+      used += cost
+    }
+    return phrases.length ? phrases.join('\n') : undefined
+  })
+}
+
+/** The phrases of a saved source note. */
+export function sourceNotePhrases(note: string | null | undefined): string[] {
+  return (note ?? '').split('\n').map((p) => p.trim()).filter(Boolean)
+}

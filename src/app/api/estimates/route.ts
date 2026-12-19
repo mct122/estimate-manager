@@ -152,7 +152,7 @@ export async function POST(request: NextRequest) {
       const estimateId = Number(result.lastInsertRowid)
 
       const insertItem = db.prepare(
-        'INSERT INTO estimate_items (estimate_id, description, quantity, unit_price, amount) VALUES (?, ?, ?, ?, ?)',
+        'INSERT INTO estimate_items (estimate_id, description, quantity, unit_price, amount, source) VALUES (?, ?, ?, ?, ?, ?)',
       )
       for (const item of itemsWithAmounts) {
         insertItem.run(
@@ -161,6 +161,7 @@ export async function POST(request: NextRequest) {
           item.quantity,
           item.unit_price,
           item.amount,
+          item.source ?? null,
         )
       }
 

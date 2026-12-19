@@ -6,11 +6,15 @@ import { isPaymentTerms, isValidDays, type PaymentTerms } from './estimate-terms
 /** Upper bounds so one request cannot store an unbounded amount of data. */
 export const MAX_NOTES_CHARS = 2000
 export const MAX_ITEMS = 100
+/** The request phrases kept with one AI-drafted line item. */
+export const MAX_SOURCE_CHARS = 1000
 
 type ItemInput = {
   description: string
   quantity: number
   unit_price: number
+  /** Request phrases the AI draft based this row on; null when typed by hand. */
+  source: string | null
 }
 
 type EstimateBody = {
@@ -117,6 +121,13 @@ export function validateBody(
     if (!Number.isSafeInteger(it.unit_price) || (it.unit_price as number) < 0) {
       return { error: 'unit_price_invalid' }
     }
+    if (
+      it.source !== undefined &&
+      it.source !== null &&
+      (typeof it.source !== 'string' || it.source.length > MAX_SOURCE_CHARS)
+    ) {
+      return { error: 'item_invalid' }
+    }
   }
 
   // JSON numbers and SQLite reads must remain within JavaScript's exact integer range.
@@ -150,6 +161,7 @@ export function validateBody(
         description: (it.description as string).trim(),
         quantity: it.quantity as number,
         unit_price: it.unit_price as number,
+        source: typeof it.source === 'string' && it.source.trim() ? it.source.trim() : null,
       })),
     },
   }

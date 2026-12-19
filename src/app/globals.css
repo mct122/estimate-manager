@@ -1748,3 +1748,16 @@ textarea:focus-visible {
     margin: 20mm;
   }
 }
+
+/* Request phrases an AI-drafted row came from: on screen only, not printed. */
+.item-source {
+  margin-top: 4px;
+  font-size: 12px;
+  line-height: 1.5;
+  color: var(--text-muted, #6b7280);
+}
+
+.item-source-backref {
+  color: var(--warning, #b45309);
+  font-weight: 600;
+}
