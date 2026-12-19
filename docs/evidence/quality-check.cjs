@@ -399,6 +399,62 @@ const percentile = (values, p) => {
     }
   })
 
+  // The list page's hero demo: a sample email types itself, then the drafted rows and total appear.
+  const heroInContext = async (reducedMotion, viewport = { width: 1280, height: 900 }) => {
+    const ctx = await browser.newContext({ viewport, reducedMotion })
+    const p = await ctx.newPage()
+    p.on('pageerror', (e) => pageErrors.push(e.message))
+    await p.addInitScript(() => {
+      window.__shifts = []
+      new PerformanceObserver((list) => {
+        for (const e of list.getEntries()) window.__shifts.push({ value: e.value, input: e.hadRecentInput })
+      }).observe({ type: 'layout-shift', buffered: true })
+    })
+    await p.goto(base + '/')
+    await p.getByTestId('hero-demo').waitFor()
+    return { ctx, p }
+  }
+  await test('hero demo: the email types, rows then total appear, each fade within 300 ms, the card keeps its height', async () => {
+    const { ctx, p } = await heroInContext('no-preference')
+    const before = await p.locator('.hero-card').boundingBox()
+    await p.waitForTimeout(400)
+    const typing = Number(await p.getByTestId('hero-demo').getAttribute('data-typed'))
+    const rowFade = await p.locator('[data-testid="hero-demo-row"]').first().evaluate((el) =>
+      getComputedStyle(el).transitionDuration.split(',').map((d) => parseFloat(d) * (d.trim().endsWith('ms') ? 1 : 1000)),
+    )
+    await p.locator('[data-testid="hero-demo-total"].is-shown').waitFor({ timeout: 8000 })
+    await p.waitForTimeout(400)
+    const after = await p.locator('.hero-card').boundingBox()
+    const end = await p.evaluate(() => ({
+      opacity: [...document.querySelectorAll('[data-testid="hero-demo-row"], [data-testid="hero-demo-total"]')].map((el) => getComputedStyle(el).opacity),
+      demoRight: document.querySelector('.hero-demo').getBoundingClientRect().left > document.querySelector('.hero-title').getBoundingClientRect().right,
+      shifts: window.__shifts.filter((s) => !s.input).reduce((sum, s) => sum + s.value, 0),
+    }))
+    metrics.heroDemo = { typedAt400ms: typing, rowFade, heightBefore: before.height, heightAfter: after.height, shifts: end.shifts }
+    assert.ok(typing > 0, 'typing had started')
+    assert.ok(rowFade.every((ms) => ms <= 300), rowFade.join())
+    assert.equal(after.height, before.height, 'the hero kept its height while the demo played')
+    assert.ok(end.opacity.every((o) => o === '1'), end.opacity.join())
+    assert.ok(end.demoRight, 'the demo sits to the right of the copy on desktop')
+    assert.ok(end.shifts < 0.01, `layout shift without input: ${end.shifts}`)
+    await ctx.close()
+  })
+  await test('hero demo with reduced motion on a 375 px phone: finished at once, below the call to action', async () => {
+    const { ctx, p } = await heroInContext('reduce', { width: 375, height: 812 })
+    const now = await p.evaluate(() => ({
+      caret: document.querySelectorAll('.hero-demo-caret').length,
+      shown: [...document.querySelectorAll('[data-testid="hero-demo-row"]')].every((el) => el.classList.contains('is-shown')),
+      total: document.querySelector('[data-testid="hero-demo-total"]').classList.contains('is-shown'),
+      below: document.querySelector('.hero-demo').getBoundingClientRect().top >= document.querySelector('.hero-cta').getBoundingClientRect().bottom,
+      overflow: document.documentElement.scrollWidth > window.innerWidth,
+    }))
+    assert.equal(now.caret, 0)
+    assert.ok(now.shown && now.total, 'all rows and the total are there from the first frame')
+    assert.ok(now.below, 'the demo follows the call to action on a phone')
+    assert.equal(now.overflow, false, 'no horizontal scroll')
+    await ctx.close()
+  })
+
   // Motion when an AI draft lands (rows fade up, totals count up), and its reduced-motion opposite.
   const draftInContext = async (reducedMotion, delayDraftMs = 0) => {
     const ctx = await browser.newContext({ viewport: { width: 1280, height: 900 }, reducedMotion })
