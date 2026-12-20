@@ -1896,3 +1896,8 @@ textarea:focus-visible {
   color: var(--warning, #b45309);
   font-weight: 600;
 }
+
+/* Totals whose changed digits roll (NumberFlow): fixed-width digits so the row does not jitter. */
+.money-flow {
+  font-variant-numeric: tabular-nums;
+}

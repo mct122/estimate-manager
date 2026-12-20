@@ -477,7 +477,8 @@ const percentile = (values, p) => {
     await p.getByRole('button', { name: 'Example: English request' }).click()
     return { ctx, p }
   }
-  const totalText = (p) => p.locator('.summary-row.total span').last().textContent()
+  // The row's own last cell (rolling digits live in a shadow root; its plain text is in the light DOM).
+  const totalText = (p) => p.locator('.summary-row.total > span').last().textContent()
 
   await test('AI draft motion: rows fade up in order, totals count up, all within 300 ms, no layout shift', async () => {
     const { ctx, p } = await draftInContext('no-preference')

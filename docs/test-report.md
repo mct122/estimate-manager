@@ -1,12 +1,12 @@
 # Test Report
 
-Estimate Manager · run on 2026-12-15 (UTC; latest run: section 28) · plan: [test plan](test-plan.md)
+Estimate Manager · run on 2026-12-20 (UTC; latest run: section 30) · plan: [test plan](test-plan.md)
 
 ## 1. Summary
 
 | Level | Result |
 | --- | --- |
-| Unit + integration (`npm run test:coverage`) | **439 / 439 passed** in 88 suites, 0 skipped. Line coverage **98.69%** (branch 93.91%, functions 96.72%) across `lib/`, API routes, components and the list page (latest run, section 28) |
+| Unit + integration (`npm run test:coverage`) | **480 / 480 passed** in 104 suites, 0 skipped. Line coverage **98.84%** (branch 93.81%, functions 97.00%) across `lib/`, API routes, components and the list page (latest run, section 30) |
 | System, Chrome 158 (`npm run test:browser`) | **71 / 71 passed**: 18 UI flows, 19 English/Japanese, currency, printed estimate, copy names, draft sources and the sample deep link, 33 quality (incl. the row "…" menu and the deep-linked draft), 1 restart |
 | System, Edge 159 (`BROWSER_CHANNEL=msedge`) | **71 / 71 passed** (same checks) |
 | Accessibility (axe-core 4.14, WCAG 2.1 A/AA) | **0 violations** on 4 screens × 2 languages plus the AI panel's drafting state and its source view, and the list with a row menu open (desktop and 375 px), and the deep-linked draft, both languages, in both browsers |
@@ -414,3 +414,10 @@ Accessibility was 100 on every run of both builds.
 - **Found while testing**: the first caret (2 px wide plus margins) pushed the rest of the line as it moved, which the row-menu and `?lang=ja` layout-shift checks caught; a negative margin now cancels its width. In CI, Edge still failed the row-menu check: an inline-block caret also adds a line-break opportunity mid-word, so a line could wrap differently while typing. The caret is now a plain inline box with a left border (no break opportunity, no net width), and both checks pass locally. Known and not new: when Japanese is chosen only in the browser's storage (not `?lang=ja`), the page switches language after loading and shifts; `main` measured 0.006 / 0.050 / 0.099 at 1280 / 1000 / 700 px, this branch 0.018 / 0.074 / 0.110, because the Japanese sample email is longer than the English one.
 - **Results** (local, Linux, Node 22): **466 / 466** unit and integration tests in 97 suites (`npm run test:coverage`), line coverage **98.64%** (branch 93.74%, functions 96.86%); type check and production build passed; system tests **36 / 36** quality checks plus the restart check in Playwright Chromium (`npm run test:browser`), axe 0 violations on the list in both languages. Chrome and Edge run in CI.
 
+
+## 30. Review round 23 (2026-12-20): totals roll their changed digits, line items slide into place
+
+- **Why**: typing a quantity or a unit price changed the subtotal, tax and total in one jump, so it was hard to see which part moved; removing a line made the rows below jump up.
+- **Change**: two free, MIT-licensed libraries. `@number-flow/react` 0.6.2 rolls only the digits that changed in the subtotal, tax, PST and total lines (`src/components/MoneyFlow.tsx`, grouped with `NumberFlowGroup` so they move together, 450 ms). The rolling digits are `aria-hidden`; each line's plain amount is in a visually hidden span, so screen readers and text search read it once. While a total is invalid it is a plain dash, and while an AI draft counts up the existing count-up runs as before. `@formkit/auto-animate` 0.11.0 slides the other rows into place when a line is added or removed (180 ms); rows now have stable keys, so removing line 2 removes that row, and the slide is paused for the one update in which an AI draft replaces the rows (that has its own staggered reveal). Both libraries skip their motion when the OS asks for reduced motion.
+- **Tests**: `estimate-form.test.tsx` +2 (removing a middle line keeps the other lines' values; each total is read once as plain text and the rolling digits are hidden, a dash with no rolling digits while invalid); new `money-flow.test.ts` (1: text around the number per language and currency). The quality checks read the total from the row's own last cell, because the rolling digits live in a shadow root that Playwright's CSS locators also search.
+- **Results** (local, Linux, Node 22): **480 / 480** unit and integration tests in 104 suites (`npm run test:coverage`), line coverage **98.84%** (branch 93.81%, functions 97.00%); type check and production build passed; system tests **20 / 20** language checks, **36 / 36** quality checks and the restart check in Playwright Chromium (`npm run test:browser`). Chrome and Edge run in CI.
