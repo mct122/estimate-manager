@@ -1,9 +1,9 @@
-// Captures the README screenshots and the "email in, line items out" GIF
+// Captures the README screenshots and the "email in, line items out" demo (WebP and GIF)
 // from a local production build seeded with the fictional sample estimates.
 //   cd src && npm run build
 //   VERCEL=1 AI_DEMO_MODE=1 npx next start -p 3199        (temp DB + samples)
 //   MEDIA_BASE_URL=http://127.0.0.1:3199 node ../docs/evidence/readme-media.cjs
-// The GIF needs ffmpeg on PATH. Only loopback URLs are accepted, because the
+// The demo needs ffmpeg (with libwebp) on PATH. Only loopback URLs are accepted, because the
 // script deletes one sample estimate so every English screen shows English data.
 const path = require('node:path')
 const fs = require('node:fs')
@@ -30,12 +30,16 @@ const pause = (ms) => new Promise((r) => setTimeout(r, ms))
   await still.goto(base + '/')
   await still.locator('table tbody tr').first().waitFor()
   await still.locator('.summary-card').first().waitFor()
+  await still.locator('[data-testid="hero-demo-total"].is-shown').waitFor({ timeout: 15000 }) // the hero demo has finished
+  await pause(400)
   await still.screenshot({ path: path.join(shots, 'desktop-list.png') })
   await still.screenshot({ path: path.join(shots, 'i18n-list-en.png') })
   await still.getByRole('button', { name: '日本語' }).click()
   await still.getByRole('heading', { name: '見積書一覧' }).waitFor()
+  await still.locator('[data-testid="hero-demo-total"].is-shown').waitFor({ timeout: 15000 })
+  await pause(400)
   await still.screenshot({ path: path.join(shots, 'i18n-list-ja.png') })
-  await still.getByRole('button', { name: 'EN' }).click()
+  await still.getByRole('button', { name: 'EN', exact: true }).click()
 
   const first = (await (await fetch(base + '/api/estimates')).json())[0]
   await still.goto(base + '/estimates/' + first.id)
@@ -76,15 +80,21 @@ const pause = (ms) => new Promise((r) => setTimeout(r, ms))
   await mobile.screenshot({ path: path.join(shots, 'mobile-form.png') })
   await mobile.close()
 
-  // The ~8 s GIF: new estimate page -> paste a client email -> draft -> sources linked to rows -> filled rows and total.
+  // The README demo (demo.webp, and ai-draft.gif): the list page, where the hero demo types a
+  // client email into line items -> "Draft from an email" -> the sample request -> draft ->
+  // sources linked to rows -> filled rows and total.
   const videoDir = fs.mkdtempSync(path.join(os.tmpdir(), 'em-video-'))
-  const ctx = await browser.newContext({ viewport: { width: 1200, height: 760 }, recordVideo: { dir: videoDir, size: { width: 1200, height: 760 } } })
+  const ctx = await browser.newContext({ viewport: { width: 1200, height: 750 }, recordVideo: { dir: videoDir, size: { width: 1200, height: 750 } } })
   const page = await ctx.newPage()
   const ctxStart = Date.now()
-  await page.goto(base + '/estimates/new')
+  await page.goto(base + '/')
+  await page.getByTestId('hero-demo').waitFor()
+  const recordStart = Date.now()
+  await page.locator('[data-testid="hero-demo-total"].is-shown').waitFor({ timeout: 15000 })
+  await pause(1500)
+  await page.getByRole('link', { name: 'Draft from an email' }).click()
   await page.getByRole('button', { name: 'Example: English request' }).waitFor()
   await page.locator('.ai-badge').waitFor()
-  const recordStart = Date.now()
   await pause(700)
   await page.getByRole('button', { name: 'Example: English request' }).click()
   await pause(1000)
@@ -108,8 +118,12 @@ const pause = (ms) => new Promise((r) => setTimeout(r, ms))
   execFileSync('ffmpeg', ['-y', '-loglevel', 'error', '-ss', trimStart.toFixed(2), '-i', webm, '-vf',
     'fps=10,scale=960:-1:flags=lanczos,split[a][b];[a]palettegen=max_colors=96:stats_mode=diff[p];[b][p]paletteuse=dither=bayer:bayer_scale=5:diff_mode=rectangle',
     gif])
+  // The README shows the animated WebP: 1200x750, sped up 1.4x, 5 frames a second.
+  execFileSync('ffmpeg', ['-y', '-loglevel', 'error', '-ss', trimStart.toFixed(2), '-i', webm, '-vf',
+    'setpts=PTS/1.4,fps=5,scale=1200:750:flags=lanczos', '-c:v', 'libwebp_anim', '-lossless', '0', '-q:v', '65',
+    '-loop', '0', '-compression_level', '6', path.join(shots, 'demo.webp')])
   await browser.close()
-  console.log('Wrote', fs.readdirSync(shots).filter((f) => /\.(png|gif)$/.test(f)).join(', '))
+  console.log('Wrote', fs.readdirSync(shots).filter((f) => /\.(png|gif|webp)$/.test(f)).join(', '))
   console.log('GIF bytes', fs.statSync(gif).size)
 })().catch((error) => {
   console.error(error)
