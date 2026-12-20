@@ -155,7 +155,7 @@ This is a personal project, so I handled everything from planning to verificatio
 - **Design decisions**: Chose a small setup (SQLite, a single Next.js project, print CSS) and recorded the reasons in a [decision record](docs/adr/001-local-scope.md)
 - **Implementation and repair**: Reproduced and fixed the filter/update mismatch, missing note validation, print overflow for long line items, and duplicate saves from repeated clicks on the save button
 - **AI feature**: Designed the draft-then-review flow, the structured-output schema, the input/output guardrails and the key-free demo mode
-- **Verification**: Wrote the [test plan](docs/test-plan.md) and ran it: 466 unit and integration tests (backend and React components), 75 system tests in Chrome and Edge including accessibility, security and performance, and a read-only check of the deployed demo ([test report](docs/test-report.md))
+- **Verification**: Wrote the [test plan](docs/test-plan.md) and ran it: 480 unit and integration tests (backend and React components), 75 system tests in Chrome and Edge including accessibility, security and performance, and a read-only check of the deployed demo ([test report](docs/test-report.md))
 
 ## Key Decisions
 
@@ -165,7 +165,7 @@ This is a personal project, so I handled everything from planning to verificatio
 | English first, with an in-page EN / 日本語 switch and CAD / JPY | The audience is in Canada; the original users were in Japan | Dictionary parity tests, a scan for hard-coded Japanese, browser checks in both languages and both currencies |
 | A written test plan with exit criteria, plus a smoke check of the live demo | Green unit tests alone missed a real bug | The live smoke check caught English emails losing their page count; fixed with a regression test |
 | No paid API calls for the public demo or for evaluation | Keep the demo free to run and safe to share | Rule-based demo mode, a rate limit on live mode, and an honest "not measured yet" for Claude's output quality |
-| Every change passes CI before it merges | Small, safe releases | Type check, 439 tests with a 90% coverage gate, the build, and the system tests in Chrome and Edge |
+| Every change passes CI before it merges | Small, safe releases | Type check, 480 tests with a 90% coverage gate, the build, and the system tests in Chrome and Edge |
 
 ## Tech Stack
 

@@ -1,6 +1,9 @@
 'use client'
 
-import { useLayoutEffect, useRef, useState } from 'react'
+import { useCallback, useLayoutEffect, useRef, useState } from 'react'
+import { useAutoAnimate } from '@formkit/auto-animate/react'
+import { NumberFlowGroup } from '@number-flow/react'
+import MoneyFlow from './MoneyFlow'
 import { useRouter } from 'next/navigation'
 import { validateBody } from '@/lib/estimate-validation'
 import type { EstimateDraft } from '@/lib/ai-estimate'
@@ -85,6 +88,12 @@ export default function EstimateForm({
   const [items, setItems] = useState<ItemForm[]>(
     initial ? toItemForms(initial.items) : [emptyItem()],
   )
+  // Stable keys per row, so removing a line animates that line (not the last one).
+  const nextKey = useRef(0)
+  const newKey = () => nextKey.current++
+  const [rowKeys, setRowKeys] = useState<number[]>(() => items.map(() => newKey()))
+  // Other rows slide into place when a line is added or removed (skipped with reduced motion).
+  const [rowsParent, setRowMotion] = useAutoAnimate<HTMLTableSectionElement>({ duration: 180 })
   const [errors, setErrors] = useState<FormErrors>({})
   const [saving, setSaving] = useState(false)
   const saveLock = useRef(false)
@@ -96,11 +105,25 @@ export default function EstimateForm({
   const [draftCount, setDraftCount] = useState(0)
   const [countProgress, setCountProgress] = useState<number | null>(null)
   const itemsBody = useRef<HTMLTableSectionElement>(null)
+  // One stable ref for the rows: the draft reveal reads it, AutoAnimate watches it.
+  const itemsBodyRef = useCallback(
+    (el: HTMLTableSectionElement | null) => {
+      itemsBody.current = el
+      rowsParent(el)
+    },
+    [rowsParent],
+  )
   useLayoutEffect(() => {
     if (draftCount === 0) return
     revealRows(Array.from(itemsBody.current?.rows ?? []))
-    return countUp((progress) => setCountProgress(progress >= 1 ? null : progress))
-  }, [draftCount])
+    // Turn the add/remove slide back on once this update's DOM changes are behind us.
+    const resume = setTimeout(() => setRowMotion(true), 0)
+    const stopCount = countUp((progress) => setCountProgress(progress >= 1 ? null : progress))
+    return () => {
+      clearTimeout(resume)
+      stopCount()
+    }
+  }, [draftCount, setRowMotion])
 
   // What the pure form logic in lib/estimate-form reads.
   const fields: FormFields = {
@@ -135,21 +158,37 @@ export default function EstimateForm({
   const moneyOrDash = (n: number) => formatMoney(lang, 0, currency).replace('0', fmt(n))
   // Totals while counting up after a draft; the exact value otherwise.
   const counted = (n: number) => moneyOrDash(countProgress === null ? n : Math.round(n * countProgress))
+  // A total line: changed digits roll while typing; plain text while a draft counts up or totals are invalid.
+  const totalCell = (n: number) => (
+    <MoneyFlow
+      value={countProgress === null && totalsValid && Number.isSafeInteger(n) ? n : null}
+      text={counted(n)}
+      lang={lang}
+      currency={currency}
+    />
+  )
 
   // AI draft fills the form only; the user still reviews and saves it.
   const applyDraft = (draft: EstimateDraft, sourceNotes?: (string | undefined)[]) => {
     setTitle(draft.title)
     if (draft.client_name) setClientName(draft.client_name)
     setItems(toItemForms(draft.items.map((item, i) => ({ ...item, source: sourceNotes?.[i] }))))
+    setRowKeys(draft.items.map(() => newKey()))
+    // A draft has its own row reveal; pause the add/remove slide for this one update.
+    setRowMotion(false)
     setErrors({})
     setDraftCount((n) => n + 1)
   }
 
-  const addItem = () => setItems((prev) => [...prev, emptyItem()])
+  const addItem = () => {
+    setItems((prev) => [...prev, emptyItem()])
+    setRowKeys((prev) => [...prev, newKey()])
+  }
 
   const removeItem = (idx: number) => {
     if (items.length <= 1) return
     setItems((prev) => prev.filter((_, i) => i !== idx))
+    setRowKeys((prev) => prev.filter((_, i) => i !== idx))
   }
 
   const updateItem = (idx: number, field: keyof ItemForm, value: string) => {
@@ -413,9 +452,9 @@ export default function EstimateForm({
                 <th style={{ width: '8%' }}></th>
               </tr>
             </thead>
-            <tbody ref={itemsBody}>
+            <tbody ref={itemsBodyRef}>
               {items.map((item, idx) => (
-                <tr key={idx}>
+                <tr key={rowKeys[idx] ?? `row-${idx}`}>
                   <td data-label={t('form.item')}>
                     <input
                       type="text"
@@ -499,26 +538,28 @@ export default function EstimateForm({
           </button>
 
           {/* Totals */}
+          <NumberFlowGroup>
           <div className="summary-box">
             <div className="summary-row">
               <span>{t('form.subtotal')}</span>
-              <span>{counted(subtotal)}</span>
+              {totalCell(subtotal)}
             </div>
             <div className="summary-row">
               <span>{t(currency === 'CAD' ? 'form.gst' : 'form.tax', { rate: taxRateNum })}</span>
-              <span>{counted(taxAmount)}</span>
+              {totalCell(taxAmount)}
             </div>
             {currency === 'CAD' && pstRateNum > 0 && (
               <div className="summary-row">
                 <span>{t('form.pst', { rate: pstRateNum })}</span>
-                <span>{counted(pstAmount)}</span>
+                {totalCell(pstAmount)}
               </div>
             )}
             <div className="summary-row total">
               <span>{t('form.total')}</span>
-              <span>{counted(total)}</span>
+              {totalCell(total)}
             </div>
           </div>
+          </NumberFlowGroup>
 
           {/* Form actions */}
           <div className="form-actions no-print">

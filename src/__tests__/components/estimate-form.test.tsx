@@ -76,6 +76,29 @@ describe('EstimateForm', () => {
     assert.equal(screen.getAllByLabelText(/^Line \d+ item$/).length, 1);
   });
 
+  it('removing a middle line keeps the other lines and their values', () => {
+    render(ui());
+    fillValid();
+    fireEvent.click(screen.getByRole('button', { name: '+ Add line item' }));
+    type('Line 2 item', 'Build');
+    fireEvent.click(screen.getByRole('button', { name: '+ Add line item' }));
+    type('Line 3 item', 'Test');
+    fireEvent.click(screen.getByRole('button', { name: 'Remove line 2' }));
+    assert.equal(input('Line 1 item').value, 'Design');
+    assert.equal(input('Line 2 item').value, 'Test');
+  });
+
+  it('reads each total once as plain text and rolls the digits as decoration', () => {
+    render(ui());
+    fillValid();
+    const total = document.querySelector('.summary-row.total')!;
+    assert.equal(total.querySelector('.sr-only')?.textContent, 'CA$63,000');
+    assert.equal(total.querySelector('number-flow-react')?.getAttribute('aria-hidden'), 'true');
+    type('Line 1 quantity', '1.5');
+    assert.equal(total.querySelector('number-flow-react'), null);
+    assert.ok(total.textContent?.includes('CA$—'));
+  });
+
   it('blocks saving with field errors and sends nothing', () => {
     const calls = fakeFetch(() => json({}));
     render(ui());
