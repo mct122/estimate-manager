@@ -10,6 +10,7 @@ import type { CurrencySummary } from '@/lib/summary'
 import PipelineSummary, { parseSummary } from '@/components/PipelineSummary'
 import RowActionsMenu from '@/components/RowActionsMenu'
 import HeroDemo from '@/components/HeroDemo'
+import { expiryOf, type Expiry } from '@/lib/estimate-terms'
 import {
   DEFAULT_PER_PAGE,
   defaultOrder,
@@ -34,6 +35,7 @@ type Estimate = {
   currency: Currency
   total_amount: number
   created_at: string
+  valid_days: number
 }
 
 const STATUSES: EstimateStatus[] = ['draft', 'sent', 'won', 'lost']
@@ -233,6 +235,16 @@ export default function HomePage() {
   }
 
   const formatDate = (iso: string) => iso.slice(0, 10)
+  // A sent estimate near or past its last valid day gets a follow-up hint under its status.
+  const today = new Date().toISOString().slice(0, 10)
+  const expiryText = (e: Expiry) =>
+    e.kind === 'expired'
+      ? t('list.expiry.expired', { date: e.until })
+      : e.days === 0
+        ? t('list.expiry.today')
+        : e.days === 1
+          ? t('list.expiry.soonOne')
+          : t('list.expiry.soonMany', { count: e.days })
 
   return (
     <main className="page-container">
@@ -363,6 +375,14 @@ export default function HomePage() {
                           </option>
                         ))}
                       </select>
+                      {(() => {
+                        const expiry = expiryOf(inv, today)
+                        return expiry ? (
+                          <span className={`expiry-hint expiry-${expiry.kind}`}>
+                            {expiryText(expiry)}
+                          </span>
+                        ) : null
+                      })()}
                     </td>
                     <td>{formatDate(inv.created_at)}</td>
                     <td>

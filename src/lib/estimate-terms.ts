@@ -35,3 +35,32 @@ export function validUntil(createdAt: string, days: number): string {
   if (!Number.isFinite(issued)) return ''
   return new Date(issued + days * 24 * 60 * 60 * 1000).toISOString().slice(0, 10)
 }
+
+/** A sent estimate within this many days of its last valid day gets a reminder in the list. */
+export const EXPIRY_SOON_DAYS = 7
+
+export type Expiry =
+  | { kind: 'expired'; days: number; until: string }
+  | { kind: 'soon'; days: number; until: string }
+
+/**
+ * Follow-up hint for a sent estimate: `expired` once `today` is past the last
+ * valid day (days = days since), `soon` when 0..EXPIRY_SOON_DAYS days remain
+ * (days = days left, 0 = expires today). Drafts, won and lost estimates, and
+ * estimates with more time left, return null. `today` is "YYYY-MM-DD" (UTC,
+ * like the printed issue date).
+ */
+export function expiryOf(
+  estimate: { status: string; created_at: string; valid_days: number },
+  today: string,
+): Expiry | null {
+  if (estimate.status !== 'sent' || !isValidDays(estimate.valid_days)) return null
+  const until = validUntil(estimate.created_at, estimate.valid_days)
+  const end = Date.parse(until + 'T00:00:00Z')
+  const now = Date.parse(today.slice(0, 10) + 'T00:00:00Z')
+  if (!Number.isFinite(end) || !Number.isFinite(now)) return null
+  const left = Math.round((end - now) / (24 * 60 * 60 * 1000))
+  if (left < 0) return { kind: 'expired', days: -left, until }
+  if (left <= EXPIRY_SOON_DAYS) return { kind: 'soon', days: left, until }
+  return null
+}

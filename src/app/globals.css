@@ -1569,6 +1569,21 @@ textarea:focus-visible {
   color: var(--lost-fg);
   border-color: #efc4bb;
 }
+/* Follow-up hint under a sent estimate's status: near or past its last valid day. */
+.expiry-hint {
+  display: block;
+  margin-top: 4px;
+  font-size: 12px;
+  line-height: 1.3;
+  white-space: nowrap;
+}
+.expiry-hint.expiry-soon {
+  color: var(--sent-fg);
+}
+.expiry-hint.expiry-expired {
+  color: var(--lost-fg);
+  font-weight: 600;
+}
 .status-select option {
   background: var(--surface);
   color: var(--text);
