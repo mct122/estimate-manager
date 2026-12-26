@@ -6,7 +6,7 @@
 
 [日本語](README.ja.md) | English
 
-[![CI](https://github.com/mct122/estimate-manager/actions/workflows/ci.yml/badge.svg)](https://github.com/mct122/estimate-manager/actions/workflows/ci.yml) ![Unit + integration tests](https://img.shields.io/badge/unit%20%2B%20integration%20tests-466%20passing-brightgreen) ![Coverage](https://img.shields.io/badge/line%20coverage-98.6%25-brightgreen) ![System tests](https://img.shields.io/badge/system%20tests-75%2F75%20in%20Chrome%20%2B%20Edge%20CI-brightgreen) ![Accessibility](https://img.shields.io/badge/axe%20WCAG%202.1%20AA-0%20violations-brightgreen) [![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](LICENSE)
+[![CI](https://github.com/mct122/estimate-manager/actions/workflows/ci.yml/badge.svg)](https://github.com/mct122/estimate-manager/actions/workflows/ci.yml) ![Unit + integration tests](https://img.shields.io/badge/unit%20%2B%20integration%20tests-486%20passing-brightgreen) ![Coverage](https://img.shields.io/badge/line%20coverage-98.7%25-brightgreen) ![System tests](https://img.shields.io/badge/system%20tests-75%2F75%20in%20Chrome%20%2B%20Edge%20CI-brightgreen) ![Accessibility](https://img.shields.io/badge/axe%20WCAG%202.1%20AA-0%20violations-brightgreen) [![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](LICENSE)
 
 An estimate (見積書) tool for freelancers and small teams: line items, tax, order status and A4 printing in one place, plus an **AI draft** that turns a client email into estimate line items with Claude.
 
@@ -89,7 +89,7 @@ The look is calm and rounded rather than dense: a warm paper background (#f7f4ef
 
 Each estimate has its own currency. A new estimate in the English UI starts in **Canadian dollars with 5% GST**; in the Japanese UI it starts in **yen with 10% consumption tax**. The currency select changes the unit labels, every total on screen and on the printed estimate (`CA$1,234` / `¥1,234`), and the usual tax rate unless you typed your own. The AI draft prices rows in the chosen currency: Claude is told the currency and Canadian or Japanese market rates, and demo mode uses round sample rates (CA$800 a day instead of ¥80,000). Amounts are whole dollars or yen; there is no exchange-rate conversion. CAD estimates can add **BC PST (7%)** as its own line next to GST; the form notes that PST applies to goods and prewritten software, while most services (custom development included) are exempt, so it stays 0 unless you set it. The list has a currency filter (All / CAD / JPY) so totals in different currencies are never compared by eye. Older databases get the new columns automatically, with existing estimates kept as JPY without PST.
 
-The printed estimate follows the estimate's own currency, not the page language: a CAD estimate prints `CA$` amounts with a **GST 5%** line, a JPY estimate prints yen with **10% consumption tax**, and the labels are in English or Japanese. Each estimate also has a **validity period** (30 days by default, 1-365; printed as "Valid until" = issue date + days) and **payment terms** (Net 30 by default for CAD, "end of the following month" for JPY; due on receipt, Net 15, Net 45 and Net 60 are also available), both set on the form. The issuer block is a fictional demo company ("Northshore Web Studio (demo)", an example.com address); CAD estimates that charge GST/HST also print its **GST/HST No.**, a fictional demo value ("123456789 RT0001 (demo)"). JPY estimates do not show it.
+The printed estimate follows the estimate's own currency, not the page language: a CAD estimate prints `CA$` amounts with a **GST 5%** line, a JPY estimate prints yen with **10% consumption tax**, and the labels are in English or Japanese. Each estimate also has a **validity period** (30 days by default, 1-365; printed as "Valid until" = issue date + days) and **payment terms** (Net 30 by default for CAD, "end of the following month" for JPY; due on receipt, Net 15, Net 45 and Net 60 are also available), both set on the form. In the list, a **sent** estimate shows a follow-up hint under its status from 7 days before its last valid day ("Expires in 3 days", "Expires today") and "Expired 2026-12-31" once that day has passed; drafts, won and lost estimates show nothing. The issuer block is a fictional demo company ("Northshore Web Studio (demo)", an example.com address); CAD estimates that charge GST/HST also print its **GST/HST No.**, a fictional demo value ("123456789 RT0001 (demo)"). JPY estimates do not show it.
 
 ## Pipeline summary
 
@@ -155,7 +155,7 @@ This is a personal project, so I handled everything from planning to verificatio
 - **Design decisions**: Chose a small setup (SQLite, a single Next.js project, print CSS) and recorded the reasons in a [decision record](docs/adr/001-local-scope.md)
 - **Implementation and repair**: Reproduced and fixed the filter/update mismatch, missing note validation, print overflow for long line items, and duplicate saves from repeated clicks on the save button
 - **AI feature**: Designed the draft-then-review flow, the structured-output schema, the input/output guardrails and the key-free demo mode
-- **Verification**: Wrote the [test plan](docs/test-plan.md) and ran it: 480 unit and integration tests (backend and React components), 75 system tests in Chrome and Edge including accessibility, security and performance, and a read-only check of the deployed demo ([test report](docs/test-report.md))
+- **Verification**: Wrote the [test plan](docs/test-plan.md) and ran it: 486 unit and integration tests (backend and React components), 75 system tests in Chrome and Edge including accessibility, security and performance, and a read-only check of the deployed demo ([test report](docs/test-report.md))
 
 ## Key Decisions
 
@@ -165,7 +165,7 @@ This is a personal project, so I handled everything from planning to verificatio
 | English first, with an in-page EN / 日本語 switch and CAD / JPY | The audience is in Canada; the original users were in Japan | Dictionary parity tests, a scan for hard-coded Japanese, browser checks in both languages and both currencies |
 | A written test plan with exit criteria, plus a smoke check of the live demo | Green unit tests alone missed a real bug | The live smoke check caught English emails losing their page count; fixed with a regression test |
 | No paid API calls for the public demo or for evaluation | Keep the demo free to run and safe to share | Rule-based demo mode, a rate limit on live mode, and an honest "not measured yet" for Claude's output quality |
-| Every change passes CI before it merges | Small, safe releases | Type check, 480 tests with a 90% coverage gate, the build, and the system tests in Chrome and Edge |
+| Every change passes CI before it merges | Small, safe releases | Type check, 486 tests with a 90% coverage gate, the build, and the system tests in Chrome and Edge |
 
 ## Tech Stack
 
@@ -212,7 +212,7 @@ Testing follows a written **[test plan](docs/test-plan.md)** (unit, integration,
 
 | Level | Result |
 | --- | --- |
-| Unit + integration | **466 / 466** passed: API routes with SQLite, libraries, and React components (jsdom + Testing Library); line coverage **98.6%** (branch 93.7%) |
+| Unit + integration | **486 / 486** passed: API routes with SQLite, libraries, and React components (jsdom + Testing Library); line coverage **98.7%** (branch 93.8%) |
 | System (Playwright) | **75 / 75** in **Chrome and Edge**: 18 UI flows, 20 English/Japanese, currency, printed-estimate, draft-source, sample deep-link and `?lang=ja` checks, 36 quality checks (incl. the list hero demo, motion, reduced motion, layout stability, axe on the source view and on the deep-linked draft, `?lang=ja` pages at 375 px with no layout shift, and the row "…" menu with real keys, at 375 px and with axe while open), 1 restart check. Both browsers run in CI on every pull request |
 | Accessibility | axe-core, WCAG 2.1 A/AA: **0 violations** on every screen in both languages; keyboard-only flow and visible focus checked |
 | Lighthouse (desktop, local build) | performance **100** on the list, new-estimate and preview pages; list CLS 0.120 → **0** after this round's fix; accessibility 100 ([details](docs/test-report.md#lighthouse-1380-desktop-preset-local-production-build-in-demo-mode)) |
