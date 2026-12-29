@@ -1678,6 +1678,11 @@ textarea:focus-visible {
   color: var(--text-muted);
   margin-top: 2px;
 }
+/* Part of "Awaiting reply" already past its last valid day; same colour as the list's "Expired" hint. */
+.summary-sub.summary-expired {
+  color: var(--lost-fg);
+  font-weight: 600;
+}
 
 /* ========== Sorting and pages ========== */
 .sort-button {
