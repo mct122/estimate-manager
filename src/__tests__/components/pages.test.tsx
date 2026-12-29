@@ -82,7 +82,7 @@ describe('Estimate list page', () => {
 
   it('shows a pipeline summary per currency above the list', async () => {
     const summary = [
-      { currency: 'CAD', month: '2026-12', won_this_month: { amount: 27552, count: 1 }, pending: { amount: 15173, count: 1 }, won_count: 2, lost_count: 1, win_rate: 67 },
+      { currency: 'CAD', month: '2026-12', won_this_month: { amount: 27552, count: 1 }, pending: { amount: 15173, count: 1 }, pending_expired: { amount: 15173, count: 1 }, won_count: 2, lost_count: 1, win_rate: 67 },
       { currency: 'JPY', month: '2026-12', won_this_month: { amount: 0, count: 0 }, pending: { amount: 0, count: 0 }, won_count: 0, lost_count: 0, win_rate: null },
     ];
     const calls = fakeFetch((url) => json(url.startsWith('/api/estimates/summary') ? summary : rows));
@@ -94,12 +94,14 @@ describe('Estimate list page', () => {
     assert.ok(cad.textContent!.includes('CA$27,552'));
     assert.ok(cad.textContent!.includes('Awaiting reply'));
     assert.ok(cad.textContent!.includes('CA$15,173'));
+    assert.ok(cad.textContent!.includes('1 past valid-until (CA$15,173)'), 'expired part of the pending amount');
     assert.ok(cad.textContent!.includes('67%'));
     assert.ok(cad.textContent!.includes('2 won of 3 decided'));
     const jpy = within(section).getByRole('article', { name: 'Pipeline summary: JPY (¥)' });
     assert.ok(jpy.textContent!.includes('¥0'));
     assert.ok(jpy.textContent!.includes('—'));
     assert.ok(jpy.textContent!.includes('Nothing decided yet'));
+    assert.ok(!jpy.textContent!.includes('past valid-until'), 'no line when nothing has expired (or an older response lacks the field)');
     assert.ok(
       section.compareDocumentPosition(screen.getByRole('table')) & Node.DOCUMENT_POSITION_FOLLOWING,
       'the summary sits above the table',

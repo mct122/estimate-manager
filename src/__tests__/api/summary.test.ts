@@ -104,6 +104,38 @@ describe('GET /api/estimates/summary', () => {
     assert.match(wonAt()!, /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}Z$/);
   });
 
+  it('splits out sent estimates already past their last valid day, by the same rule as the list hint', async () => {
+    const { expiryOf } = await import('../../lib/estimate-terms');
+    const now = new Date('2026-12-29T09:00:00Z');
+    const expired = await make('Expired', 'CAD', 1000, 'sent');      // 1,050, valid to 12-11
+    const lastDay = await make('Last day', 'CAD', 2000, 'sent');     // 2,100, valid to 12-29 (still valid today)
+    const fresh = await make('Fresh', 'CAD', 100, 'sent');           // 105, created today
+    const wonOld = await make('Won old', 'CAD', 500, 'won');         // decided: never "expired pending"
+    const set = db.prepare('UPDATE estimates SET created_at = ?, valid_days = ? WHERE id = ?');
+    set.run('2026-11-11T23:00:00Z', 30, expired);
+    set.run('2026-11-29T05:00:00Z', 30, lastDay);
+    set.run('2026-12-29T01:00:00Z', 30, fresh);
+    set.run('2026-01-01T00:00:00Z', 30, wonOld);
+    const [cad] = pipelineSummary(db, { now });
+    assert.deepEqual(cad.pending, { amount: 3255, count: 3 });
+    assert.deepEqual(cad.pending_expired, { amount: 1050, count: 1 });
+    // The SQL count matches the list's per-row hint.
+    const rows = db.prepare('SELECT status, created_at, valid_days FROM estimates').all() as {
+      status: string; created_at: string; valid_days: number;
+    }[];
+    const hinted = rows.filter((r) => expiryOf(r, '2026-12-29')?.kind === 'expired').length;
+    assert.equal(hinted, cad.pending_expired.count);
+    // One day later the "last day" estimate joins it.
+    const [next] = pipelineSummary(db, { now: new Date('2026-12-30T00:00:00Z') });
+    assert.deepEqual(next.pending_expired, { amount: 3150, count: 2 });
+  });
+
+  it('reports no expired amount when nothing is past its date', async () => {
+    await make('New', 'JPY', 1000, 'sent');
+    const [jpy] = await get();
+    assert.deepEqual(jpy.pending_expired, { amount: 0, count: 0 });
+  });
+
   it('narrows to one currency and rejects unknown ones', async () => {
     await make('CAD', 'CAD', 1000, 'sent');
     await make('JPY', 'JPY', 1000, 'sent');

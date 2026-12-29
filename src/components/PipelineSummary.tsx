@@ -51,6 +51,14 @@ export default function PipelineSummary({ rows }: { rows: CurrencySummary[] | nu
                   <dt>{t('summary.pending')}</dt>
                   <dd className="summary-value">{money(row.pending.amount, row.currency)}</dd>
                   <dd className="summary-sub">{count(row.pending.count)}</dd>
+                  {row.pending_expired?.count > 0 && (
+                    <dd className="summary-sub summary-expired">
+                      {t('summary.pendingExpired', {
+                        count: row.pending_expired.count,
+                        amount: money(row.pending_expired.amount, row.currency),
+                      })}
+                    </dd>
+                  )}
                 </div>
                 <div>
                   <dt>{t('summary.winRate')}</dt>
