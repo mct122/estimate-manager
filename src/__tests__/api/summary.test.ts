@@ -130,10 +130,34 @@ describe('GET /api/estimates/summary', () => {
     assert.deepEqual(next.pending_expired, { amount: 3150, count: 2 });
   });
 
+  it('splits out sent estimates whose last valid day is within 7 days, by the same rule as the list hint', async () => {
+    const { expiryOf } = await import('../../lib/estimate-terms');
+    const today = '2026-12-29';
+    const set = db.prepare('UPDATE estimates SET created_at = ?, valid_days = ? WHERE id = ?');
+    const lastDay = await make('Last day', 'CAD', 1000, 'sent');     // 1,050, valid to 12-29 (0 days left)
+    const inWeek = await make('In a week', 'CAD', 2000, 'sent');     // 2,100, valid to 01-05 (7 days left)
+    const later = await make('Later', 'CAD', 100, 'sent');           // 105, valid to 01-06 (8 days left)
+    const gone = await make('Gone', 'CAD', 500, 'sent');             // 525, valid to 12-28 (expired, not "soon")
+    const wonSoon = await make('Won soon', 'CAD', 700, 'won');       // decided: never counted
+    set.run('2026-11-29T05:00:00Z', 30, lastDay);
+    set.run('2026-12-06T10:00:00Z', 30, inWeek);
+    set.run('2026-12-07T10:00:00Z', 30, later);
+    set.run('2026-11-28T10:00:00Z', 30, gone);
+    set.run('2026-12-06T10:00:00Z', 30, wonSoon);
+    const [cad] = pipelineSummary(db, { now: new Date(today + 'T22:00:00Z') });
+    assert.deepEqual(cad.pending_soon, { amount: 3150, count: 2 });
+    assert.deepEqual(cad.pending_expired, { amount: 525, count: 1 });
+    const rows = db.prepare('SELECT status, created_at, valid_days FROM estimates').all() as {
+      status: string; created_at: string; valid_days: number;
+    }[];
+    assert.equal(rows.filter((r) => expiryOf(r, today)?.kind === 'soon').length, cad.pending_soon.count);
+  });
+
   it('reports no expired amount when nothing is past its date', async () => {
     await make('New', 'JPY', 1000, 'sent');
     const [jpy] = await get();
     assert.deepEqual(jpy.pending_expired, { amount: 0, count: 0 });
+    assert.deepEqual(jpy.pending_soon, { amount: 0, count: 0 });
   });
 
   it('narrows to one currency and rejects unknown ones', async () => {
