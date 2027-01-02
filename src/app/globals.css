@@ -1683,6 +1683,10 @@ textarea:focus-visible {
   color: var(--lost-fg);
   font-weight: 600;
 }
+/* Part of "Awaiting reply" whose last valid day is within 7 days; same colour as the list's "Expires in N days" hint. */
+.summary-sub.summary-soon {
+  color: var(--sent-fg);
+}
 
 /* ========== Sorting and pages ========== */
 .sort-button {

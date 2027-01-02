@@ -59,6 +59,14 @@ export default function PipelineSummary({ rows }: { rows: CurrencySummary[] | nu
                       })}
                     </dd>
                   )}
+                  {row.pending_soon?.count > 0 && (
+                    <dd className="summary-sub summary-soon">
+                      {t('summary.pendingSoon', {
+                        count: row.pending_soon.count,
+                        amount: money(row.pending_soon.amount, row.currency),
+                      })}
+                    </dd>
+                  )}
                 </div>
                 <div>
                   <dt>{t('summary.winRate')}</dt>
